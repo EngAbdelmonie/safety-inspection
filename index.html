@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f2a3d">
+<title>أداة تفتيش السلامة العربية — نسخة داخلية ٣</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box} html,body{overflow-x:hidden}
+  body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#eef2f5;color:#16222e}
+  header{background:#0f2a3d;color:#fff;height:52px;padding:0 12px;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px}
+  header h1{margin:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+  .badge{background:#f59e0b;color:#111;border-radius:20px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap}
+  .more-btn{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;width:38px;height:38px;font-size:20px;cursor:pointer;flex-shrink:0}
+  .more-menu{display:none;position:absolute;top:48px;left:10px;background:#fff;color:#16222e;border:1px solid #d7e0e8;border-radius:12px;box-shadow:0 10px 30px rgba(15,42,61,.25);min-width:210px;overflow:hidden;z-index:30}
+  .more-menu.show{display:block}
+  .more-menu button{display:block;width:100%;text-align:right;background:#fff;border:0;border-bottom:1px solid #eef2f5;padding:12px 14px;font:inherit;font-size:14px;cursor:pointer}
+  .more-menu button:last-child{border-bottom:0}.more-menu button.danger{color:#b42318}
+  nav.tabs{position:sticky;top:52px;z-index:15;background:#fff;border-bottom:1px solid #d7e0e8;display:flex}
+  nav.tabs button{flex:1;background:#fff;border:0;border-bottom:3px solid transparent;padding:10px 2px;font:inherit;font-size:13px;font-weight:700;color:#5a6b7a;cursor:pointer;min-height:44px}
+  nav.tabs button.active{color:#0f2a3d;border-bottom-color:#f59e0b}
+  nav.tabs .cnt{background:#b42318;color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;margin-right:3px}
+  main{max-width:920px;margin:0 auto;padding:12px}
+  .panel{display:none}.panel.active{display:block}
+  .card{background:#fff;border:1px solid #d7e0e8;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(15,42,61,.06)}
+  .card h2{margin:0 0 6px;font-size:16px;color:#0f2a3d}
+  .card h3{margin:14px 0 6px;font-size:14.5px;color:#0f2a3d}
+  .cat-score{font-size:12.5px;color:#5a6b7a;font-weight:700}
+  label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
+  input,textarea,select{width:100%;max-width:100%;padding:9px;border:1px solid #b9c7d2;border-radius:8px;font:inherit;font-size:14px;background:#fff}
+  .item{padding:10px 0;border-bottom:1px dashed #e2e8ee}.item:last-child{border-bottom:0}
+  .item.flash{background:#fff7ed}
+  .item-main{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.item p{flex:1 1 180px;margin:0;font-size:14px;line-height:1.7;min-width:0}
+  .opts{display:flex;gap:4px;flex-wrap:wrap}.opts button{border:1px solid #b9c7d2;background:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-size:12.5px;cursor:pointer;min-height:36px}
+  .opts button.sel-ok{background:#147a3d;color:#fff;border-color:#147a3d}.opts button.sel-no{background:#b42318;color:#fff;border-color:#b42318}.opts button.sel-na{background:#5a6b7a;color:#fff;border-color:#5a6b7a}
+  .action-box{display:none;margin-top:8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px}
+  .action-box.show{display:block}.action-box .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  @media(max-width:640px){.action-box .grid{grid-template-columns:1fr}}
+  .score{font-size:26px;font-weight:900;color:#0f2a3d}.risk{font-weight:800}
+  .bar{height:10px;background:#e2e8ee;border-radius:99px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:#f59e0b;width:0;transition:width .25s}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.row button{border:0;border-radius:9px;padding:10px 14px;font:inherit;font-size:14px;cursor:pointer;background:#0f2a3d;color:#fff;min-height:42px}
+  .row button.alt{background:#e8eef2;color:#0f2a3d}.row button.small{padding:7px 10px;font-size:13px;min-height:36px}
+  .row button.danger2{background:#fff;color:#b42318;border:1px solid #f0b8b2}
+  pre{white-space:pre-wrap;word-break:break-word;background:#fbfcfd;border:1px solid #dbe3ea;border-radius:10px;padding:12px;font-size:13.5px;line-height:1.8}
+  .note{font-size:12.5px;color:#5a6b7a;line-height:1.7}.warn{display:none;background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:10px;font-size:13.5px;margin-top:10px;line-height:1.8}.warn.show{display:block}
+  .warn.err{background:#fdeceb;border-color:#f0b8b2}.warn.ok{background:#eafaf0;border-color:#bfe3cd}
+  .saved{font-size:12px;color:#147a3d;font-weight:700}
+  .corr-item{border:1px solid #f0b8b2;background:#fff7f5;border-radius:10px;padding:10px;margin-bottom:8px;font-size:14px;line-height:1.7;cursor:pointer;width:100%;text-align:right;font:inherit}
+  .corr-item.ok{border-color:#bfe3cd;background:#f2fbf5;cursor:default}
+  .empty{font-size:14px;color:#5a6b7a;line-height:1.8}
+  /* الكاميرا والرصد */
+  .frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}
+  .frame-card{border:1px solid #d7e0e8;border-radius:12px;overflow:hidden;background:#fbfcfd}
+  .frame-card img{width:100%;height:130px;object-fit:cover;display:block;background:#0f2a3d}
+  .frame-card .meta{padding:8px;font-size:12px;line-height:1.8;color:#33475b;word-break:break-word}
+  .frame-card .row{margin:0;padding:0 8px 10px}
+  .frame-card .row button{flex:1}
+  video.preview{width:100%;max-width:100%;border-radius:10px;background:#000;display:none;margin-top:10px}
+  video.preview.show{display:block}
+  .rec-card{border:1px solid #d7e0e8;border-radius:12px;padding:12px;margin-bottom:10px;background:#fbfcfd}
+  .rec-card.vio{border-color:#f0b8b2;background:#fff8f7}.rec-card.closed{border-color:#bfe3cd;background:#f4fbf6}
+  .rec-card p{margin:4px 0;font-size:14px;line-height:1.8}
+  .rec-card .meta{font-size:12.5px;color:#5a6b7a;line-height:1.9}
+  .rec-card img.thumb{width:100%;max-height:170px;object-fit:cover;border-radius:8px;margin-top:6px}
+  .pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:800}
+  .pill.high{background:#fdeceb;color:#b42318}.pill.med{background:#fef3c7;color:#92580a}.pill.low{background:#e8eef2;color:#33475b}
+  .pill.st-open{background:#fdeceb;color:#b42318}.pill.st-prog{background:#fef3c7;color:#92580a}.pill.st-closed{background:#e6f6ec;color:#147a3d}.pill.st-late{background:#b42318;color:#fff}
+  .sugg{border:1px solid #f5d9a8;background:#fffaf0;border-radius:12px;padding:12px;margin-bottom:10px}
+  .manual-form{display:none;margin-top:8px;background:#f4f7f9;border:1px solid #d7e0e8;border-radius:10px;padding:10px}
+  .manual-form.show{display:block}
+  @media print{header,nav.tabs,.no-print,.action-box,.more-menu{display:none!important}.panel{display:block!important}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛡️ تفتيش السلامة</h1>
+  <span class="badge">داخلية ٣</span>
+  <button class="more-btn" id="moreBtn" aria-label="المزيد">⋯</button>
+  <div class="more-menu" id="moreMenu">
+    <button type="button" id="demoBtn">تعبئة تجريبية للمعاينة</button>
+    <button type="button" id="printBtn2">طباعة / حفظ PDF</button>
+    <button type="button" id="txtBtn2">تنزيل التقرير .txt</button>
+    <button type="button" id="clearBtn" class="danger">مسح الكل والبدء من جديد</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs">
+  <button type="button" data-panel="overview" class="active">النظرة العامة</button>
+  <button type="button" data-panel="inspect">الفحص</button>
+  <button type="button" data-panel="camera">الكاميرا والرصد <span class="cnt" id="camCnt" style="display:none"></span></button>
+  <button type="button" data-panel="report">التقرير</button>
+</nav>
+<main>
+  <section class="panel active" data-panel="overview">
+    <div class="card">
+      <h2>بيانات التفتيش</h2>
+      <label>الموقع / المشروع</label><input id="site">
+      <label>التاريخ</label><input id="date" type="date">
+      <label>اسم المفتش</label><input id="inspector">
+      <p>النتيجة الحالية: <span class="score" id="score">—</span> <span class="risk" id="risk"></span></p>
+      <div class="bar"><i id="progressBar"></i></div>
+      <p class="note"><span id="progressText">0 / 20 بندًا تم تقييمه</span> · <span class="saved" id="savedMsg"></span></p>
+      <div class="warn" id="warnBox"></div>
+      <p class="note" id="recSummary"></p>
+      <p class="note">أداة مساعدة للتوثيق والتدريب — لا تحل محل نظام صاحب العمل ولا اعتماد مهندس سلامة مختص. بياناتك وصورك تُحفظ في جهازك فقط، وتعمل دون اتصال بعد أول فتح (تحليل الذكاء الاصطناعي يحتاج اتصالًا ومفتاحًا خاصًا بك).</p>
+      <div class="row no-print">
+        <button type="button" id="goInspect">ابدأ الفحص ←</button>
+        <button type="button" id="goCamera" class="alt">الكاميرا والرصد 📷</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="inspect"><div id="cats"></div></section>
+
+  <section class="panel" data-panel="camera">
+    <div class="card">
+      <h2>📷 التقاط موثّق — صورة أو جولة فيديو</h2>
+      <p class="note">كل لقطة تُختم مرئيًا بالتاريخ والوقت (محلي الجهاز) والموقع الجغرافي عند الالتقاط، وتُحسب لها بصمة SHA-256، وتُحفظ في جهازك (IndexedDB). لو تعذّر تحديد الموقع يُسجَّل «غير متاح» بصراحة ولا يُمنع التوثيق. إشعار: صوّر بيئة العمل والمخاطر فقط، وتجنّب تصوير وجوه العمال ما أمكن.</p>
+      <div class="row no-print">
+        <button type="button" id="photoBtn">📷 صورة واحدة</button>
+        <button type="button" id="liveBtn" class="alt">🎥 جولة فيديو مباشرة</button>
+        <button type="button" id="liveStopBtn" class="alt" style="display:none">⏹ إيقاف الجولة واستخراج اللقطات</button>
+        <button type="button" id="videoBtn" class="alt">📁 رفع فيديو مسجل</button>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none">
+      <input type="file" id="videoInput" accept="video/*" capture="environment" style="display:none">
+      <input type="file" id="afterInput" accept="image/*" capture="environment" style="display:none">
+      <video id="liveVideo" class="preview" muted playsinline></video>
+      <div class="warn" id="camStatus"></div>
+      <h3>اللقطات الموثقة (<span id="framesCnt">0</span>)</h3>
+      <div class="row no-print">
+        <button type="button" id="analyzeAllBtn" class="small">🤖 حلّل كل اللقطات بالذكاء الاصطناعي</button>
+      </div>
+      <div class="frames" id="framesGrid"></div>
+      <p class="empty" id="framesEmpty">لا لقطات بعد — التقط صورة أو سجّل جولة فيديو لبدء الرصد.</p>
+    </div>
+
+    <div class="card">
+      <h2>🤖 نتائج مقترحة بانتظار مراجعة المهندس (<span id="suggCnt">0</span>)</h2>
+      <p class="note">اقتراحات الذكاء الاصطناعي ليست سجلات رسمية. لا تصبح ملاحظة/مخالفة إلا باعتمادك أنت — ويمكنك تعديلها أو رفضها.</p>
+      <div id="suggList"></div>
+      <p class="empty" id="suggEmpty">لا اقتراحات معلّقة.</p>
+    </div>
+
+    <div class="card">
+      <h2>قائمة الملاحظات (<span id="obsCnt">0</span>)</h2>
+      <p class="note">مهلة التصحيح حسب الخطورة: عالية 24 ساعة · متوسطة 3 أيام · منخفضة 7 أيام. تجاوز المهلة دون إغلاق يحوّل الملاحظة تلقائيًا إلى «مخالفة (متأخرة)».</p>
+      <div id="obsList"></div>
+      <p class="empty" id="obsEmpty">لا ملاحظات.</p>
+      <h3>قائمة المخالفات (<span id="vioCnt">0</span>)</h3>
+      <p class="note">مخالفة = خطر مباشر فوري بلا مهلة. الإغلاق في القائمتين يتطلب صورة «بعد» موثقة بنفس طريقة التوثيق.</p>
+      <div id="vioList"></div>
+      <p class="empty" id="vioEmpty">لا مخالفات.</p>
+    </div>
+
+    <div class="card">
+      <h2>خطة التصحيح (بنود الفحص) <span class="cat-score" id="corrCnt"></span></h2>
+      <p class="note">كل بند «غير مطابق» في قائمة الفحص يظهر هنا. اضغط أي بند ناقص للانتقال إليه وتوثيق إجرائه داخل البند نفسه في شاشة الفحص.</p>
+      <div id="corrList"></div>
+    </div>
+    <div class="card">
+      <h2>ملاحظات المفتش</h2>
+      <textarea id="notes" rows="4" placeholder="ملاحظات عامة..."></textarea>
+    </div>
+
+    <div class="card">
+      <h2>⚙️ إعدادات الذكاء الاصطناعي (Gemini Vision)</h2>
+      <p class="note">التحليل اختياري ويعمل بمفتاحك أنت: أدخل مفتاح Google Gemini API الخاص بك — يُحفظ في هذا الجهاز فقط (localStorage) ولا يُرسل لأي جهة إلا Google عند التحليل، ولا يدخل في أي تقرير. بدون مفتاح أو اتصال، تبقى اللقطات الموثقة قابلة لإضافة النتائج يدويًا.</p>
+      <label>مفتاح API</label><input id="geminiKey" type="password" autocomplete="off" placeholder="AIza...">
+      <label>اسم النموذج</label><input id="geminiModel" value="gemini-2.0-flash">
+      <div class="row no-print">
+        <button type="button" id="saveKeyBtn" class="small">حفظ الإعدادات على الجهاز</button>
+        <button type="button" id="removeKeyBtn" class="small danger2">إزالة المفتاح</button>
+      </div>
+      <div class="warn" id="aiStatus"></div>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="report">
+    <div class="card">
+      <h2>التقرير</h2>
+      <div class="row no-print" style="margin-top:0">
+        <button type="button" id="reportBtn">تحديث التقرير</button>
+        <button type="button" id="printBtn" class="alt">طباعة / حفظ PDF</button>
+        <button type="button" id="txtBtn" class="alt">تنزيل التقرير .txt</button>
+      </div>
+      <pre id="report" style="margin-top:12px"></pre>
+    </div>
+  </section>
+</main>
+<script src="inspection-logic.js"></script>
+<script>
+  const LS_KEY='safety-inspection-v2';
+  const GEMINI_LS='safety-inspection-gemini';
+  let answers={}, actions={}, records=[], suggestions=[];
+  let frames=[]; /* بيانات اللقطات (البصمة والوقت والموقع) — الصور نفسها في IndexedDB */
+  const btnRefs={}, actionRefs={}, itemRefs={};
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const uid=p=>p+'-'+Date.now().toString(36)+'-'+Math.floor(Math.random()*1e6).toString(36);
+  function fmtDT(iso){ if(!iso) return '—'; const d=new Date(iso); if(isNaN(d)) return iso;
+    const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds()); }
+  function locText(f){ if(f&&f.lat!=null) return f.lat.toFixed(6)+', '+f.lng.toFixed(6)+(f.accuracy!=null?' (±'+Math.round(f.accuracy)+'م)':''); return 'غير متاح'; }
+
+  /* ---------- بناء قائمة الفحص (كما في ٢.١) ---------- */
+  const catsEl=$('cats');
+  for(const cat of InspectionLogic.CATEGORIES){
+    const sec=document.createElement('section'); sec.className='card';
+    sec.innerHTML='<h2>'+cat.name+' <span class="cat-score" id="cs-'+cat.id+'"></span></h2>';
+    cat.items.forEach((item,i)=>{
+      const key=cat.id+':'+i;
+      const div=document.createElement('div'); div.className='item'; itemRefs[key]=div;
+      const main=document.createElement('div'); main.className='item-main';
+      main.innerHTML='<p>'+(i+1)+'. '+item+'</p>';
+      const opts=document.createElement('div'); opts.className='opts';
+      [['ok','مطابق'],['no','غير مطابق'],['na','لا ينطبق']].forEach(([v,label])=>{
+        const b=document.createElement('button'); b.type='button'; b.textContent=label;
+        (btnRefs[key]=btnRefs[key]||{})[v]=b; b.addEventListener('click',()=>setAnswer(key,v)); opts.appendChild(b);
+      });
+      main.appendChild(opts); div.appendChild(main);
+      const box=document.createElement('div'); box.className='action-box'; box.id='ab-'+key;
+      box.innerHTML='<label>الإجراء التصحيحي المطلوب</label><textarea rows="2" data-f="action" placeholder="ماذا سيتم لتصحيح هذا البند؟"></textarea><div class="grid"><div><label>الأولوية</label><select data-f="priority"><option value="">—</option><option>عالية</option><option>متوسطة</option><option>منخفضة</option></select></div><div><label>المسؤول عن التنفيذ</label><input data-f="owner"></div><div><label>تاريخ الاستحقاق</label><input type="date" data-f="due"></div></div>';
+      box.querySelectorAll('[data-f]').forEach(el=>el.addEventListener('input',()=>{
+        const f=el.getAttribute('data-f'); (actions[key]=actions[key]||{})[f]=el.value; save(); validateWarn(); renderCorr();
+      }));
+      actionRefs[key]=box; div.appendChild(box); sec.appendChild(div);
+    });
+    catsEl.appendChild(sec);
+  }
+
+  /* ---------- التنقّل ---------- */
+  function showPanel(name){
+    document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.getAttribute('data-panel')===name));
+    document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.getAttribute('data-panel')===name));
+    window.scrollTo({top:0});
+    if(name==='report') genReport();
+    if(name==='camera'){ renderCorr(); renderFrames(); renderSuggestions(); renderRecords(); }
+  }
+  document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>showPanel(b.getAttribute('data-panel'))));
+  $('goInspect').addEventListener('click',()=>showPanel('inspect'));
+  $('goCamera').addEventListener('click',()=>showPanel('camera'));
+  $('moreBtn').addEventListener('click',e=>{e.stopPropagation();$('moreMenu').classList.toggle('show');});
+  document.addEventListener('click',e=>{ if(!$('moreMenu').contains(e.target)) $('moreMenu').classList.remove('show'); });
+
+  /* ---------- الفحص والحفظ ---------- */
+  function setAnswer(key,v){ answers[key]=v;
+    for(const val of['ok','no','na']) if(btnRefs[key]&&btnRefs[key][val]) btnRefs[key][val].className='';
+    if(btnRefs[key]&&btnRefs[key][v]) btnRefs[key][v].className='sel-'+v;
+    if(actionRefs[key]) actionRefs[key].classList.toggle('show', v==='no');
+    updateScore(); save(); validateWarn(); renderCorr();
+  }
+  function updateScore(){ const s=InspectionLogic.computeScore(answers);
+    $('score').textContent=s.percent===null?'—':s.percent+'% ('+s.compliant+'/'+s.applicable+')';
+    const r=InspectionLogic.riskLevel(s.percent,s.nonCompliant); $('risk').textContent=s.percent===null?'':'· '+r.level;
+    $('progressBar').style.width=(s.answered/s.total*100)+'%'; $('progressText').textContent=s.answered+' / '+s.total+' بندًا تم تقييمه';
+    for(const c of InspectionLogic.computeCategoryScores(answers)){ const el=$('cs-'+c.id); if(el) el.textContent=c.percent===null?'':'— '+c.percent+'%'; }
+  }
+  function validateWarn(){ const s=InspectionLogic.computeScore(answers); const miss=InspectionLogic.missingActions(answers,actions); const w=$('warnBox');
+    let msgs=[]; if(!s.complete&&s.answered>0) msgs.push('التفتيش غير مكتمل: باقي '+(s.total-s.answered)+' بندًا بلا تقييم.');
+    if(miss.length) msgs.push(miss.length+' بند غير مطابق بلا إجراء تصحيحي موثق.');
+    w.textContent=msgs.join(' '); w.classList.toggle('show',msgs.length>0); return msgs.length===0;
+  }
+  function renderCorr(){ const list=$('corrList'); if(!list) return; list.innerHTML='';
+    const nos=[]; InspectionLogic.CATEGORIES.forEach(cat=>cat.items.forEach((item,i)=>{ const k=cat.id+':'+i; if(answers[k]==='no') nos.push({k,cat:cat.name,item}); }));
+    const miss=InspectionLogic.missingActions(answers,actions); const missKeys=new Set(miss.map(m=>m.key));
+    const cc=$('corrCnt'); if(cc) cc.textContent=nos.length?'— '+nos.length+' بند غير مطابق':'';
+    if(!nos.length){ list.innerHTML='<p class="empty">لا بنود غير مطابقة حتى الآن. أي بند تقيّمه «غير مطابق» هيظهر هنا بخطة تصحيحه.</p>'; return; }
+    nos.forEach(n=>{ const a=actions[n.k]||{}; const done=!missKeys.has(n.k);
+      const el=document.createElement('button'); el.type='button'; el.className='corr-item'+(done?' ok':'');
+      el.innerHTML='<strong>['+esc(n.cat)+']</strong> '+esc(n.item)+(done?'<br>✓ '+esc(a.action||'')+' · '+esc(a.priority||'—')+' · '+esc(a.owner||'—')+' · '+esc(a.due||'—'):'<br>⚠ الإجراء التصحيحي غير موثق بعد — اضغط للتوثيق');
+      if(!done) el.addEventListener('click',()=>{ showPanel('inspect'); setTimeout(()=>{ const t=itemRefs[n.k]; if(t){ t.scrollIntoView({behavior:'smooth',block:'center'}); t.classList.add('flash'); setTimeout(()=>t.classList.remove('flash'),1800); } },60); });
+      list.appendChild(el);
+    });
+  }
+  function genReport(){ $('report').textContent=InspectionLogic.buildReport({site:$('site').value,date:$('date').value,inspector:$('inspector').value},answers,$('notes').value,actions,records,new Date().toISOString()); }
+  function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify({site:$('site').value,date:$('date').value,inspector:$('inspector').value,notes:$('notes').value,answers,actions,records,suggestions})); const sm=$('savedMsg'); if(sm) sm.textContent='تم الحفظ تلقائيًا على جهازك ✓'; }catch(e){} }
+  function restore(){ try{ const raw=localStorage.getItem(LS_KEY); if(!raw) return; const d=JSON.parse(raw);
+    $('site').value=d.site||''; $('date').value=d.date||''; $('inspector').value=d.inspector||''; $('notes').value=d.notes||''; actions=d.actions||{};
+    records=Array.isArray(d.records)?d.records:[]; suggestions=Array.isArray(d.suggestions)?d.suggestions:[];
+    for(const k in actions){ const box=actionRefs[k]; if(box) box.querySelectorAll('[data-f]').forEach(el=>{ el.value=actions[k][el.getAttribute('data-f')]||''; }); }
+    for(const k in (d.answers||{})) setAnswer(k,d.answers[k]);
+  }catch(e){} }
+  ['site','date','inspector','notes'].forEach(id=>$(id).addEventListener('input',save));
+
+  /* ---------- IndexedDB للصور ---------- */
+  const IDB={ db:null,
+    open(){ return new Promise((res,rej)=>{ if(IDB.db) return res(IDB.db);
+      const rq=indexedDB.open('safety-inspection-v3',1);
+      rq.onupgradeneeded=()=>{ rq.result.createObjectStore('frames',{keyPath:'id'}); };
+      rq.onsuccess=()=>{ IDB.db=rq.result; res(IDB.db); }; rq.onerror=()=>rej(rq.error); }); },
+    async put(id,blob){ const db=await IDB.open(); return new Promise((res,rej)=>{ const tx=db.transaction('frames','readwrite'); tx.objectStore('frames').put({id,blob}); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); },
+    async get(id){ const db=await IDB.open(); return new Promise((res,rej)=>{ const rq=db.transaction('frames').objectStore('frames').get(id); rq.onsuccess=()=>res(rq.result?rq.result.blob:null); rq.onerror=()=>rej(rq.error); }); },
+    async del(id){ const db=await IDB.open(); return new Promise((res,rej)=>{ const tx=db.transaction('frames','readwrite'); tx.objectStore('frames').delete(id); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); },
+    async clear(){ const db=await IDB.open(); return new Promise((res,rej)=>{ const tx=db.transaction('frames','readwrite'); tx.objectStore('frames').clear(); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }
+  };
+  const FRAMES_LS='safety-inspection-frames';
+  function saveFramesMeta(){ try{ localStorage.setItem(FRAMES_LS,JSON.stringify(frames)); }catch(e){} }
+  function loadFramesMeta(){ try{ frames=JSON.parse(localStorage.getItem(FRAMES_LS)||'[]'); if(!Array.isArray(frames)) frames=[]; }catch(e){ frames=[]; } }
+
+  /* ---------- التوثيق: موقع + ختم + بصمة ---------- */
+  function getLocation(){ return new Promise(res=>{
+    if(!navigator.geolocation) return res(null);
+    let done=false; const to=setTimeout(()=>{ if(!done){done=true;res(null);} },9000);
+    navigator.geolocation.getCurrentPosition(p=>{ if(done)return; done=true; clearTimeout(to); res({lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy}); },
+      ()=>{ if(done)return; done=true; clearTimeout(to); res(null); }, {enableHighAccuracy:true,timeout:8000,maximumAge:30000});
+  }); }
+  async function sha256Hex(blob){ try{ if(!(window.crypto&&crypto.subtle)) return null;
+    const buf=await blob.arrayBuffer(); const h=await crypto.subtle.digest('SHA-256',buf);
+    return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join(''); }catch(e){ return null; } }
+  function stampCanvas(srcCanvas,capturedAtISO,loc,extraLabel){
+    const w=srcCanvas.width,h=srcCanvas.height;
+    const out=document.createElement('canvas'); out.width=w; out.height=h;
+    const ctx=out.getContext('2d'); ctx.drawImage(srcCanvas,0,0);
+    const barH=Math.max(64,Math.round(h*0.11));
+    ctx.fillStyle='rgba(15,42,61,0.90)'; ctx.fillRect(0,h-barH,w,barH);
+    ctx.fillStyle='#f59e0b'; ctx.fillRect(0,h-barH,w,4);
+    const fs=Math.max(15,Math.round(barH/4.4));
+    ctx.fillStyle='#fff'; ctx.font='bold '+fs+'px Tahoma, Arial, sans-serif'; ctx.textAlign='right'; ctx.direction='rtl';
+    const locStr=loc?('الموقع: '+loc.lat.toFixed(6)+', '+loc.lng.toFixed(6)+' (±'+Math.round(loc.accuracy||0)+'م)'):'الموقع: غير متاح';
+    ctx.fillText('🛡️ توثيق أداة تفتيش السلامة — '+fmtDT(capturedAtISO),w-10,h-barH+fs+8);
+    ctx.font=fs+'px Tahoma, Arial, sans-serif';
+    ctx.fillText(locStr+(extraLabel?' — '+extraLabel:''),w-10,h-barH+fs*2+14);
+    return out;
+  }
+  function canvasToBlob(c){ return new Promise(res=>c.toBlob(res,'image/jpeg',0.85)); }
+  async function storeStampedFrame(srcCanvas,capturedAtISO,loc,source,videoOffsetSec){
+    const stamped=stampCanvas(srcCanvas,capturedAtISO,loc,source==='video'||source==='video-live'?('لقطة فيديو عند الثانية '+Math.round(videoOffsetSec||0)):null);
+    const blob=await canvasToBlob(stamped); if(!blob) throw new Error('تعذّر إنشاء الصورة');
+    const hash=await sha256Hex(blob);
+    const frame={ id:uid('frame'), capturedAtISO, source, videoOffsetSec:videoOffsetSec||0,
+      lat:loc?loc.lat:null, lng:loc?loc.lng:null, accuracy:loc?(loc.accuracy||null):null, hash };
+    await IDB.put(frame.id,blob); frames.push(frame); saveFramesMeta();
+    return frame;
+  }
+  function setCamStatus(msg,kind){ const w=$('camStatus'); w.textContent=msg||''; w.className='warn'+(msg?' show':'')+(kind==='err'?' err':kind==='ok'?' ok':''); }
+  function setAiStatus(msg,kind){ const w=$('aiStatus'); w.textContent=msg||''; w.className='warn'+(msg?' show':'')+(kind==='err'?' err':kind==='ok'?' ok':''); }
+
+  /* ---------- التقاط صورة واحدة ---------- */
+  $('photoBtn').addEventListener('click',()=>$('photoInput').click());
+  $('photoInput').addEventListener('change',async e=>{
+    const file=e.target.files[0]; e.target.value=''; if(!file) return;
+    setCamStatus('جارٍ توثيق الصورة (الموقع + الختم + البصمة)…');
+    try{
+      const loc=await getLocation();
+      const bmp=await createImageBitmap(file);
+      const c=document.createElement('canvas'); const scale=Math.min(1,1280/bmp.width); c.width=Math.round(bmp.width*scale); c.height=Math.round(bmp.height*scale);
+      c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+      const f=await storeStampedFrame(c,new Date().toISOString(),loc,'photo',0);
+      renderFrames(); setCamStatus('تم حفظ لقطة موثقة ✓ — الوقت: '+fmtDT(f.capturedAtISO)+' · الموقع: '+locText(f)+(f.hash?' · البصمة: '+f.hash.slice(0,16)+'…':' · البصمة: غير متاحة في هذا المتصفح'),'ok');
+    }catch(err){ setCamStatus('تعذّر توثيق الصورة: '+(err.message||err),'err'); }
+  });
+
+  /* ---------- جولة فيديو: مباشرة أو ملف ---------- */
+  let mediaRecorder=null, recordedChunks=[], recordStartedAt=null, liveStream=null;
+  $('liveBtn').addEventListener('click',async ()=>{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){
+      setCamStatus('هذا المتصفح لا يدعم التسجيل المباشر (MediaRecorder). استخدم «رفع فيديو مسجل» بكاميرا الجوال بدلًا منه.','err'); return; }
+    try{
+      liveStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+      const v=$('liveVideo'); v.srcObject=liveStream; v.classList.add('show'); await v.play();
+      recordedChunks=[]; mediaRecorder=new MediaRecorder(liveStream);
+      mediaRecorder.ondataavailable=ev=>{ if(ev.data&&ev.data.size) recordedChunks.push(ev.data); };
+      mediaRecorder.onstop=async ()=>{
+        const blob=new Blob(recordedChunks,{type:mediaRecorder.mimeType||'video/webm'});
+        const base=recordStartedAt||new Date().toISOString();
+        if(liveStream){ liveStream.getTracks().forEach(t=>t.stop()); liveStream=null; }
+        $('liveVideo').classList.remove('show'); $('liveStopBtn').style.display='none'; $('liveBtn').style.display='';
+        await extractFramesFromVideo(blob,base,'video-live');
+      };
+      recordStartedAt=new Date().toISOString(); mediaRecorder.start(1000);
+      $('liveBtn').style.display='none'; $('liveStopBtn').style.display='';
+      setCamStatus('🎥 الجولة جارية — لفّ بالموقع وصوّر الأخطار، ثم اضغط «إيقاف الجولة». سيتم استخراج لقطة كل ٣ ثوانٍ تقريبًا وتوثيقها.');
+    }catch(err){ setCamStatus('تعذّر فتح الكاميرا: '+(err.message||err),'err'); }
+  });
+  $('liveStopBtn').addEventListener('click',()=>{ if(mediaRecorder&&mediaRecorder.state!=='inactive') mediaRecorder.stop(); });
+  $('videoBtn').addEventListener('click',()=>$('videoInput').click());
+  $('videoInput').addEventListener('change',async e=>{
+    const file=e.target.files[0]; e.target.value=''; if(!file) return;
+    const base=file.lastModified?new Date(file.lastModified).toISOString():new Date().toISOString();
+    await extractFramesFromVideo(file,base,'video');
+  });
+  async function extractFramesFromVideo(blob,baseISO,source){
+    setCamStatus('جارٍ استخراج لقطات الفيديو وتوثيقها (قد يستغرق وقتًا حسب طول الفيديو)…');
+    try{
+      const loc=await getLocation();
+      const url=URL.createObjectURL(blob);
+      const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='auto'; v.src=url;
+      await new Promise((res,rej)=>{ v.onloadedmetadata=res; v.onerror=()=>rej(new Error('تعذّر قراءة الفيديو')); });
+      const dur=v.duration||0; if(!dur||!isFinite(dur)) throw new Error('تعذّرت قراءة مدة الفيديو');
+      const MAXF=20; const offsets=[]; for(let t=0;t<dur&&offsets.length<MAXF;t+=3) offsets.push(t);
+      let made=0;
+      for(const off of offsets){
+        await new Promise(res=>{ const h=()=>{ v.removeEventListener('seeked',h); res(); }; v.addEventListener('seeked',h); v.currentTime=Math.min(off,dur-0.05); });
+        const scale=Math.min(1,1280/(v.videoWidth||1280));
+        const c=document.createElement('canvas'); c.width=Math.round((v.videoWidth||640)*scale); c.height=Math.round((v.videoHeight||480)*scale);
+        c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+        const at=new Date(new Date(baseISO).getTime()+off*1000).toISOString();
+        await storeStampedFrame(c,at,loc,source,off); made++;
+        setCamStatus('جارٍ الاستخراج والتوثيق… '+made+' / '+offsets.length+' لقطة');
+      }
+      URL.revokeObjectURL(url); renderFrames();
+      setCamStatus('تم استخراج وتوثيق '+made+' لقطة من الفيديو ✓ (لقطة كل ٣ ثوانٍ، بحد أقصى '+MAXF+' لقطة). الموقع المسجل: '+(loc?locText({lat:loc.lat,lng:loc.lng,accuracy:loc.accuracy}):'غير متاح'),'ok');
+    }catch(err){ setCamStatus('تعذّر استخراج اللقطات: '+(err.message||err),'err'); }
+  }
+
+  /* ---------- عرض اللقطات + نتيجة يدوية ---------- */
+  const ITEM_OPTIONS_HTML=InspectionLogic.allItems().map(x=>'<option value="'+x.key+'">'+x.index+'. ['+esc(x.category)+'] '+esc(x.text)+'</option>').join('');
+  async function renderFrames(){
+    const grid=$('framesGrid'); grid.innerHTML='';
+    $('framesCnt').textContent=frames.length;
+    $('framesEmpty').style.display=frames.length?'none':'';
+    for(const f of frames){
+      const card=document.createElement('div'); card.className='frame-card';
+      const img=document.createElement('img'); img.alt='لقطة موثقة';
+      IDB.get(f.id).then(b=>{ if(b) img.src=URL.createObjectURL(b); }).catch(()=>{});
+      const meta=document.createElement('div'); meta.className='meta';
+      meta.innerHTML='🕒 '+fmtDT(f.capturedAtISO)+'<br>📍 '+esc(locText(f))+'<br>المصدر: '+(f.source==='photo'?'صورة واحدة':f.source==='after'?'صورة «بعد» للإغلاق':'فيديو — ثانية '+Math.round(f.videoOffsetSec||0))+'<br>البصمة: '+(f.hash?esc(f.hash.slice(0,16))+'…':'غير متاحة');
+      const row=document.createElement('div'); row.className='row';
+      const bAi=document.createElement('button'); bAi.type='button'; bAi.className='small alt'; bAi.textContent='🤖 حلّل';
+      bAi.addEventListener('click',()=>analyzeFrames([f]));
+      const bMan=document.createElement('button'); bMan.type='button'; bMan.className='small alt'; bMan.textContent='✍️ نتيجة يدوية';
+      const form=document.createElement('div'); form.className='manual-form';
+      form.innerHTML='<label>النوع</label><select data-mf="type"><option>ملاحظة</option><option>مخالفة</option></select>'+
+        '<label>الوصف</label><textarea rows="2" data-mf="description" placeholder="صف الخطر/المخالفة كما يظهر في اللقطة"></textarea>'+
+        '<label>الخطورة</label><select data-mf="severity"><option>عالية</option><option selected>متوسطة</option><option>منخفضة</option></select>'+
+        '<label>البند المقترح من بنود الفحص</label><select data-mf="itemKey"><option value="">— بلا بند محدد —</option>'+ITEM_OPTIONS_HTML+'</select>'+
+        '<label>المسؤول عن التصحيح</label><input data-mf="owner">'+
+        '<div class="row"><button type="button" class="small">اعتماد كسجل رسمي</button></div>';
+      form.querySelector('button').addEventListener('click',()=>{
+        const get=n=>form.querySelector('[data-mf="'+n+'"]').value;
+        if(!get('description').trim()){ setCamStatus('اكتب وصف النتيجة اليدوية أولًا.','err'); return; }
+        const rec=InspectionLogic.createRecordFromFinding({type:get('type'),description:get('description'),severity:get('severity'),itemKey:get('itemKey')||null},
+          {id:uid('rec'),createdAt:f.capturedAtISO,owner:get('owner'),frameId:f.id,frameHash:f.hash,source:'يدوي من المهندس'});
+        records.push(rec); save(); renderRecords(); form.classList.remove('show');
+        setCamStatus('تم اعتماد سجل رسمي من اللقطة ✓ — ظهر في قائمة '+(rec.kind==='violation'?'المخالفات':'الملاحظات')+'.','ok');
+      });
+      bMan.addEventListener('click',()=>form.classList.toggle('show'));
+      const bDel=document.createElement('button'); bDel.type='button'; bDel.className='small danger2'; bDel.textContent='حذف';
+      bDel.addEventListener('click',async ()=>{ if(!confirm('حذف هذه اللقطة الموثقة نهائيًا؟')) return;
+        await IDB.del(f.id).catch(()=>{}); frames=frames.filter(x=>x.id!==f.id); saveFramesMeta(); renderFrames(); });
+      row.appendChild(bAi); row.appendChild(bMan); row.appendChild(bDel);
+      card.appendChild(img); card.appendChild(meta); card.appendChild(row); card.appendChild(form);
+      grid.appendChild(card);
+    }
+  }
+
+  /* ---------- تحليل Gemini Vision ---------- */
+  function geminiSettings(){ try{ return JSON.parse(localStorage.getItem(GEMINI_LS)||'{}'); }catch(e){ return {}; } }
+  function loadGeminiSettings(){ const s=geminiSettings(); if(s.key) $('geminiKey').value=s.key; if(s.model) $('geminiModel').value=s.model; }
+  $('saveKeyBtn').addEventListener('click',()=>{ localStorage.setItem(GEMINI_LS,JSON.stringify({key:$('geminiKey').value.trim(),model:$('geminiModel').value.trim()||'gemini-2.0-flash'})); setAiStatus('تم حفظ المفتاح على هذا الجهاز فقط ✓','ok'); });
+  $('removeKeyBtn').addEventListener('click',()=>{ localStorage.removeItem(GEMINI_LS); $('geminiKey').value=''; setAiStatus('تمت إزالة المفتاح من الجهاز.','ok'); });
+  function blobToBase64(blob){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=rej; r.readAsDataURL(blob); }); }
+  async function analyzeFrames(list){
+    const s=geminiSettings(); const key=(s.key||$('geminiKey').value||'').trim(); const model=(s.model||$('geminiModel').value||'gemini-2.0-flash').trim();
+    if(!key){ setAiStatus('لا يوجد مفتاح Gemini محفوظ. أدخل مفتاحك في «إعدادات الذكاء الاصطناعي» أسفل هذه الشاشة واحفظه — أو أضف النتائج يدويًا من كل لقطة. لم يتم أي تحليل.','err'); return; }
+    if(!navigator.onLine){ setAiStatus('لا يوجد اتصال بالإنترنت الآن — التحليل يحتاج اتصالًا. اللقطات موثقة ومحفوظة ويمكنك إضافة نتائج يدوية.','err'); return; }
+    const itemsList=InspectionLogic.allItems().map(x=>x.index+'. '+x.text).join('\n');
+    let done=0,totalFound=0;
+    for(const f of list){
+      done++; setAiStatus('جارٍ تحليل اللقطة '+done+' من '+list.length+' عبر Gemini Vision…');
+      try{
+        const blob=await IDB.get(f.id); if(!blob) throw new Error('صورة اللقطة غير موجودة على الجهاز');
+        const b64=await blobToBase64(blob);
+        const prompt='أنت مساعد مهندس سلامة مهنية. حلّل هذه الصورة من موقع عمل وحدّد فقط المخاطر والمخالفات الظاهرة بوضوح. أعد JSON فقط: مصفوفة من الكائنات بالشكل {"type":"مخالفة أو ملاحظة","description":"وصف عربي واضح","severity":"عالية أو متوسطة أو منخفضة","item":رقم البند الأنسب من القائمة أو null}. مخالفة = خطر مباشر فوري. ملاحظة = قصور يحتاج تصحيحًا بمهلة. لو لا توجد مخاطر واضحة أعد []. لا تخترع ما لا تراه.\nقائمة بنود الفحص:\n'+itemsList;
+        const resp=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key),{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],
+            generationConfig:{temperature:0.1,responseMimeType:'application/json'}})
+        });
+        if(!resp.ok){ const t=await resp.text().catch(()=> ''); throw new Error('رد Gemini برمز '+resp.status+(t?' — '+t.slice(0,180):'')); }
+        const data=await resp.json();
+        const parts=(((data.candidates||[])[0]||{}).content||{}).parts||[];
+        const text=parts.map(p=>p.text||'').join('');
+        const parsed=InspectionLogic.parseAiFindings(text);
+        if(parsed.error&&!parsed.findings.length) throw new Error('تعذّر فهم رد النموذج ('+parsed.error+')');
+        parsed.findings.forEach(fd=>{ suggestions.push(Object.assign({id:uid('sugg'),frameId:f.id,frameHash:f.hash,frameAt:f.capturedAtISO},fd)); totalFound++; });
+        save();
+      }catch(err){ setAiStatus('توقف التحليل عند اللقطة '+done+': '+(err.message||err)+' — الاقتراحات التي وصلت قبل ذلك محفوظة أدناه إن وجدت، ويمكنك الإضافة يدويًا.','err'); renderSuggestions(); return; }
+    }
+    renderSuggestions();
+    setAiStatus(totalFound?('اكتمل التحليل ✓ — '+totalFound+' نتيجة مقترحة بانتظار مراجعتك واعتمادك أدناه. لا شيء منها رسمي قبل اعتمادك.'):('اكتمل التحليل — لم يجد النموذج مخاطر واضحة في اللقطات. هذا لا يعني سلامة الموقع؛ راجع اللقطات بنفسك وأضف يدويًا ما تراه.'), totalFound?'ok':'');
+  }
+  $('analyzeAllBtn').addEventListener('click',()=>{ if(!frames.length){ setAiStatus('لا لقطات لتحليلها بعد.','err'); return; } analyzeFrames(frames); });
+
+  /* ---------- مراجعة الاقتراحات ---------- */
+  function renderSuggestions(){
+    const list=$('suggList'); list.innerHTML='';
+    $('suggCnt').textContent=suggestions.length;
+    $('suggEmpty').style.display=suggestions.length?'none':'';
+    suggestions.forEach(sg=>{
+      const card=document.createElement('div'); card.className='sugg';
+      card.innerHTML='<p style="margin:0 0 4px;font-size:14px"><strong>اقتراح ذكاء اصطناعي</strong> — من لقطة '+fmtDT(sg.frameAt||'')+'</p>'+
+        '<label>الوصف</label><textarea rows="2" data-sf="description">'+esc(sg.description)+'</textarea>'+
+        '<label>النوع</label><select data-sf="type"><option'+(sg.type==='ملاحظة'?' selected':'')+'>ملاحظة</option><option'+(sg.type==='مخالفة'?' selected':'')+'>مخالفة</option></select>'+
+        '<label>الخطورة</label><select data-sf="severity">'+InspectionLogic.SEVERITIES.map(x=>'<option'+(sg.severity===x?' selected':'')+'>'+x+'</option>').join('')+'</select>'+
+        '<label>البند المقترح</label><select data-sf="itemKey"><option value="">— بلا بند محدد —</option>'+ITEM_OPTIONS_HTML+'</select>'+
+        '<label>المسؤول عن التصحيح</label><input data-sf="owner" placeholder="اسم/جهة التصحيح">'+
+        '<div class="row"><button type="button" data-act="approve" class="small">✓ اعتماد كسجل رسمي</button><button type="button" data-act="reject" class="small danger2">✗ رفض</button></div>';
+      const itemSel=card.querySelector('[data-sf="itemKey"]'); if(sg.itemKey) itemSel.value=sg.itemKey;
+      card.querySelector('[data-act="approve"]').addEventListener('click',()=>{
+        const get=n=>card.querySelector('[data-sf="'+n+'"]').value;
+        if(!get('description').trim()){ setAiStatus('وصف الاقتراح فارغ — عدّله أو ارفضه.','err'); return; }
+        const rec=InspectionLogic.createRecordFromFinding({type:get('type'),description:get('description'),severity:get('severity'),itemKey:get('itemKey')||null},
+          {id:uid('rec'),createdAt:sg.frameAt||new Date().toISOString(),owner:get('owner'),frameId:sg.frameId,frameHash:sg.frameHash,source:'ذكاء اصطناعي — معتمد من المهندس'});
+        records.push(rec); suggestions=suggestions.filter(x=>x.id!==sg.id); save(); renderSuggestions(); renderRecords();
+        setAiStatus('تم الاعتماد ✓ — أُضيف السجل إلى قائمة '+(rec.kind==='violation'?'المخالفات':'الملاحظات')+'.','ok');
+      });
+      card.querySelector('[data-act="reject"]').addEventListener('click',()=>{ suggestions=suggestions.filter(x=>x.id!==sg.id); save(); renderSuggestions(); });
+      list.appendChild(card);
+    });
+  }
+
+  /* ---------- قوائم الملاحظات والمخالفات ---------- */
+  let pendingCloseId=null;
+  function sevPill(sv){ return '<span class="pill '+(sv==='عالية'?'high':sv==='متوسطة'?'med':'low')+'">'+esc(sv)+'</span>'; }
+  function stPill(st){ const cls=st==='مغلقة'?'st-closed':st==='قيد التصحيح'?'st-prog':st==='متأخرة'?'st-late':'st-open'; return '<span class="pill '+cls+'">'+esc(st)+'</span>'; }
+  function renderRecords(){
+    const now=new Date().toISOString();
+    const refreshed=InspectionLogic.refreshRecords(records,now);
+    /* حفظ التصعيد إذا تغيّر */
+    let changed=false; refreshed.forEach((r,i)=>{ if(r.escalated&&!records[i].escalated){ records[i].escalated=true; records[i].status='متأخرة'; changed=true; } });
+    if(changed) save();
+    const sum=InspectionLogic.summarizeRecords(records,now);
+    const obs=refreshed.filter(r=>r.effectiveKind==='observation');
+    const vio=refreshed.filter(r=>r.effectiveKind==='violation');
+    $('obsCnt').textContent=obs.length; $('vioCnt').textContent=vio.length;
+    $('obsEmpty').style.display=obs.length?'none':''; $('vioEmpty').style.display=vio.length?'none':'';
+    const openTotal=sum.observations.open+sum.observations.inProgress+sum.violations.open+sum.violations.inProgress;
+    const cc=$('camCnt'); if(openTotal){ cc.style.display=''; cc.textContent=openTotal; } else cc.style.display='none';
+    const rs=$('recSummary'); if(rs) rs.textContent=records.length?('رصد الكاميرا: '+sum.observations.total+' ملاحظة و'+sum.violations.total+' مخالفة'+(sum.violations.escalated?' (منها '+sum.violations.escalated+' مصعّدة لتأخر التصحيح)':'')+' — التفاصيل في شاشة «الكاميرا والرصد».'):'';
+    const build=(r)=>{
+      const card=document.createElement('div'); card.className='rec-card'+(r.effectiveKind==='violation'?' vio':'')+(r.status==='مغلقة'?' closed':'');
+      const frameMeta=frames.find(f=>f.id===r.frameId);
+      let html='<p><strong>'+esc(r.displayType)+'</strong> '+sevPill(r.severity)+' '+stPill(r.status)+'</p><p>'+esc(r.description)+'</p>';
+      if(r.itemText) html+='<p class="meta">البند: ['+esc(r.category||'')+'] '+esc(r.itemText)+'</p>';
+      html+='<p class="meta">رُصدت: '+fmtDT(r.createdAt)+(r.dueAt?' · مهلة التصحيح حتى: '+fmtDT(r.dueAt):' · خطر مباشر فوري')+(r.owner?' · المسؤول: '+esc(r.owner):'')+'<br>المصدر: '+esc(r.source||'—')+(r.frameHash?' · بصمة صورة الرصد: '+esc(String(r.frameHash).slice(0,16))+'…':'')+(frameMeta?' · موقع الرصد: '+esc(locText(frameMeta)):'')+'</p>';
+      if(r.status==='مغلقة') html+='<p class="meta">أُغلقت: '+fmtDT(r.closedAt)+(r.afterFrameHash?' · بصمة صورة «بعد»: '+esc(String(r.afterFrameHash).slice(0,16))+'…':'')+'</p>';
+      card.innerHTML=html;
+      if(r.frameId){ const img=document.createElement('img'); img.className='thumb'; img.alt='صورة الرصد'; IDB.get(r.frameId).then(b=>{ if(b) img.src=URL.createObjectURL(b); else img.remove(); }).catch(()=>img.remove()); card.appendChild(img); }
+      if(r.afterFrameId){ const img2=document.createElement('img'); img2.className='thumb'; img2.alt='صورة بعد التصحيح'; IDB.get(r.afterFrameId).then(b=>{ if(b) img2.src=URL.createObjectURL(b); else img2.remove(); }).catch(()=>img2.remove()); card.appendChild(img2); }
+      if(r.status!=='مغلقة'){
+        const row=document.createElement('div'); row.className='row no-print';
+        if(r.status!=='قيد التصحيح'){ const b1=document.createElement('button'); b1.type='button'; b1.className='small alt'; b1.textContent='بدء التصحيح';
+          b1.addEventListener('click',()=>{ const i=records.findIndex(x=>x.id===r.id); const upd=InspectionLogic.setRecordStatus(records[i],'قيد التصحيح'); if(upd){ records[i]=upd; save(); renderRecords(); } }); row.appendChild(b1); }
+        const b2=document.createElement('button'); b2.type='button'; b2.className='small'; b2.textContent='✓ إغلاق بصورة «بعد» موثقة';
+        b2.addEventListener('click',()=>{ pendingCloseId=r.id; $('afterInput').click(); }); row.appendChild(b2);
+        const b3=document.createElement('button'); b3.type='button'; b3.className='small danger2'; b3.textContent='حذف السجل';
+        b3.addEventListener('click',()=>{ if(!confirm('حذف هذا السجل نهائيًا؟')) return; records=records.filter(x=>x.id!==r.id); save(); renderRecords(); }); row.appendChild(b3);
+        card.appendChild(row);
+      }
+      return card;
+    };
+    const ol=$('obsList'); ol.innerHTML=''; obs.forEach(r=>ol.appendChild(build(r)));
+    const vl=$('vioList'); vl.innerHTML=''; vio.forEach(r=>vl.appendChild(build(r)));
+  }
+  $('afterInput').addEventListener('change',async e=>{
+    const file=e.target.files[0]; e.target.value=''; if(!file||!pendingCloseId) return;
+    const recId=pendingCloseId; pendingCloseId=null;
+    try{
+      setCamStatus('جارٍ توثيق صورة «بعد»…');
+      const loc=await getLocation();
+      const bmp=await createImageBitmap(file);
+      const c=document.createElement('canvas'); const scale=Math.min(1,1280/bmp.width); c.width=Math.round(bmp.width*scale); c.height=Math.round(bmp.height*scale);
+      c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+      const f=await storeStampedFrame(c,new Date().toISOString(),loc,'after',0);
+      const i=records.findIndex(x=>x.id===recId); if(i<0) throw new Error('السجل غير موجود');
+      const res=InspectionLogic.closeRecord(records[i],{afterFrameId:f.id,afterFrameHash:f.hash,closedAt:new Date().toISOString()});
+      if(!res.ok) throw new Error(res.error);
+      records[i]=res.record; save(); renderFrames(); renderRecords();
+      setCamStatus('تم إغلاق السجل بصورة «بعد» موثقة ✓','ok');
+    }catch(err){ setCamStatus('تعذّر الإغلاق: '+(err.message||err),'err'); }
+  });
+
+  /* ---------- التقرير والأزرار العامة ---------- */
+  $('reportBtn').addEventListener('click',genReport);
+  function doPrint(){ showPanel('report'); genReport(); window.print(); }
+  function doTxt(){ genReport(); const blob=new Blob([$('report').textContent],{type:'text/plain;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='safety-inspection-report.txt'; a.click(); URL.revokeObjectURL(a.href); }
+  $('printBtn').addEventListener('click',doPrint); $('printBtn2').addEventListener('click',doPrint);
+  $('txtBtn').addEventListener('click',doTxt); $('txtBtn2').addEventListener('click',doTxt);
+  $('clearBtn').addEventListener('click',async ()=>{ if(!confirm('مسح كل بيانات التفتيش واللقطات والسجلات والبدء من جديد؟ (مفتاح الذكاء الاصطناعي يبقى محفوظًا ويمكن إزالته من الإعدادات)'))return;
+    localStorage.removeItem(LS_KEY); localStorage.removeItem(FRAMES_LS); await IDB.clear().catch(()=>{}); location.reload(); });
+  $('demoBtn').addEventListener('click',()=>{ $('moreMenu').classList.remove('show'); $('site').value='موقع تجريبي — برج سكني (بيانات وهمية)'; $('inspector').value='مفتش تجريبي'; $('date').value='2026-12-08';
+    InspectionLogic.CATEGORIES.forEach((cat,ci)=>cat.items.forEach((_,i)=>setAnswer(cat.id+':'+i,(ci===0&&i===1)||(ci===3&&i===0)?'no':'ok')));
+    actions={'scaffolding:1':{action:'تحديث بطاقة فحص السقالة وتعليق البطاقة الخضراء بعد إعادة الفحص',priority:'عالية',owner:'مشرف السقالات',due:'2026-12-10'},'electrical:0':{action:'تطبيق أقفال وبطاقات العزل على جميع مصادر الطاقة قبل الصيانة القادمة',priority:'عالية',owner:'فني الكهرباء المسؤول',due:'2026-12-09'}};
+    for(const k in actions){ const box=actionRefs[k]; if(box) box.querySelectorAll('[data-f]').forEach(el=>{ el.value=actions[k][el.getAttribute('data-f')]||''; }); }
+    $('notes').value='ملاحظة تجريبية: متابعة إغلاق الإجراءين التصحيحيين في مواعيدهما.'; save(); updateScore(); validateWarn(); renderCorr(); showPanel('report'); });
+
+  /* ---------- بدء التشغيل ---------- */
+  restore(); loadGeminiSettings(); loadFramesMeta();
+  updateScore(); validateWarn(); renderCorr(); renderFrames(); renderSuggestions(); renderRecords();
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>
