@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b2436">
+<title>عين السلامة | HSEye — أداة تفتيش السلامة الاحترافية</title>
+<meta name="description" content="عين مهندس السلامة في الموقع: صوّر، وثّق، وتابع حتى الإغلاق — The safety engineer's eye on site.">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<style>
+  :root{ --navy:#0b2436; --navy2:#0f2a3d; --navy3:#143650; --amber:#f59e0b; --amber-d:#b45309;
+    --ink:#16222e; --muted:#5a6b7a; --line:#d7e0e8; --bg:#edf1f4; --card:#fff; --green:#147a3d;
+    --shadow:0 1px 2px rgba(11,36,54,.05),0 8px 24px rgba(11,36,54,.08); --radius:16px; }
+  *{box-sizing:border-box} html,body{overflow-x:hidden}
+  body{margin:0;font-family:"Segoe UI",Tahoma,Arial,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.8}
+  header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--navy),var(--navy3));color:#fff;height:56px;display:flex;align-items:center;gap:10px;padding:0 14px;box-shadow:0 2px 10px rgba(11,36,54,.25)}
+  header .logo{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden}
+  .lang-toggle{display:flex;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:99px;overflow:hidden;flex-shrink:0}
+  .lang-toggle button{border:0;background:transparent;color:#fff;font:inherit;font-size:12.5px;font-weight:800;padding:6px 11px;cursor:pointer;min-height:34px}
+  .lang-toggle button.active{background:var(--amber);color:#231a00}
+  .btn{display:inline-block;border:0;border-radius:10px;padding:11px 20px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;text-decoration:none;text-align:center;min-height:46px}
+  .btn-amber{background:var(--amber);color:#231a00}.btn-navy{background:var(--navy2);color:#fff}
+  .btn-ghost{background:#fff;color:var(--navy2);border:1px solid var(--line)}
+  .btn-wa{background:#1faa55;color:#fff}
+  header .btn{padding:8px 14px;min-height:38px;font-size:13.5px}
+  main{max-width:1060px;margin:0 auto;padding:0 14px 40px}
+  .hero{padding:44px 6px 10px;text-align:center}
+  .hero .eye{width:86px;height:86px}
+  .hero h1{margin:10px 0 2px;font-size:34px;color:var(--navy);line-height:1.35}
+  .hero h1 .en{color:var(--amber-d)}
+  .hero .tag{font-size:18px;color:#33475b;margin:6px auto 4px;max-width:640px;line-height:1.9}
+  .hero .sub{font-size:14.5px;color:var(--muted);max-width:680px;margin:8px auto;line-height:1.9}
+  .hero .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+  .hero .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+  .hero .badges span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 13px;font-size:12.5px;font-weight:700;color:#33475b}
+  section{margin-top:38px}
+  h2.sec{font-size:22px;color:var(--navy);margin:0 0 6px;text-align:center}
+  p.sec-sub{text-align:center;color:var(--muted);margin:0 auto 18px;max-width:640px;font-size:14.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  .feat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .feat .ic{font-size:26px;line-height:1}
+  .feat h3{margin:8px 0 4px;font-size:16px;color:var(--navy2)}
+  .feat p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.85}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .step .n{width:34px;height:34px;border-radius:50%;background:var(--amber);color:#231a00;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .step h3{margin:10px 0 4px;font-size:15.5px;color:var(--navy2)}
+  .step p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.85}
+  .markets{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 18px}
+  .markets button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:9px 18px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;color:#33475b;min-height:42px}
+  .markets button.active{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+  .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:stretch}
+  .plan{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+  .plan.hot{border:2px solid var(--amber);position:relative}
+  .plan .pop{position:absolute;top:-13px;inset-inline-start:18px;background:var(--amber);color:#231a00;border-radius:99px;padding:2px 12px;font-size:12px;font-weight:900}
+  .plan h3{margin:0;font-size:18px;color:var(--navy2)}
+  .plan .for{font-size:13px;color:var(--muted);margin:2px 0 10px}
+  .plan .price{font-size:30px;font-weight:900;color:var(--navy);line-height:1.3}
+  .plan .price small{font-size:14px;color:var(--muted);font-weight:700}
+  .plan ul{margin:12px 0 18px;padding:0;list-style:none;font-size:13.5px;line-height:2}
+  .plan ul li::before{content:"✓ ";color:var(--green);font-weight:900}
+  .plan ul li.no{color:#9db2c1}.plan ul li.no::before{content:"— ";color:#9db2c1}
+  .plan .btn{margin-top:auto}
+  .note-box{background:#fff7ed;border:1px solid #fed7aa;border-radius:var(--radius);padding:16px 18px;font-size:13.5px;line-height:1.9;color:#7c4a03}
+  .legal{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+  .legal h3{margin:0 0 6px;color:var(--navy2);font-size:16px}
+  .legal p{margin:0 0 10px;font-size:13.5px;color:#41566a;line-height:1.9}
+  footer{margin-top:40px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.9;padding:0 10px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg width="27" height="27" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 8.7-8 11C7.4 19.7 4 16 4 11V5l8-3z" fill="#f59e0b"/><path d="M5.8 12c1.8-2.6 3.9-3.9 6.2-3.9s4.4 1.3 6.2 3.9c-1.8 2.6-3.9 3.9-6.2 3.9S7.6 14.6 5.8 12z" fill="#0b2436"/><circle cx="12" cy="12" r="2.1" fill="#f59e0b"/></svg>
+    <span data-i18n="brand_full">عين السلامة | HSEye</span>
+  </div>
+  <div class="lang-toggle" role="group" aria-label="Language">
+    <button type="button" id="langAr">عربي</button>
+    <button type="button" id="langEn">EN</button>
+  </div>
+  <a class="btn btn-amber" href="../" data-i18n="cta_try">جرّب النسخة التجريبية</a>
+</header>
+<main>
+  <div class="hero">
+    <svg class="eye" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="20" fill="#0b2436"/><path d="M50 10 L79 21.5 V48 C79 68.5 65.8 81.8 50 90 C34.2 81.8 21 68.5 21 48 V21.5 Z" fill="#f59e0b"/><path d="M31 50 C38 39.5 43.5 36 50 36 C56.5 36 62 39.5 69 50 C62 60.5 56.5 64 50 64 C43.5 64 38 60.5 31 50 Z" fill="#0b2436"/><circle cx="50" cy="50" r="8.5" fill="#f59e0b"/></svg>
+    <h1><span data-i18n="hero_name">عين السلامة</span> <span class="en">HSEye</span></h1>
+    <p class="tag" data-i18n="tagline">عين مهندس السلامة في الموقع: صوّر، وثّق، وتابع حتى الإغلاق</p>
+    <p class="sub" data-i18n="hero_sub">أداة تفتيش سلامة احترافية تعمل على جوال المهندس في الموقع — بالعربية والإنجليزية، دون اتصال، وبسعر شركة ثابت لا يزيد بزيادة عدد المفتشين.</p>
+    <div class="cta">
+      <a class="btn btn-navy" href="../" data-i18n="cta_try2">جرّب النسخة التجريبية مجانًا</a>
+      <a class="btn btn-ghost" href="#pricing" data-i18n="cta_pricing">شاهد الأسعار</a>
+    </div>
+    <div class="badges">
+      <span data-i18n="b1">60 بند فحص · 12 مجالًا</span>
+      <span data-i18n="b2">عربي + English بالكامل</span>
+      <span data-i18n="b3">يعمل دون اتصال</span>
+      <span data-i18n="b4">سعر شركة ثابت — لا سعر لكل مستخدم</span>
+    </div>
+  </div>
+
+  <section>
+    <h2 class="sec" data-i18n="feat_title">لماذا HSEye؟</h2>
+    <p class="sec-sub" data-i18n="feat_sub">كل ما يحتاجه مهندس السلامة في جولة التفتيش — من القائمة إلى الدليل المصوّر إلى إغلاق المخالفة.</p>
+    <div class="grid">
+      <div class="feat"><div class="ic">📋</div><h3 data-i18n="f1t">60 بند فحص في 12 مجالًا</h3><p data-i18n="f1d">سقالات ورفع وأماكن مغلقة وكهرباء وLOTO وارتفاعات ولحام وحفر ومواد كيميائية وطوارئ وPPE وغيرها — بصياغة ميدانية قابلة للتحقق، مع خطط تصحيح موثقة لكل بند غير مطابق.</p></div>
+      <div class="feat"><div class="ic">📸</div><h3 data-i18n="f2t">كاميرا موثّقة لا تُزوَّر بسهولة</h3><p data-i18n="f2d">كل صورة أو لقطة فيديو تُختم بالتاريخ والوقت والموقع الجغرافي داخل الصورة نفسها، وتُحسب لها بصمة رقمية SHA-256 تثبت سلامة الملف من التعديل بعد الالتقاط.</p></div>
+      <div class="feat"><div class="ic">🤖</div><h3 data-i18n="f3t">رصد بمساعدة الذكاء الاصطناعي</h3><p data-i18n="f3d">صوّر جولة فيديو في موقعك، وسيقترح التحليل الملاحظات والمخالفات الظاهرة في اللقطات — ولا يصبح أي اقتراح سجلًا رسميًا إلا باعتماد مهندس السلامة نفسه.</p></div>
+      <div class="feat"><div class="ic">⏱️</div><h3 data-i18n="f4t">من الملاحظة إلى المخالفة تلقائيًا</h3><p data-i18n="f4d">لكل ملاحظة مهلة تصحيح حسب خطورتها (24 ساعة / 3 أيام / 7 أيام). ما لم يُغلق في مهلته — بإثبات صورة «بعد» موثقة — يتحول تلقائيًا إلى مخالفة متأخرة في تقاريرك.</p></div>
+      <div class="feat"><div class="ic">🔒</div><h3 data-i18n="f5t">بياناتك على جهازك</h3><p data-i18n="f5d">لا خادم لدينا تُرفع إليه صور مواقعك: التفتيشات والصور والتقارير محفوظة على جهازك أنت، والأداة تعمل كاملة دون اتصال بعد أول فتح.</p></div>
+      <div class="feat"><div class="ic">🌐</div><h3 data-i18n="f6t">عربي وإنجليزي — وسعر ثابت</h3><p data-i18n="f6d">واجهة وتقارير بالعربية أو الإنجليزية بضغطة واحدة، واشتراك سنوي واحد لشركتك مهما كان عدد مفتشيك — بلا تسعير لكل مقعد.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec" data-i18n="how_title">كيف يعمل؟</h2>
+    <p class="sec-sub" data-i18n="how_sub">أربع خطوات من الجولة إلى التقرير المعتمد.</p>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3 data-i18n="s1t">افحص</h3><p data-i18n="s1d">افتح قائمة الفحص المناسبة لموقعك وقيّم البنود: مطابق / غير مطابق / لا ينطبق — النتيجة والتصنيف يظهران فورًا.</p></div>
+      <div class="step"><div class="n">2</div><h3 data-i18n="s2t">صوّر ووثّق</h3><p data-i18n="s2d">التقط صورة أو جولة فيديو لأي خطر — تُختم اللقطة بالوقت والموقع والبصمة الرقمية تلقائيًا.</p></div>
+      <div class="step"><div class="n">3</div><h3 data-i18n="s3t">راجِع واعتمد</h3><p data-i18n="s3d">التحليل يقترح ملاحظات ومخالفات من لقطاتك؛ أنت تراجع كل اقتراح وتعدّله أو ترفضه — ولا سجل رسمي دون اعتمادك.</p></div>
+      <div class="step"><div class="n">4</div><h3 data-i18n="s4t">تابع حتى الإغلاق</h3><p data-i18n="s4d">كل ملاحظة بمهلة ومسؤول، والإغلاق بصورة «بعد» موثقة. المتأخر يتصعّد لمخالفة، والتقرير النهائي بلغتك جاهز للطباعة والمشاركة.</p></div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <h2 class="sec" data-i18n="price_title">أسعار ثابتة لشركتك — لا لكل مستخدم</h2>
+    <p class="sec-sub" data-i18n="price_sub">اشتراك سنوي واحد يغطي شركتك. اختر سوقك لعرض الأسعار بعملته:</p>
+    <div class="markets" id="markets">
+      <button type="button" data-market="sar" class="active" data-i18n="mk_sar">الخليج (ر.س)</button>
+      <button type="button" data-market="egp" data-i18n="mk_egp">مصر (ج.م)</button>
+      <button type="button" data-market="usd" data-i18n="mk_usd">العالم (USD)</button>
+    </div>
+    <div class="plans">
+      <div class="plan">
+        <h3 data-i18n="p1t">الأساسية</h3>
+        <p class="for" data-i18n="p1f">لشركة صغيرة أو موقع واحد</p>
+        <div class="price"><span data-price="basic">449</span> <small data-cur>ر.س / سنة</small></div>
+        <ul>
+          <li data-i18n="p1a">60 بند فحص في 12 مجالًا</li>
+          <li data-i18n="p1b">تقارير عربية وإنجليزية نظيفة بلا ختم تجريبي</li>
+          <li data-i18n="p1c">خطط تصحيح موثقة لكل بند غير مطابق</li>
+          <li data-i18n="p1d">حتى 3 أجهزة مفعّلة لشركتك</li>
+          <li data-i18n="p1e">عمل كامل دون اتصال</li>
+          <li class="no" data-i18n="p1x">تحليل الذكاء الاصطناعي للصور والفيديو</li>
+        </ul>
+        <a class="btn btn-wa" data-order="basic" target="_blank" rel="noopener" data-i18n="order">اطلب عبر واتساب</a>
+      </div>
+      <div class="plan hot">
+        <span class="pop" data-i18n="pop">الأكثر طلبًا</span>
+        <h3 data-i18n="p2t">الاحترافية</h3>
+        <p class="for" data-i18n="p2f">لشركة متوسطة أو مواقع متعددة</p>
+        <div class="price"><span data-price="pro">1,199</span> <small data-cur>ر.س / سنة</small></div>
+        <ul>
+          <li data-i18n="p2a">كل مزايا الأساسية</li>
+          <li data-i18n="p2b">كاميرا موثقة بالوقت والموقع والبصمة الرقمية</li>
+          <li data-i18n="p2c">تحليل Gemini للصور وجولات الفيديو</li>
+          <li data-i18n="p2d">دورة ملاحظة ← مخالفة كاملة مع التصعيد التلقائي</li>
+          <li data-i18n="p2e">حتى 10 أجهزة مفعّلة ومواقع غير محدودة</li>
+        </ul>
+        <a class="btn btn-wa" data-order="pro" target="_blank" rel="noopener" data-i18n="order">اطلب عبر واتساب</a>
+      </div>
+      <div class="plan">
+        <h3 data-i18n="p3t">الاستشارية</h3>
+        <p class="for" data-i18n="p3f">لمكاتب استشارات السلامة والشركات الكبيرة</p>
+        <div class="price"><span data-price="consultant">2,849</span> <small data-cur>ر.س / سنة</small></div>
+        <ul>
+          <li data-i18n="p3a">كل مزايا الاحترافية</li>
+          <li data-i18n="p3b">اسم وشعار شركتك على تقاريرك</li>
+          <li data-i18n="p3c">حتى 30 جهازًا مفعّلًا</li>
+          <li data-i18n="p3d">أولوية دعم وتدريب لفريقك عند الإطلاق</li>
+        </ul>
+        <a class="btn btn-wa" data-order="consultant" target="_blank" rel="noopener" data-i18n="order">اطلب عبر واتساب</a>
+      </div>
+    </div>
+    <p class="sec-sub" style="margin-top:14px" data-i18n="price_note">التفعيل بكود موقّع يصلك بعد تأكيد الطلب، صالح سنة كاملة من إدخاله على الجهاز، ويعمل دون اتصال. جرّب أولًا: النسخة التجريبية تعمل بكامل الفحص مع ختم «نسخة تجريبية» على التقارير وحدّ لعدد سجلات الرصد.</p>
+  </section>
+
+  <section>
+    <div class="note-box" data-i18n="honest">بصراحة تامة: HSEye أداة توثيق وتنظيم لمهندس السلامة — ليست بديلًا عنه. التحليل بالذكاء الاصطناعي يقترح فقط، والقرار المهني والمسؤولية للمهندس المعتمد في الموقع دائمًا.</div>
+  </section>
+
+  <section>
+    <div class="legal">
+      <h3 data-i18n="terms_t">شروط الاستخدام — ملخص صادق</h3>
+      <p data-i18n="terms_d">الأداة وسيلة مساعدة للتوثيق والتدريب والتنظيم؛ لا تحل محل مهندس سلامة معتمد، ولا أنظمة صاحب العمل، ولا اشتراطات الجهات المختصة في بلدك. الختم الزمني وبصمة الصورة يثبتان سلامة ملف الصورة من التعديل بعد لحظة الالتقاط، ولا يثبتان وحدهما «صدق المشهد» ولا يرقيا لتوثيق قضائي؛ ساعة الجهاز قابلة للضبط من مستخدمه. الاشتراك حق استخدام للشركة المشتركة خلال مدته، ولا ينقل أي حقوق ملكية في الأداة أو كودها. البيانات المحفوظة على جهازك مسؤوليتك — بما فيها نسخك الاحتياطية.</p>
+      <h3 data-i18n="priv_t">الخصوصية — ملخص صادق</h3>
+      <p data-i18n="priv_d">صورك ومواقع تفتيشاتك وتقاريرك تُحفظ على جهازك أنت ولا تُرفع إلى أي خادم لنا — لا نملك نسخة منها ولا نطّلع عليها. الاستثناء الوحيد الذي تختاره أنت: عند تشغيل تحليل الذكاء الاصطناعي تُرسل اللقطة إلى Google Gemini بمفتاحك الخاص بك أنت لمعالجتها، ويمكنك الاستغناء عنه تمامًا والعمل يدويًا. الصور الملتقطة في مواقع العمل قد تضم أفرادًا — استخدامها وتصويرها بأساس مشروع (تصريح/مصلحة سلامة مشروعة) مسؤولية منشأتك وفق نظام حماية البيانات في بلدك.</p>
+    </div>
+  </section>
+
+  <footer>
+    <div data-i18n="foot1">عين السلامة | HSEye — عين مهندس السلامة في الموقع</div>
+    <div data-i18n="foot2">أداة مساعدة للتوثيق والتدريب — لا تحل محل اعتماد مهندس سلامة مختص ولا اشتراطات الجهات المختصة.</div>
+  </footer>
+</main>
+<script>
+  const PRICES = {
+    sar: { cur: { ar: 'ر.س / سنة', en: 'SAR / year' }, sym: '', basic: '449', pro: '1,199', consultant: '2,849', label: { ar: 'الخليج (SAR)', en: 'Gulf (SAR)' } },
+    egp: { cur: { ar: 'ج.م / سنة', en: 'EGP / year' }, sym: '', basic: '3,000', pro: '7,900', consultant: '19,900', label: { ar: 'مصر (EGP)', en: 'Egypt (EGP)' } },
+    usd: { cur: { ar: 'دولار / سنة', en: 'USD / year' }, sym: '$', basic: '124', pro: '324', consultant: '799', label: { ar: 'العالم (USD)', en: 'World (USD)' } }
+  };
+  const TIER_NAMES = { basic: { ar: 'الأساسية', en: 'Basic' }, pro: { ar: 'الاحترافية', en: 'Professional' }, consultant: { ar: 'الاستشارية', en: 'Consultant' } };
+  const WA_NUMBER = '201156307605';
+  const I18N = {
+    ar: {
+      brand_full: 'عين السلامة | HSEye', cta_try: 'جرّب النسخة التجريبية',
+      hero_name: 'عين السلامة', tagline: 'عين مهندس السلامة في الموقع: صوّر، وثّق، وتابع حتى الإغلاق',
+      hero_sub: 'أداة تفتيش سلامة احترافية تعمل على جوال المهندس في الموقع — بالعربية والإنجليزية، دون اتصال، وبسعر شركة ثابت لا يزيد بزيادة عدد المفتشين.',
+      cta_try2: 'جرّب النسخة التجريبية مجانًا', cta_pricing: 'شاهد الأسعار',
+      b1: '60 بند فحص · 12 مجالًا', b2: 'عربي + English بالكامل', b3: 'يعمل دون اتصال', b4: 'سعر شركة ثابت — لا سعر لكل مستخدم',
+      feat_title: 'لماذا HSEye؟', feat_sub: 'كل ما يحتاجه مهندس السلامة في جولة التفتيش — من القائمة إلى الدليل المصوّر إلى إغلاق المخالفة.',
+      f1t: '60 بند فحص في 12 مجالًا', f1d: 'سقالات ورفع وأماكن مغلقة وكهرباء وLOTO وارتفاعات ولحام وحفر ومواد كيميائية وطوارئ وPPE وغيرها — بصياغة ميدانية قابلة للتحقق، مع خطط تصحيح موثقة لكل بند غير مطابق.',
+      f2t: 'كاميرا موثّقة لا تُزوَّر بسهولة', f2d: 'كل صورة أو لقطة فيديو تُختم بالتاريخ والوقت والموقع الجغرافي داخل الصورة نفسها، وتُحسب لها بصمة رقمية SHA-256 تثبت سلامة الملف من التعديل بعد الالتقاط.',
+      f3t: 'رصد بمساعدة الذكاء الاصطناعي', f3d: 'صوّر جولة فيديو في موقعك، وسيقترح التحليل الملاحظات والمخالفات الظاهرة في اللقطات — ولا يصبح أي اقتراح سجلًا رسميًا إلا باعتماد مهندس السلامة نفسه.',
+      f4t: 'من الملاحظة إلى المخالفة تلقائيًا', f4d: 'لكل ملاحظة مهلة تصحيح حسب خطورتها (24 ساعة / 3 أيام / 7 أيام). ما لم يُغلق في مهلته — بإثبات صورة «بعد» موثقة — يتحول تلقائيًا إلى مخالفة متأخرة في تقاريرك.',
+      f5t: 'بياناتك على جهازك', f5d: 'لا خادم لدينا تُرفع إليه صور مواقعك: التفتيشات والصور والتقارير محفوظة على جهازك أنت، والأداة تعمل كاملة دون اتصال بعد أول فتح.',
+      f6t: 'عربي وإنجليزي — وسعر ثابت', f6d: 'واجهة وتقارير بالعربية أو الإنجليزية بضغطة واحدة، واشتراك سنوي واحد لشركتك مهما كان عدد مفتشيك — بلا تسعير لكل مقعد.',
+      how_title: 'كيف يعمل؟', how_sub: 'أربع خطوات من الجولة إلى التقرير المعتمد.',
+      s1t: 'افحص', s1d: 'افتح قائمة الفحص المناسبة لموقعك وقيّم البنود: مطابق / غير مطابق / لا ينطبق — النتيجة والتصنيف يظهران فورًا.',
+      s2t: 'صوّر ووثّق', s2d: 'التقط صورة أو جولة فيديو لأي خطر — تُختم اللقطة بالوقت والموقع والبصمة الرقمية تلقائيًا.',
+      s3t: 'راجِع واعتمد', s3d: 'التحليل يقترح ملاحظات ومخالفات من لقطاتك؛ أنت تراجع كل اقتراح وتعدّله أو ترفضه — ولا سجل رسمي دون اعتمادك.',
+      s4t: 'تابع حتى الإغلاق', s4d: 'كل ملاحظة بمهلة ومسؤول، والإغلاق بصورة «بعد» موثقة. المتأخر يتصعّد لمخالفة، والتقرير النهائي بلغتك جاهز للطباعة والمشاركة.',
+      price_title: 'أسعار ثابتة لشركتك — لا لكل مستخدم', price_sub: 'اشتراك سنوي واحد يغطي شركتك. اختر سوقك لعرض الأسعار بعملته:',
+      mk_sar: 'الخليج (ر.س)', mk_egp: 'مصر (ج.م)', mk_usd: 'العالم (USD)',
+      p1t: 'الأساسية', p1f: 'لشركة صغيرة أو موقع واحد', p1a: '60 بند فحص في 12 مجالًا', p1b: 'تقارير عربية وإنجليزية نظيفة بلا ختم تجريبي', p1c: 'خطط تصحيح موثقة لكل بند غير مطابق', p1d: 'حتى 3 أجهزة مفعّلة لشركتك', p1e: 'عمل كامل دون اتصال', p1x: 'تحليل الذكاء الاصطناعي للصور والفيديو',
+      p2t: 'الاحترافية', p2f: 'لشركة متوسطة أو مواقع متعددة', p2a: 'كل مزايا الأساسية', p2b: 'كاميرا موثقة بالوقت والموقع والبصمة الرقمية', p2c: 'تحليل Gemini للصور وجولات الفيديو', p2d: 'دورة ملاحظة ← مخالفة كاملة مع التصعيد التلقائي', p2e: 'حتى 10 أجهزة مفعّلة ومواقع غير محدودة',
+      p3t: 'الاستشارية', p3f: 'لمكاتب استشارات السلامة والشركات الكبيرة', p3a: 'كل مزايا الاحترافية', p3b: 'اسم وشعار شركتك على تقاريرك', p3c: 'حتى 30 جهازًا مفعّلًا', p3d: 'أولوية دعم وتدريب لفريقك عند الإطلاق',
+      pop: 'الأكثر طلبًا', order: 'اطلب عبر واتساب',
+      price_note: 'التفعيل بكود موقّع يصلك بعد تأكيد الطلب، صالح سنة كاملة من إدخاله على الجهاز، ويعمل دون اتصال. جرّب أولًا: النسخة التجريبية تعمل بكامل الفحص مع ختم «نسخة تجريبية» على التقارير وحدّ لعدد سجلات الرصد.',
+      honest: 'بصراحة تامة: HSEye أداة توثيق وتنظيم لمهندس السلامة — ليست بديلًا عنه. التحليل بالذكاء الاصطناعي يقترح فقط، والقرار المهني والمسؤولية للمهندس المعتمد في الموقع دائمًا.',
+      terms_t: 'شروط الاستخدام — ملخص صادق', terms_d: 'الأداة وسيلة مساعدة للتوثيق والتدريب والتنظيم؛ لا تحل محل مهندس سلامة معتمد، ولا أنظمة صاحب العمل، ولا اشتراطات الجهات المختصة في بلدك. الختم الزمني وبصمة الصورة يثبتان سلامة ملف الصورة من التعديل بعد لحظة الالتقاط، ولا يثبتان وحدهما «صدق المشهد» ولا يرقيا لتوثيق قضائي؛ ساعة الجهاز قابلة للضبط من مستخدمه. الاشتراك حق استخدام للشركة المشتركة خلال مدته، ولا ينقل أي حقوق ملكية في الأداة أو كودها. البيانات المحفوظة على جهازك مسؤوليتك — بما فيها نسخك الاحتياطية.',
+      priv_t: 'الخصوصية — ملخص صادق', priv_d: 'صورك ومواقع تفتيشاتك وتقاريرك تُحفظ على جهازك أنت ولا تُرفع إلى أي خادم لنا — لا نملك نسخة منها ولا نطّلع عليها. الاستثناء الوحيد الذي تختاره أنت: عند تشغيل تحليل الذكاء الاصطناعي تُرسل اللقطة إلى Google Gemini بمفتاحك الخاص بك أنت لمعالجتها، ويمكنك الاستغناء عنه تمامًا والعمل يدويًا. الصور الملتقطة في مواقع العمل قد تضم أفرادًا — استخدامها وتصويرها بأساس مشروع (تصريح/مصلحة سلامة مشروعة) مسؤولية منشأتك وفق نظام حماية البيانات في بلدك.',
+      foot1: 'عين السلامة | HSEye — عين مهندس السلامة في الموقع', foot2: 'أداة مساعدة للتوثيق والتدريب — لا تحل محل اعتماد مهندس سلامة مختص ولا اشتراطات الجهات المختصة.',
+      wa_msg: 'مرحبًا، أرغب في الاشتراك في عين السلامة HSEye — الفئة: {tier}، السوق: {market}، السعر المعروض: {price}. أرسلوا لي خطوات الدفع والتفعيل من فضلكم.'
+    },
+    en: {
+      brand_full: 'HSEye | عين السلامة', cta_try: 'Try the demo',
+      hero_name: 'HSEye', tagline: 'The safety engineer\u2019s eye on site — capture it, document it, close it.',
+      hero_sub: 'A professional safety inspection tool that runs on the engineer\u2019s phone on site — fully in Arabic & English, fully offline, at one fixed company price that never grows with your inspector count.',
+      cta_try2: 'Try the free demo', cta_pricing: 'See pricing',
+      b1: '60 checklist items · 12 fields', b2: 'Fully Arabic + English', b3: 'Works fully offline', b4: 'Fixed company price — no per-seat fees',
+      feat_title: 'Why HSEye?', feat_sub: 'Everything a safety engineer needs on an inspection tour — from the checklist to photo evidence to violation closure.',
+      f1t: '60 items across 12 fields', f1d: 'Scaffolding, lifting, confined spaces, electrical & LOTO, work at height, hot work, excavation, chemicals, emergencies, PPE and more — field-verifiable wording, with a documented corrective plan for every non-compliant item.',
+      f2t: 'Documented camera evidence', f2d: 'Every photo or video frame is stamped with the date, time and GPS location inside the image itself, and given a SHA-256 fingerprint proving the file was not altered after capture.',
+      f3t: 'AI-assisted monitoring', f3d: 'Film a video tour of your site and the analysis will suggest the observations and violations visible in the frames — and no suggestion becomes an official record until the safety engineer approves it.',
+      f4t: 'Observation → violation, automatically', f4d: 'Every observation carries a correction deadline by severity (24 hours / 3 days / 7 days). Anything not closed in time — proven by a documented “after” photo — escalates automatically into an overdue violation in your reports.',
+      f5t: 'Your data stays on your device', f5d: 'We run no server for your site photos: inspections, photos and reports are stored on your own device, and the tool works fully offline after the first open.',
+      f6t: 'Arabic & English — one fixed price', f6d: 'Interface and reports in Arabic or English at one tap, and a single yearly subscription for your company however many inspectors you have — no per-seat pricing.',
+      how_title: 'How it works', how_sub: 'Four steps from the tour to the approved report.',
+      s1t: 'Inspect', s1d: 'Open the checklist for your site and rate each item: Compliant / Non-compliant / N/A — score and rating appear instantly.',
+      s2t: 'Capture & document', s2d: 'Take a photo or a video tour of any hazard — the frame is stamped with time, location and a digital fingerprint automatically.',
+      s3t: 'Review & approve', s3d: 'The analysis suggests observations and violations from your frames; you review, edit or reject each one — no official record without your approval.',
+      s4t: 'Track to closure', s4d: 'Every observation has a deadline and an owner, and closure needs a documented “after” photo. Overdue items escalate to violations, and the final report in your language is ready to print and share.',
+      price_title: 'Fixed prices for your company — not per user', price_sub: 'One yearly subscription covers your company. Choose your market to see prices in its currency:',
+      mk_sar: 'Gulf (SAR)', mk_egp: 'Egypt (EGP)', mk_usd: 'World (USD)',
+      p1t: 'Basic', p1f: 'For a small company or a single site', p1a: '60 checklist items in 12 fields', p1b: 'Clean Arabic & English reports — no demo stamp', p1c: 'Documented corrective plans for non-compliant items', p1d: 'Up to 3 activated devices for your company', p1e: 'Full offline operation', p1x: 'AI analysis of photos & video',
+      p2t: 'Professional', p2f: 'For a mid-size company or multiple sites', p2a: 'Everything in Basic', p2b: 'Documented camera with time, location & fingerprint', p2c: 'Gemini analysis of photos & video tours', p2d: 'Full observation → violation lifecycle with auto-escalation', p2e: 'Up to 10 activated devices, unlimited sites',
+      p3t: 'Consultant', p3f: 'For HSE consultancies & larger companies', p3a: 'Everything in Professional', p3b: 'Your company name & logo on your reports', p3c: 'Up to 30 activated devices', p3d: 'Priority support & team onboarding training',
+      pop: 'Most popular', order: 'Order via WhatsApp',
+      price_note: 'Activation is by a signed code sent after your order is confirmed — valid for one full year from entry on the device, and works offline. Try first: the demo runs the full checklist with a “Demo” stamp on reports and a monitoring-record limit.',
+      honest: 'In full honesty: HSEye is a documentation and organisation tool for the safety engineer — not a replacement for one. AI analysis only suggests; the professional decision and responsibility always remain with the competent engineer on site.',
+      terms_t: 'Terms of use — an honest summary', terms_d: 'The tool is an aid for documentation, training and organisation; it does not replace a competent safety engineer, the employer\u2019s safety system, or the requirements of the competent authorities in your country. The time stamp and photo fingerprint prove the integrity of the photo file after the moment of capture; they do not by themselves prove the “truth of the scene” and do not amount to judicial evidence; a device clock can be adjusted by its user. A subscription is a right of use for the subscribing company during its term and transfers no ownership rights in the tool or its code. Data stored on your device is your responsibility — including your backups.',
+      priv_t: 'Privacy — an honest summary', priv_d: 'Your photos, inspection locations and reports are stored on your own device and are never uploaded to any server of ours — we hold no copy and cannot see them. The single exception is one you choose: when you run AI analysis, the frame is sent to Google Gemini using your own API key for processing, and you can skip it entirely and work manually. Photos taken on work sites may include individuals — capturing and using them on a lawful basis (permission / legitimate safety interest) is your organisation\u2019s responsibility under your country\u2019s data-protection law.',
+      foot1: 'HSEye | عين السلامة — the safety engineer\u2019s eye on site', foot2: 'An assistive tool for documentation and training — it does not replace the approval of a competent safety engineer or the requirements of the competent authorities.',
+      wa_msg: 'Hello, I would like to subscribe to HSEye — plan: {tier}, market: {market}, listed price: {price}. Please send me the payment & activation steps.'
+    }
+  };
+  let lang = 'ar', market = 'sar';
+  const $ = id => document.getElementById(id);
+  function fmtPrice(mk, tier) { const p = PRICES[mk]; return (p.sym ? p.sym : '') + p[tier]; }
+  function renderPrices() {
+    document.querySelectorAll('[data-price]').forEach(el => { el.textContent = fmtPrice(market, el.getAttribute('data-price')); });
+    document.querySelectorAll('[data-cur]').forEach(el => { el.textContent = PRICES[market].cur[lang]; });
+    document.querySelectorAll('[data-order]').forEach(a => {
+      const tier = a.getAttribute('data-order');
+      const priceTxt = fmtPrice(market, tier) + ' ' + PRICES[market].cur[lang];
+      const msg = I18N[lang].wa_msg.replace('{tier}', TIER_NAMES[tier][lang]).replace('{market}', PRICES[market].label[lang]).replace('{price}', priceTxt);
+      a.href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg);
+    });
+    document.querySelectorAll('#markets button').forEach(b => b.classList.toggle('active', b.getAttribute('data-market') === market));
+  }
+  function applyLang(l) {
+    lang = l === 'en' ? 'en' : 'ar';
+    document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.title = lang === 'ar' ? 'عين السلامة | HSEye — أداة تفتيش السلامة الاحترافية' : 'HSEye | عين السلامة — Professional Safety Inspection Tool';
+    $('langAr').classList.toggle('active', lang === 'ar'); $('langEn').classList.toggle('active', lang === 'en');
+    const T = I18N[lang];
+    document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if (T[k] != null) el.textContent = T[k]; });
+    renderPrices();
+  }
+  $('langAr').addEventListener('click', () => applyLang('ar'));
+  $('langEn').addEventListener('click', () => applyLang('en'));
+  document.querySelectorAll('#markets button').forEach(b => b.addEventListener('click', () => { market = b.getAttribute('data-market'); renderPrices(); }));
+  applyLang('ar');
+</script>
+</body>
+</html>
