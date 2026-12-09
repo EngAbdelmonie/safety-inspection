@@ -1,8 +1,8 @@
-/* منطق أداة تفتيش السلامة العربية — v3
-   قوائم فحص، حساب نتيجة، تصنيف خطورة، إجراءات تصحيحية، توليد تقرير،
-   + سجلات رصد بالكاميرا: دورة حياة ملاحظة/مخالفة، مهل حسب الخطورة،
-   تصعيد تلقائي عند تجاوز المهلة، وتحليل نتائج ذكاء اصطناعي مقترحة.
-   يعمل في المتصفح (window.InspectionLogic) وفي Node للاختبار. */
+/* منطق أداة تفتيش السلامة | Safety Inspection — v5 (ثنائي اللغة عربي/إنجليزي، 12 قسمًا × 5 بنود = 60 بندًا)
+   قوائم فحص، حساب نتيجة، تصنيف خطورة، إجراءات تصحيحية، توليد تقرير بلغتين،
+   + سجلات رصد بالكاميرا: دورة حياة ملاحظة/مخالفة، مهل، تصعيد تلقائي، تحليل نتائج AI.
+   القيم الداخلية المحفوظة (حالات/أولويات/أنواع) تبقى بالعربية دائمًا لتوافق البيانات،
+   والعرض يُترجم عبر دوال التسميات. يعمل في المتصفح (window.InspectionLogic) وفي Node. */
 (function (root, factory) {
   const api = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -10,41 +10,174 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  /* بنود تفتيش عامة مساعدة — لا تحل محل أنظمة صاحب العمل ولا اشتراطات الجهات المختصة */
   const CATEGORIES = [
-    { id: 'scaffolding', name: 'السقالات', items: [
+    { id: 'scaffolding', name: 'السقالات', nameEn: 'Scaffolding', items: [
       'قاعدة السقالة ثابتة على أرض مستوية ومثبتة جيدًا',
       'بطاقة فحص السقالة (حمراء/خضراء) محدثة ومعلقة',
       'حواجز حماية ومنصات عمل كاملة بلا فتحات خطرة',
-      'وسيلة صعود آمنة (سلم مثبت) ولا يُتسلق على الإطار'
+      'وسيلة صعود آمنة (سلم مثبت) ولا يُتسلق على الإطار',
+      'الوصلات والمثبتات والدعامات مشدودة وكاملة وبلا تلف ظاهر أو أجزاء مفقودة'
+    ], itemsEn: [
+      'Scaffold base is stable on level ground and properly secured',
+      'Scaffold inspection tag (red/green) is up to date and displayed',
+      'Guardrails and working platforms are complete with no hazardous openings',
+      'Safe means of access (secured ladder) is provided; climbing on the frame is not used',
+      'Couplers, ties and bracing are tight and complete, with no visible damage or missing parts'
     ]},
-    { id: 'lifting', name: 'أعمال الرفع', items: [
+    { id: 'lifting', name: 'أعمال الرفع', nameEn: 'Lifting Operations', items: [
       'خطة رفع موثقة للأحمال الحرجة ومعتمدة',
       'فحص ساري للرافعة وملحقات الرفع (سلاسل/أحزمة) بلا تلف ظاهر',
       'منطقة الرفع محاطة بحواجز ويمنع المرور أسفل الحمل',
-      'مشغّل ومشرف إشارة مؤهلان والاتصال بينهما واضح'
+      'مشغّل ومشرف إشارة مؤهلان والاتصال بينهما واضح',
+      'علامات الحمولة الآمنة للعمل (SWL/WLL) واضحة ومقروءة على الرافعة وملحقات الرفع ولا يُتجاوز حدها'
+    ], itemsEn: [
+      'A documented lifting plan for critical lifts is in place and approved',
+      'Valid inspection for the crane and lifting accessories (chains/slings) with no visible damage',
+      'The lifting zone is barricaded and passage under the load is prohibited',
+      'Operator and signaller are competent and communication between them is clear',
+      'Safe working load (SWL/WLL) markings are legible on the crane and lifting accessories and are never exceeded'
     ]},
-    { id: 'confined', name: 'الأماكن المغلقة', items: [
+    { id: 'confined', name: 'الأماكن المغلقة', nameEn: 'Confined Spaces', items: [
       'تصريح عمل للأماكن المغلقة ساري ومعلق عند المدخل',
       'قياس غازات موثق قبل الدخول وأثناء العمل',
       'مراقب خارجي معين وخطة إنقاذ ومعداتها جاهزة',
-      'تهوية كافية ومصدر هواء آمن'
+      'تهوية كافية ومصدر هواء آمن',
+      'وسيلة اتصال وإنذار مجربة وشغالة بين العمال بالداخل والمراقب الخارجي قبل الدخول'
+    ], itemsEn: [
+      'A valid confined-space entry permit is in place and displayed at the entrance',
+      'Gas testing is documented before entry and during the work',
+      'A trained attendant is posted outside and a rescue plan with equipment is ready',
+      'Adequate ventilation and a safe air supply are provided',
+      'Communication and alarm means between entrants and the outside attendant are tested and working before entry'
     ]},
-    { id: 'electrical', name: 'الكهرباء والعزل (LOTO)', items: [
+    { id: 'electrical', name: 'الكهرباء والعزل (LOTO)', nameEn: 'Electrical & LOTO', items: [
       'بطاقات عزل وقفل مطبقة على مصادر الطاقة أثناء الصيانة',
       'كابلات وتوصيلات بلا تلف وعزل سليم',
       'لوحات كهرباء مغلقة ومميزة بعلامات تحذير',
-      'قواطع حماية من التسرب الأرضي (ELCB) مختبرة'
+      'قواطع حماية من التسرب الأرضي (ELCB) مختبرة',
+      'كابلات التوزيع المؤقت مرفوعة أو مغطاة بحماية ولا تمر دون حماية عبر الماء أو الممرات'
+    ], itemsEn: [
+      'Lockout/tagout (LOTO) is applied to energy sources during maintenance',
+      'Cables and connections are free of damage with sound insulation',
+      'Electrical panels are closed and marked with warning signs',
+      'Earth-leakage protection devices (ELCB/RCD) are tested',
+      'Temporary distribution cables are elevated or covered with protection and do not run unprotected through water or walkways'
     ]},
-    { id: 'housekeeping', name: 'النظام والترتيب العام', items: [
+    { id: 'housekeeping', name: 'النظام والترتيب العام', nameEn: 'Housekeeping', items: [
       'ممرات ومخارج طوارئ خالية من العوائق',
       'مواد البناء مخزنة بثبات وبعيدًا عن الحواف',
       'معدات إطفاء ظاهرة وسارية الفحص ونقاط تجمع مميزة',
-      'العمال يرتدون مهمات الوقاية الشخصية المناسبة للعمل'
+      'العمال يرتدون مهمات الوقاية الشخصية المناسبة للعمل',
+      'الإضاءة كافية في مناطق العمل والممرات والسلالم أثناء العمل'
+    ], itemsEn: [
+      'Walkways and emergency exits are free of obstructions',
+      'Materials are stored stably and away from edges',
+      'Fire-fighting equipment is visible, in valid inspection, and assembly points are marked',
+      'Workers wear the personal protective equipment (PPE) appropriate to the task',
+      'Lighting is adequate in work areas, walkways and stairways during operations'
+    ]},
+    { id: 'height', name: 'العمل على ارتفاعات والحماية من السقوط', nameEn: 'Working at Height & Fall Protection', items: [
+      'كل عامل على ارتفاع دون حماية جماعية يرتدي حزام أمان كامل الجسم مربوطًا بنقطة تثبيت معتمدة',
+      'فتحات الأرضيات والحواف مكشوفة الجوانب مغطاة أو محمية بحواجز ثابتة وموسومة',
+      'السلالم سليمة ومثبتة وتمتد فوق مستوى الصعود ولا تُستخدم سلالم تالفة',
+      'أنظمة إيقاف السقوط (خطوط حياة/ممتصات صدمات) مفحوصة قبل الاستخدام وبلا تلف ظاهر',
+      'لا عمل على ارتفاعات أثناء رياح قوية أو أمطار أو إضاءة غير كافية'
+    ], itemsEn: [
+      'Every worker at height without collective protection wears a full-body harness secured to a certified anchor point',
+      'Floor openings and open-sided edges are covered or protected with fixed, marked guardrails',
+      'Ladders are sound, secured and extend above the landing level; damaged ladders are not used',
+      'Fall-arrest systems (lifelines / shock absorbers) are inspected before use and free of visible damage',
+      'No work at height is carried out during high winds, rain or inadequate lighting'
+    ]},
+    { id: 'hotwork', name: 'الأعمال الساخنة واللحام', nameEn: 'Hot Work & Welding', items: [
+      'تصريح أعمال ساخنة ساري ومعلق في مكان العمل قبل بدء اللحام أو القطع',
+      'محيط العمل خالٍ من المواد القابلة للاشتعال في حدود 11 مترًا أو مغطى ببطانيات مقاومة للحريق',
+      'طفاية حريق مناسبة جاهزة ومراقب حريق معيّن موجود أثناء العمل ولمدة 30 دقيقة على الأقل بعده',
+      'أسطوانات الغاز مثبتة في وضع قائم والأكسجين مفصول عن غازات الوقود وأغطية الصمامات مركبة عند النقل والتخزين',
+      'اللحّام يرتدي خوذة لحام وقفازات مناسبة وحاجز/شاشة تحجب الشرر والوهج عن العمال والمارة'
+    ], itemsEn: [
+      'A valid hot work permit is in place and displayed at the work location before welding or cutting starts',
+      'The work area is clear of combustible materials within 11 metres, or they are covered with fire-resistant blankets',
+      'A suitable fire extinguisher is at hand and a designated fire watch is present during the work and for at least 30 minutes after it',
+      'Gas cylinders are secured upright, oxygen is separated from fuel gases, and valve caps are fitted during transport and storage',
+      'The welder wears a welding helmet and suitable gloves, and a screen/barrier shields sparks and glare from other workers and passers-by'
+    ]},
+    { id: 'excavation', name: 'الحفر والخنادق', nameEn: 'Excavation & Trenching', items: [
+      'تصريح حفر ساري وكشف موثق للمرافق تحت الأرض (كابلات/مواسير) قبل بدء الحفر',
+      'أي حفر أعمق من 1.5 متر محمي بتدعيم أو تسليح جوانب أو ميل آمن للتربة وبلا انهيارات ظاهرة',
+      'ناتج الحفر موضوع على بعد متر واحد على الأقل من حافة الحفر',
+      'سلم أو منحدر آمن للخروج متوفر بحيث لا يبعد أكثر من 7.5 متر عن أي عامل داخل الخندق',
+      'حواجز وعلامات تحذير ثابتة حول الحفر ولا معدات ثقيلة متوقفة قرب الحافة دون حماية'
+    ], itemsEn: [
+      'A valid excavation permit is in place and underground utilities (cables/pipes) are documented as checked before digging starts',
+      'Any excavation deeper than 1.5 metres is protected by shoring, trench boxes or safe battering of the sides, with no visible collapses',
+      'Excavated spoil is placed at least 1 metre away from the edge of the excavation',
+      'A ladder or safe ramp for exit is provided so that no worker in the trench is more than 7.5 metres from it',
+      'Fixed barriers and warning signs are in place around the excavation and no heavy plant is parked near the edge without protection'
+    ]},
+    { id: 'machinery', name: 'الآلات والأدوات والمعدات', nameEn: 'Machinery, Tools & Equipment', items: [
+      'واقيات الآلات مركبة في أماكنها على الأجزاء الدوارة وأدوات القطع ولا تُزال أثناء التشغيل',
+      'الأدوات الكهربائية المحمولة مفحوصة وموسومة وكابلاتها سليمة بلا وصلات مكشوفة',
+      'أقراص القطع والجلخ مطابقة لنوع وسرعة الآلة وبلا شروخ ومركبة بالاتجاه الصحيح',
+      'لا تُشغَّل أي معدة موسومة بأنها خارج الخدمة أو مقفلة بقفل عزل (LOTO)',
+      'أزرار إيقاف الطوارئ ظاهرة ومتاحة ومجربة ولا شيء يعيق الوصول إليها'
+    ], itemsEn: [
+      'Machine guards are fitted in place over rotating parts and cutting tools and are not removed during operation',
+      'Portable electric tools are inspected and tagged, with sound cables and no exposed joints',
+      'Cutting and grinding discs match the machine type and speed rating, are free of cracks and fitted in the correct direction',
+      'No equipment tagged as out of service or locked out (LOTO) is operated',
+      'Emergency stop buttons are visible, accessible and tested, with nothing blocking access to them'
+    ]},
+    { id: 'chemicals', name: 'المواد الكيميائية والخطرة', nameEn: 'Chemicals & Hazardous Materials', items: [
+      'كل حاوية مادة كيميائية موسومة باسم المادة وطبيعة خطورتها ولا توجد حاويات مجهولة',
+      'صحائف بيانات السلامة (SDS) متاحة في مكان الاستخدام ويعرف العمال مكانها',
+      'المواد القابلة للاشتعال مخزنة بعيدًا عن مصادر الاشتعال في منطقة مهواة مخصصة',
+      'مواد غير متوافقة مخزنة مفصولة عن بعضها ولا تُنقل مواد كيميائية في حاويات طعام أو شراب',
+      'عدة احتواء الانسكاب ومحطة غسل عيون متاحة وقريبة من مناطق استخدام المواد الكيميائية'
+    ], itemsEn: [
+      'Every chemical container is labelled with the substance name and its hazards; there are no unlabelled containers',
+      'Safety data sheets (SDS) are available at the point of use and workers know where they are',
+      'Flammable materials are stored away from ignition sources in a designated ventilated area',
+      'Incompatible materials are stored segregated from each other, and chemicals are never carried in food or drink containers',
+      'A spill containment kit and an eyewash station are available close to chemical use areas'
+    ]},
+    { id: 'emergency', name: 'الحريق والطوارئ والإسعافات الأولية', nameEn: 'Fire, Emergency & First Aid', items: [
+      'خطة إخلاء معلنة في الموقع ونقطة تجمع موسومة ومعروفة للعمال',
+      'إنذار الحريق مجرب ومسجل وصوته مسموع في جميع مناطق العمل',
+      'مخارج الطوارئ مضيئة وعلاماتها ظاهرة وأبوابها تفتح باتجاه الخروج دون عوائق',
+      'محطة/حقيبة إسعافات أولية مكتملة وسارية ومسعِف أولي معيّن ومعروف في كل وردية',
+      'أرقام ووسيلة الاتصال بالطوارئ معلنة ومتاحة ومجربة في الموقع'
+    ], itemsEn: [
+      'An evacuation plan is displayed on site and the assembly point is marked and known to the workers',
+      'The fire alarm is tested and recorded, and its sound is audible in all work areas',
+      'Emergency exits are illuminated with visible signage and their doors open in the direction of escape without obstruction',
+      'A first aid station/kit is complete and in date, and a designated first aider is appointed and known on every shift',
+      'Emergency contact numbers and a means of calling for help are displayed, available and tested on site'
+    ]},
+    { id: 'ppe', name: 'معدات الوقاية الشخصية (PPE)', nameEn: 'Personal Protective Equipment (PPE)', items: [
+      'الخوذة وحذاء السلامة ونظارة وقفاز الحماية المناسبة للمهمة مستخدمة من كل عامل في المناطق المطلوبة',
+      'معدات الوقاية مفحوصة قبل الاستخدام ولا تُستخدم معدات تالفة أو منتهية الصلاحية',
+      'واقيات السمع مستخدمة في مناطق الضوضاء العالية الموسومة بعلامات تحذير',
+      'حماية التنفس المناسبة مستخدمة ومحكمة الإغلاق على الوجه في أعمال الغبار والأبخرة والرش',
+      'سترات عاكسة عالية الوضوح مستخدمة قرب حركة المركبات والمعدات الثقيلة'
+    ], itemsEn: [
+      'Helmet, safety footwear, eye protection and gloves suitable for the task are worn by every worker in the areas where they are required',
+      'PPE is inspected before use; damaged or expired equipment is not used',
+      'Hearing protection is worn in marked high-noise areas',
+      'Suitable respiratory protection is worn with a tight face seal during dust, fume and spraying work',
+      'High-visibility reflective vests are worn near vehicle movements and heavy plant'
     ]}
   ];
 
   const TOTAL_ITEMS = CATEGORIES.reduce((n, c) => n + c.items.length, 0);
   const PRIORITIES = ['عالية', 'متوسطة', 'منخفضة'];
+  const PRIORITY_EN = { 'عالية': 'High', 'متوسطة': 'Medium', 'منخفضة': 'Low' };
+
+  function lang2(l) { return l === 'en' ? 'en' : 'ar'; }
+  function catName(cat, lang) { return lang2(lang) === 'en' ? (cat.nameEn || cat.name) : cat.name; }
+  function itemText(cat, i, lang) { return lang2(lang) === 'en' ? ((cat.itemsEn && cat.itemsEn[i]) || cat.items[i]) : cat.items[i]; }
+  function priorityLabel(p, lang) { return lang2(lang) === 'en' ? (PRIORITY_EN[p] || p || '—') : (p || '—'); }
 
   function computeScore(answers) {
     let applicable = 0, compliant = 0, answered = 0;
@@ -69,36 +202,318 @@
         if (v === 'ok') { applicable++; compliant++; }
         else if (v === 'no') applicable++;
       });
-      return { id: cat.id, name: cat.name, applicable, compliant, answered, total: cat.items.length,
+      return { id: cat.id, name: cat.name, nameEn: cat.nameEn, applicable, compliant, answered, total: cat.items.length,
         percent: applicable === 0 ? null : Math.round((compliant / applicable) * 100) };
     });
   }
 
+  const RISK = {
+    ar: [
+      { level: 'غير مصنف', advice: 'لم يتم تقييم أي بند بعد.' },
+      { level: 'ممتاز', advice: 'حافظ على نفس المستوى وأغلق أي ملاحظات بسيطة.' },
+      { level: 'جيد مع ملاحظات', advice: 'عالج البنود غير المطابقة في مواعيدها المحددة.' },
+      { level: 'مقبول — يحتاج تحسينًا', advice: 'خطة تصحيحية موثقة ومتابعة خلال أسبوع.' },
+      { level: 'ضعيف — تحسين عاجل', advice: 'إجراءات تصحيحية فورية وإعادة تفتيش قبل استمرار الأعمال المتأثرة.' },
+      { level: 'خطر مرتفع', advice: 'يُنصح بإيقاف الأعمال المتأثرة فورًا حتى تصحيح المخالفات واعتماد مهندس سلامة مختص.' }
+    ],
+    en: [
+      { level: 'Not classified', advice: 'No items have been assessed yet.' },
+      { level: 'Excellent', advice: 'Maintain this standard and close out any minor observations.' },
+      { level: 'Good, with observations', advice: 'Correct the non-compliant items by their due dates.' },
+      { level: 'Acceptable — improvement required', advice: 'Documented corrective action plan with follow-up within one week.' },
+      { level: 'Weak — urgent improvement', advice: 'Immediate corrective actions and re-inspection before the affected works continue.' },
+      { level: 'High risk', advice: 'It is recommended to stop the affected works immediately until the violations are corrected and approved by a competent safety engineer.' }
+    ]
+  };
   /* تصنيف إرشادي فقط — القرار النهائي لمهندس السلامة المختص في الموقع */
-  function riskLevel(percent, nonCompliant) {
-    if (percent === null) return { level: 'غير مصنف', advice: 'لم يتم تقييم أي بند بعد.' };
-    if (percent >= 90 && nonCompliant === 0) return { level: 'ممتاز', advice: 'حافظ على نفس المستوى وأغلق أي ملاحظات بسيطة.' };
-    if (percent >= 90) return { level: 'جيد مع ملاحظات', advice: 'عالج البنود غير المطابقة في مواعيدها المحددة.' };
-    if (percent >= 75) return { level: 'مقبول — يحتاج تحسينًا', advice: 'خطة تصحيحية موثقة ومتابعة خلال أسبوع.' };
-    if (percent >= 50) return { level: 'ضعيف — تحسين عاجل', advice: 'إجراءات تصحيحية فورية وإعادة تفتيش قبل استمرار الأعمال المتأثرة.' };
-    return { level: 'خطر مرتفع', advice: 'يُنصح بإيقاف الأعمال المتأثرة فورًا حتى تصحيح المخالفات واعتماد مهندس سلامة مختص.' };
+  function riskLevel(percent, nonCompliant, lang) {
+    const T = RISK[lang2(lang)];
+    if (percent === null) return T[0];
+    if (percent >= 90 && nonCompliant === 0) return T[1];
+    if (percent >= 90) return T[2];
+    if (percent >= 75) return T[3];
+    if (percent >= 50) return T[4];
+    return T[5];
+  }
+  function riskBand(percent, nonCompliant) {
+    if (percent === null) return 'none';
+    if (percent >= 90 && nonCompliant === 0) return 'excellent';
+    if (percent >= 90) return 'good';
+    if (percent >= 75) return 'fair';
+    if (percent >= 50) return 'weak';
+    return 'high';
   }
 
   function missingActions(answers, actions) {
     const missing = [];
     for (const cat of CATEGORIES) cat.items.forEach((item, i) => {
       const k = cat.id + ':' + i;
-      if (answers[k] === 'no' && !(actions && actions[k] && actions[k].action && actions[k].action.trim())) missing.push({ key: k, category: cat.name, item });
+      if (answers[k] === 'no' && !(actions && actions[k] && actions[k].action && actions[k].action.trim())) missing.push({ key: k, category: cat.name, categoryEn: cat.nameEn, item, itemEn: cat.itemsEn ? cat.itemsEn[i] : item });
     });
     return missing;
   }
 
-  function buildReport(info, answers, notes, actions, records, nowISO) {
+  /* ============ v3: سجلات الرصد بالكاميرا (ملاحظات ومخالفات) ============ */
+
+  const SEVERITIES = ['عالية', 'متوسطة', 'منخفضة'];
+  const SEVERITY_EN = { 'عالية': 'High', 'متوسطة': 'Medium', 'منخفضة': 'Low' };
+  const DEADLINE_HOURS = { 'عالية': 24, 'متوسطة': 72, 'منخفضة': 168 };
+  const RECORD_STATUSES = ['مفتوحة', 'قيد التصحيح', 'مغلقة', 'متأخرة'];
+  const STATUS_EN = { 'مفتوحة': 'Open', 'قيد التصحيح': 'In Progress', 'مغلقة': 'Closed', 'متأخرة': 'Overdue' };
+
+  function severityLabel(s, lang) { return lang2(lang) === 'en' ? (SEVERITY_EN[s] || s || '—') : (s || '—'); }
+  function statusLabel(s, lang) { return lang2(lang) === 'en' ? (STATUS_EN[s] || s || '—') : (s || '—'); }
+  function recordTypeLabel(r, lang) {
+    if (lang2(lang) === 'en') return r.escalated ? 'Violation (Overdue)' : (r.kind === 'violation' ? 'Violation' : 'Observation');
+    return r.escalated ? 'مخالفة (متأخرة)' : r.type;
+  }
+
+  function allItems(lang) {
+    const out = [];
+    CATEGORIES.forEach(cat => cat.items.forEach((text, i) => {
+      out.push({ key: cat.id + ':' + i, category: cat.name, categoryEn: cat.nameEn, text, textEn: cat.itemsEn ? cat.itemsEn[i] : text, index: out.length + 1 });
+    }));
+    if (lang2(lang) === 'en') return out.map(x => ({ key: x.key, category: x.categoryEn, text: x.textEn, index: x.index, categoryAr: x.category, textAr: x.text }));
+    return out;
+  }
+  const ITEMS_FLAT = allItems();
+
+  function itemByKey(key) { return ITEMS_FLAT.find(x => x.key === key) || null; }
+
+  function deadlineFor(severity, createdAtISO) {
+    const h = DEADLINE_HOURS[severity] != null ? DEADLINE_HOURS[severity] : DEADLINE_HOURS['متوسطة'];
+    const t = new Date(createdAtISO).getTime();
+    if (isNaN(t)) return null;
+    return new Date(t + h * 3600 * 1000).toISOString();
+  }
+
+  function createRecordFromFinding(finding, ctx) {
+    ctx = ctx || {};
+    const type = finding.type === 'مخالفة' ? 'مخالفة' : 'ملاحظة';
+    const severity = SEVERITIES.includes(finding.severity) ? finding.severity : 'متوسطة';
+    const createdAt = ctx.createdAt || new Date().toISOString();
+    const item = finding.itemKey ? itemByKey(finding.itemKey) : null;
+    return {
+      id: ctx.id || ('rec-' + createdAt + '-' + Math.floor(Math.random() * 1e6)),
+      kind: type === 'مخالفة' ? 'violation' : 'observation',
+      type,
+      description: (finding.description || '').trim(),
+      severity,
+      itemKey: item ? item.key : (finding.itemKey || null),
+      itemText: item ? item.text : (finding.itemText || null),
+      itemTextEn: item ? item.textEn : (finding.itemTextEn || null),
+      category: item ? item.category : (finding.category || null),
+      categoryEn: item ? item.categoryEn : (finding.categoryEn || null),
+      owner: ctx.owner || '',
+      frameId: ctx.frameId || null,
+      frameHash: ctx.frameHash || null,
+      source: ctx.source || 'manual',
+      createdAt,
+      dueAt: type === 'ملاحظة' ? deadlineFor(severity, createdAt) : null,
+      status: 'مفتوحة',
+      escalated: false,
+      closedAt: null,
+      afterFrameId: null,
+      afterFrameHash: null
+    };
+  }
+
+  function refreshRecord(record, nowISO) {
+    const r = Object.assign({}, record);
+    const now = new Date(nowISO || new Date().toISOString()).getTime();
+    if (r.status !== 'مغلقة' && r.kind === 'observation' && r.dueAt && !isNaN(now) && now > new Date(r.dueAt).getTime()) {
+      r.escalated = true;
+      r.status = 'متأخرة';
+    }
+    r.effectiveKind = (r.kind === 'violation' || r.escalated) ? 'violation' : 'observation';
+    r.displayType = r.escalated ? 'مخالفة (متأخرة)' : r.type;
+    r.displayTypeEn = r.escalated ? 'Violation (Overdue)' : (r.kind === 'violation' ? 'Violation' : 'Observation');
+    return r;
+  }
+  function refreshRecords(records, nowISO) { return (records || []).map(r => refreshRecord(r, nowISO)); }
+
+  function setRecordStatus(record, status) {
+    if (!RECORD_STATUSES.includes(status) || status === 'متأخرة') return null;
+    if (record.status === 'مغلقة') return null;
+    return Object.assign({}, record, { status });
+  }
+
+  function closeRecord(record, ctx) {
+    ctx = ctx || {};
+    if (!ctx.afterFrameId) return { ok: false, error: 'الإغلاق يتطلب صورة «بعد» موثقة.', errorEn: 'Closing requires a documented "after" photo.' };
+    if (record.status === 'مغلقة') return { ok: false, error: 'السجل مغلق بالفعل.', errorEn: 'This record is already closed.' };
+    return { ok: true, record: Object.assign({}, record, {
+      status: 'مغلقة', closedAt: ctx.closedAt || new Date().toISOString(),
+      afterFrameId: ctx.afterFrameId, afterFrameHash: ctx.afterFrameHash || null
+    }) };
+  }
+
+  function summarizeRecords(records, nowISO) {
+    const list = refreshRecords(records, nowISO);
+    const obs = list.filter(r => r.effectiveKind === 'observation');
+    const vio = list.filter(r => r.effectiveKind === 'violation');
+    const count = (arr, st) => arr.filter(r => r.status === st).length;
+    return {
+      total: list.length,
+      observations: { total: obs.length, open: count(obs, 'مفتوحة'), inProgress: count(obs, 'قيد التصحيح'), closed: count(obs, 'مغلقة') },
+      violations: { total: vio.length, open: count(vio, 'مفتوحة') + count(vio, 'متأخرة'), inProgress: count(vio, 'قيد التصحيح'), closed: count(vio, 'مغلقة'), escalated: vio.filter(r => r.escalated).length }
+    };
+  }
+
+  const SEV_FROM_EN = { high: 'عالية', medium: 'متوسطة', moderate: 'متوسطة', low: 'منخفضة' };
+  function normalizeFinding(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const typeRaw = raw.type != null ? raw.type : raw['نوع'];
+    const descRaw = raw.description != null ? raw.description : raw['وصف'];
+    const sevRaw = raw.severity != null ? raw.severity : raw['خطورة'];
+    const itemRaw = raw.item != null ? raw.item : (raw.itemKey != null ? raw.itemKey : raw['بند']);
+    const description = typeof descRaw === 'string' ? descRaw.trim() : '';
+    if (!description) return null;
+    let item = null;
+    if (typeof itemRaw === 'number' && itemRaw >= 1 && itemRaw <= ITEMS_FLAT.length) item = ITEMS_FLAT[itemRaw - 1];
+    else if (typeof itemRaw === 'string') {
+      const q = itemRaw.trim();
+      item = ITEMS_FLAT.find(x => x.key === q) || ITEMS_FLAT.find(x => x.text === q) || ITEMS_FLAT.find(x => x.textEn === q) || null;
+    }
+    const sev = SEVERITIES.includes(sevRaw) ? sevRaw : (SEV_FROM_EN[String(sevRaw || '').toLowerCase()] || 'متوسطة');
+    const isVio = typeRaw === 'مخالفة' || String(typeRaw || '').toLowerCase() === 'violation';
+    return {
+      type: isVio ? 'مخالفة' : 'ملاحظة',
+      description,
+      severity: sev,
+      itemKey: item ? item.key : null,
+      itemText: item ? item.text : null,
+      itemTextEn: item ? item.textEn : null,
+      category: item ? item.category : null,
+      categoryEn: item ? item.categoryEn : null
+    };
+  }
+
+  function parseAiFindings(text) {
+    if (!text || typeof text !== 'string') return { findings: [], rejected: 0, error: 'رد فارغ' };
+    let jsonStr = text.trim();
+    const fence = jsonStr.match(/```(?:json)?\s*([\s\S]*?)```/);
+    if (fence) jsonStr = fence[1].trim();
+    else {
+      const s = jsonStr.indexOf('['), e = jsonStr.lastIndexOf(']');
+      if (s >= 0 && e > s) jsonStr = jsonStr.slice(s, e + 1);
+    }
+    let parsed;
+    try { parsed = JSON.parse(jsonStr); } catch (err) { return { findings: [], rejected: 0, error: 'تعذر تحليل JSON' }; }
+    if (parsed && !Array.isArray(parsed) && Array.isArray(parsed.findings)) parsed = parsed.findings;
+    if (!Array.isArray(parsed)) return { findings: [], rejected: 0, error: 'الرد ليس قائمة' };
+    const findings = [];
+    let rejected = 0;
+    for (const raw of parsed) { const n = normalizeFinding(raw); if (n) findings.push(n); else rejected++; }
+    return { findings, rejected, error: null };
+  }
+
+  function recordLine(r, lang) {
+    const en = lang2(lang) === 'en';
+    const itemTxt = en ? (r.itemTextEn || r.itemText) : r.itemText;
+    const catTxt = en ? (r.categoryEn || r.category) : r.category;
+    const parts = [];
+    if (en) {
+      parts.push('- [' + recordTypeLabel(r, 'en') + ' — Severity ' + severityLabel(r.severity, 'en') + ' — Status: ' + statusLabel(r.status, 'en') + '] ' + r.description);
+      if (itemTxt) parts.push('    Item: [' + (catTxt || '') + '] ' + itemTxt);
+      parts.push('    Detected: ' + (r.createdAt || '—') + (r.dueAt ? ' | Correction deadline: ' + r.dueAt : ' | Immediate danger — no deadline') + (r.owner ? ' | Responsible: ' + r.owner : ''));
+      if (r.frameHash) parts.push('    Capture photo fingerprint: ' + String(r.frameHash).slice(0, 16) + '…');
+      if (r.status === 'مغلقة') parts.push('    Closed: ' + (r.closedAt || '—') + (r.afterFrameHash ? ' | "After" photo fingerprint: ' + String(r.afterFrameHash).slice(0, 16) + '…' : ''));
+    } else {
+      parts.push('- [' + r.displayType + ' — خطورة ' + r.severity + ' — الحالة: ' + r.status + '] ' + r.description);
+      if (r.itemText) parts.push('    البند: [' + (r.category || '') + '] ' + r.itemText);
+      parts.push('    رُصدت: ' + (r.createdAt || '—') + (r.dueAt ? ' | مهلة التصحيح حتى: ' + r.dueAt : ' | خطر مباشر فوري — بلا مهلة') + (r.owner ? ' | المسؤول: ' + r.owner : ''));
+      if (r.frameHash) parts.push('    بصمة صورة الرصد: ' + String(r.frameHash).slice(0, 16) + '…');
+      if (r.status === 'مغلقة') parts.push('    أُغلقت: ' + (r.closedAt || '—') + (r.afterFrameHash ? ' | بصمة صورة «بعد»: ' + String(r.afterFrameHash).slice(0, 16) + '…' : ''));
+    }
+    return parts.join('\n');
+  }
+
+  function buildObservationReport(records, nowISO, lang) {
+    const en = lang2(lang) === 'en';
+    const list = refreshRecords(records, nowISO);
+    const sum = summarizeRecords(records, nowISO);
+    const obs = list.filter(r => r.effectiveKind === 'observation');
+    const vio = list.filter(r => r.effectiveKind === 'violation');
+    const out = [];
+    if (en) {
+      out.push('Camera monitoring — observations & violations:');
+      out.push('Total records: ' + sum.total + ' — Observations: ' + sum.observations.total + ' — Violations: ' + sum.violations.total + ' (of which escalated from overdue observations: ' + sum.violations.escalated + ')');
+      out.push('');
+      out.push('Observations list (' + obs.length + '):');
+      if (obs.length) obs.forEach(r => out.push(recordLine(r, 'en'))); else out.push('- None');
+      out.push('');
+      out.push('Violations list (' + vio.length + '):');
+      if (vio.length) vio.forEach(r => out.push(recordLine(r, 'en'))); else out.push('- None');
+    } else {
+      out.push('رصد الكاميرا — الملاحظات والمخالفات:');
+      out.push('إجمالي السجلات: ' + sum.total + ' — ملاحظات: ' + sum.observations.total + ' — مخالفات: ' + sum.violations.total + ' (منها مصعّدة من ملاحظات متأخرة: ' + sum.violations.escalated + ')');
+      out.push('');
+      out.push('قائمة الملاحظات (' + obs.length + '):');
+      if (obs.length) obs.forEach(r => out.push(recordLine(r))); else out.push('- لا شيء');
+      out.push('');
+      out.push('قائمة المخالفات (' + vio.length + '):');
+      if (vio.length) vio.forEach(r => out.push(recordLine(r))); else out.push('- لا شيء');
+    }
+    return out.join('\n');
+  }
+
+  /* ============ التقرير الكامل (بلغة الواجهة) ============ */
+  function buildReport(info, answers, notes, actions, records, nowISO, lang) {
+    const en = lang2(lang) === 'en';
     actions = actions || {};
     const s = computeScore(answers);
-    const risk = riskLevel(s.percent, s.nonCompliant);
+    const risk = riskLevel(s.percent, s.nonCompliant, en ? 'en' : 'ar');
     const cats = computeCategoryScores(answers);
     const out = [];
+    if (en) {
+      out.push('Safety Inspection Report — Assistive tool (does not replace the employer\u2019s safety system)');
+      out.push('Site / Project: ' + (info.site || '—'));
+      out.push('Date: ' + (info.date || '—'));
+      out.push('Inspector: ' + (info.inspector || '—'));
+      out.push('');
+      out.push('Score: ' + (s.percent === null ? 'No items assessed yet' : s.percent + '%') +
+        ' — Compliant items: ' + s.compliant + ' of ' + s.applicable + ', Non-compliant: ' + s.nonCompliant +
+        ', Assessed items: ' + s.answered + ' of ' + s.total + (s.complete ? '' : ' (incomplete inspection)'));
+      out.push('Overall rating (indicative): ' + risk.level + ' — ' + risk.advice);
+      out.push('');
+      out.push('Section results:');
+      for (const c of cats) out.push('- ' + c.nameEn + ': ' + (c.percent === null ? '—' : c.percent + '%') + ' (' + c.compliant + '/' + c.applicable + ')');
+      out.push('');
+      out.push('Non-compliant items & corrective action plan:');
+      let any = false;
+      for (const cat of CATEGORIES) {
+        for (let i = 0; i < cat.items.length; i++) {
+          const k = cat.id + ':' + i;
+          if (answers[k] === 'no') {
+            any = true;
+            out.push('- [' + cat.nameEn + '] ' + cat.itemsEn[i]);
+            const a = actions[k];
+            if (a && (a.action || a.priority || a.due || a.owner)) {
+              out.push('    Corrective action: ' + (a.action || '—') + ' | Priority: ' + priorityLabel(a.priority, 'en') + ' | Responsible: ' + (a.owner || '—') + ' | Due: ' + (a.due || '—'));
+            } else {
+              out.push('    Corrective action: Not documented yet — must be documented before closing this report.');
+            }
+          }
+        }
+      }
+      if (!any) out.push('- None');
+      out.push('');
+      out.push('Details by section:');
+      for (const cat of CATEGORIES) {
+        out.push('[' + cat.nameEn + ']');
+        for (let i = 0; i < cat.items.length; i++) {
+          const v = answers[cat.id + ':' + i];
+          const label = v === 'ok' ? 'Compliant' : v === 'no' ? 'Non-compliant' : v === 'na' ? 'Not applicable' : 'Not assessed';
+          out.push('  - ' + cat.itemsEn[i] + ' → ' + label);
+        }
+      }
+      if (notes && notes.trim()) { out.push(''); out.push('Inspector notes:'); out.push(notes.trim()); }
+      if (records) { out.push(''); out.push(buildObservationReport(records, nowISO, 'en')); }
+      out.push('');
+      out.push('Disclaimer: This tool is an aid for documentation and training. It does not replace the approval of a competent safety engineer, the employer\u2019s safety management system, or the requirements of the competent authorities.');
+      return out.join('\n') + '\n';
+    }
     out.push('تقرير تفتيش سلامة — أداة مساعدة (لا يحل محل نظام صاحب العمل)');
     out.push('الموقع: ' + (info.site || '—'));
     out.push('التاريخ: ' + (info.date || '—'));
@@ -141,184 +556,140 @@
       }
     }
     if (notes && notes.trim()) { out.push(''); out.push('ملاحظات المفتش:'); out.push(notes.trim()); }
-    if (records) { out.push(''); out.push(buildObservationReport(records, nowISO)); }
+    if (records) { out.push(''); out.push(buildObservationReport(records, nowISO, 'ar')); }
     out.push('');
     out.push('تنبيه: هذه الأداة مساعدة للتوثيق والتدريب، ولا تغني عن اعتماد مهندس سلامة مختص ولا عن أنظمة صاحب العمل واشتراطات الجهات المختصة.');
     return out.join('\n') + '\n';
   }
 
-  /* ============ v3: سجلات الرصد بالكاميرا (ملاحظات ومخالفات) ============ */
-
-  const SEVERITIES = ['عالية', 'متوسطة', 'منخفضة'];
-  /* مهلة تصحيح الملاحظة حسب الخطورة (بالساعات): عالية 24 ساعة، متوسطة 3 أيام، منخفضة 7 أيام */
-  const DEADLINE_HOURS = { 'عالية': 24, 'متوسطة': 72, 'منخفضة': 168 };
-  const RECORD_STATUSES = ['مفتوحة', 'قيد التصحيح', 'مغلقة', 'متأخرة'];
-
-  function allItems() {
-    const out = [];
-    CATEGORIES.forEach(cat => cat.items.forEach((text, i) => {
-      out.push({ key: cat.id + ':' + i, category: cat.name, text, index: out.length + 1 });
-    }));
-    return out;
-  }
-  const ITEMS_FLAT = allItems();
-
-  function itemByKey(key) { return ITEMS_FLAT.find(x => x.key === key) || null; }
-
-  function deadlineFor(severity, createdAtISO) {
-    const h = DEADLINE_HOURS[severity] != null ? DEADLINE_HOURS[severity] : DEADLINE_HOURS['متوسطة'];
-    const t = new Date(createdAtISO).getTime();
-    if (isNaN(t)) return null;
-    return new Date(t + h * 3600 * 1000).toISOString();
-  }
-
-  /* finding: {type:'مخالفة'|'ملاحظة', description, severity, itemKey}
-     ctx: {id, createdAt (ISO), owner, frameId, frameHash, source}
-     مخالفة = خطر مباشر فوري (بلا مهلة). ملاحظة = مهلة حسب الخطورة. */
-  function createRecordFromFinding(finding, ctx) {
-    ctx = ctx || {};
-    const type = finding.type === 'مخالفة' ? 'مخالفة' : 'ملاحظة';
-    const severity = SEVERITIES.includes(finding.severity) ? finding.severity : 'متوسطة';
-    const createdAt = ctx.createdAt || new Date().toISOString();
-    const item = finding.itemKey ? itemByKey(finding.itemKey) : null;
-    return {
-      id: ctx.id || ('rec-' + createdAt + '-' + Math.floor(Math.random() * 1e6)),
-      kind: type === 'مخالفة' ? 'violation' : 'observation',
-      type,
-      description: (finding.description || '').trim(),
-      severity,
-      itemKey: item ? item.key : (finding.itemKey || null),
-      itemText: item ? item.text : (finding.itemText || null),
-      category: item ? item.category : (finding.category || null),
-      owner: ctx.owner || '',
-      frameId: ctx.frameId || null,
-      frameHash: ctx.frameHash || null,
-      source: ctx.source || 'يدوي',
-      createdAt,
-      dueAt: type === 'ملاحظة' ? deadlineFor(severity, createdAt) : null,
-      status: 'مفتوحة',
-      escalated: false,
-      closedAt: null,
-      afterFrameId: null,
-      afterFrameHash: null
-    };
-  }
-
-  /* الحالة الفعلية لحظة "الآن": ملاحظة غير مغلقة تجاوزت مهلتها = متأخرة ومصعّدة لمخالفة */
-  function refreshRecord(record, nowISO) {
-    const r = Object.assign({}, record);
-    const now = new Date(nowISO || new Date().toISOString()).getTime();
-    if (r.status !== 'مغلقة' && r.kind === 'observation' && r.dueAt && !isNaN(now) && now > new Date(r.dueAt).getTime()) {
-      r.escalated = true;
-      r.status = 'متأخرة';
+  /* ============ قاموس واجهة المستخدم (i18n) — مفاتيح متماثلة في اللغتين ============ */
+  const I18N = {
+    ar: {
+      brand: 'تفتيش السلامة', tagline: 'تفتيش سلامة احترافي بالعربية والإنجليزية — كاميرا موثقة بالوقت والموقع، ومتابعة تصحيح حتى الإغلاق.',
+      ownerBadge: 'نسخة تجريبية للمالك', more: 'المزيد',
+      tab_overview: 'النظرة العامة', tab_inspect: 'الفحص', tab_camera: 'الكاميرا والرصد', tab_report: 'التقرير',
+      m_demo: 'تعبئة تجريبية للمعاينة', m_print: 'طباعة / حفظ PDF', m_download: 'تنزيل التقرير .txt', m_clear: 'مسح الكل والبدء من جديد',
+      ov_data_title: 'بيانات التفتيش', ov_site: 'الموقع / المشروع', ov_date: 'التاريخ', ov_inspector: 'اسم المفتش',
+      ov_score_title: 'نتيجة التفتيش', cnt_answered: 'بنود مقيّمة', cnt_obs_open: 'ملاحظات مفتوحة', cnt_violations: 'مخالفات',
+      progress_text: '{a} / {t} بندًا تم تقييمه', saved_local: 'تم الحفظ تلقائيًا على جهازك ✓',
+      ov_disclaimer: 'أداة مساعدة للتوثيق والتدريب — لا تحل محل نظام صاحب العمل ولا اعتماد مهندس سلامة مختص. بياناتك وصورك تُحفظ في جهازك فقط، وتعمل دون اتصال بعد أول فتح (تحليل الذكاء الاصطناعي يحتاج اتصالًا ومفتاحًا خاصًا بك).',
+      btn_start_inspect: 'ابدأ الفحص', btn_go_camera: 'الكاميرا والرصد',
+      rec_summary: 'رصد الكاميرا: {o} ملاحظة و{v} مخالفة{esc} — التفاصيل في شاشة «الكاميرا والرصد».', rec_summary_esc: ' (منها {n} مصعّدة لتأخر التصحيح)',
+      ans_ok: 'مطابق', ans_no: 'غير مطابق', ans_na: 'لا ينطبق',
+      insp_action_required: 'الإجراء التصحيحي المطلوب', insp_action_ph: 'ماذا سيتم لتصحيح هذا البند؟',
+      f_priority: 'الأولوية', f_owner: 'المسؤول عن التنفيذ', f_due: 'تاريخ الاستحقاق', opt_none: '—',
+      warn_incomplete: 'التفتيش غير مكتمل: باقي {n} بندًا بلا تقييم.', warn_missing_actions: '{n} بند غير مطابق بلا إجراء تصحيحي موثق.',
+      cam_title: 'التقاط موثّق — صورة أو جولة فيديو',
+      cam_intro: 'كل لقطة تُختم مرئيًا بالتاريخ والوقت (محلي الجهاز) والموقع الجغرافي عند الالتقاط، وتُحسب لها بصمة SHA-256، وتُحفظ في جهازك (IndexedDB). لو تعذّر تحديد الموقع يُسجَّل «غير متاح» بصراحة ولا يُمنع التوثيق. إشعار: صوّر بيئة العمل والمخاطر فقط، وتجنّب تصوير وجوه العمال ما أمكن.',
+      btn_photo: 'صورة واحدة', btn_live: 'جولة فيديو مباشرة', btn_live_stop: 'إيقاف الجولة واستخراج اللقطات', btn_video_upload: 'رفع فيديو مسجل',
+      frames_title: 'اللقطات الموثقة', btn_analyze_all: 'حلّل كل اللقطات بالذكاء الاصطناعي', frames_empty: 'لا لقطات بعد — التقط صورة أو سجّل جولة فيديو لبدء الرصد.',
+      sugg_title: 'نتائج مقترحة بانتظار مراجعة المهندس', sugg_intro: 'اقتراحات الذكاء الاصطناعي ليست سجلات رسمية. لا تصبح ملاحظة/مخالفة إلا باعتمادك أنت — ويمكنك تعديلها أو رفضها.', sugg_empty: 'لا اقتراحات معلّقة.',
+      obs_title: 'قائمة الملاحظات', obs_note: 'مهلة التصحيح حسب الخطورة: عالية 24 ساعة · متوسطة 3 أيام · منخفضة 7 أيام. تجاوز المهلة دون إغلاق يحوّل الملاحظة تلقائيًا إلى «مخالفة (متأخرة)».',
+      vio_title: 'قائمة المخالفات', vio_note: 'مخالفة = خطر مباشر فوري بلا مهلة. الإغلاق في القائمتين يتطلب صورة «بعد» موثقة بنفس طريقة التوثيق.',
+      obs_empty: 'لا ملاحظات.', vio_empty: 'لا مخالفات.',
+      corr_title: 'خطة التصحيح (بنود الفحص)', corr_intro: 'كل بند «غير مطابق» في قائمة الفحص يظهر هنا. اضغط أي بند ناقص للانتقال إليه وتوثيق إجرائه داخل البند نفسه في شاشة الفحص.',
+      corr_none: 'لا بنود غير مطابقة حتى الآن. أي بند تقيّمه «غير مطابق» هيظهر هنا بخطة تصحيحه.', corr_undocumented: 'الإجراء التصحيحي غير موثق بعد — اضغط للتوثيق', corr_count: '— {n} بند غير مطابق',
+      notes_title: 'ملاحظات المفتش', notes_ph: 'ملاحظات عامة...',
+      ai_title: 'إعدادات الذكاء الاصطناعي (Gemini Vision)',
+      ai_intro: 'التحليل اختياري ويعمل بمفتاحك أنت: أدخل مفتاح Google Gemini API الخاص بك — يُحفظ في هذا الجهاز فقط (localStorage) ولا يُرسل لأي جهة إلا Google عند التحليل، ولا يدخل في أي تقرير. بدون مفتاح أو اتصال، تبقى اللقطات الموثقة قابلة لإضافة النتائج يدويًا.',
+      ai_key: 'مفتاح API', ai_model: 'اسم النموذج', btn_save_settings: 'حفظ الإعدادات على الجهاز', btn_remove_key: 'إزالة المفتاح',
+      rep_title: 'التقرير', btn_update_report: 'تحديث التقرير', btn_print: 'طباعة / حفظ PDF', btn_download: 'تنزيل التقرير .txt',
+      fr_source: 'المصدر', src_photo: 'صورة واحدة', src_after: 'صورة «بعد» للإغلاق', src_video: 'فيديو — ثانية {n}',
+      fr_hash: 'البصمة', fr_hash_na: 'غير متاحة', loc_unavailable: 'غير متاح',
+      btn_analyze: 'حلّل', btn_manual: 'نتيجة يدوية', btn_delete: 'حذف',
+      mf_type: 'النوع', mf_desc: 'الوصف', mf_desc_ph: 'صف الخطر/المخالفة كما يظهر في اللقطة', mf_severity: 'الخطورة', mf_item: 'البند المقترح من بنود الفحص', mf_item_none: '— بلا بند محدد —', mf_owner: 'المسؤول عن التصحيح', btn_approve_record: 'اعتماد كسجل رسمي',
+      sg_ai: 'اقتراح ذكاء اصطناعي', sg_from_frame: 'من لقطة', sg_desc: 'الوصف', sg_type: 'النوع', sg_severity: 'الخطورة', sg_item: 'البند المقترح', sg_owner: 'المسؤول عن التصحيح', sg_owner_ph: 'اسم/جهة التصحيح', btn_approve: 'اعتماد كسجل رسمي', btn_reject: 'رفض',
+      type_observation: 'ملاحظة', type_violation: 'مخالفة',
+      rc_item: 'البند', rc_observed: 'رُصدت', rc_due: 'مهلة التصحيح حتى', rc_immediate: 'خطر مباشر فوري', rc_responsible: 'المسؤول', rc_source: 'المصدر', rc_hash: 'بصمة صورة الرصد', rc_closed: 'أُغلقت', rc_after_hash: 'بصمة صورة «بعد»', rc_loc: 'موقع الرصد',
+      src_manual: 'يدوي من المهندس', src_ai: 'ذكاء اصطناعي — معتمد من المهندس',
+      btn_start_corr: 'بدء التصحيح', btn_close_after: 'إغلاق بصورة «بعد» موثقة', btn_delete_rec: 'حذف السجل',
+      st_documenting_photo: 'جارٍ توثيق الصورة (الموقع + الختم + البصمة)…', st_frame_saved: 'تم حفظ لقطة موثقة ✓ — الوقت: {t} · الموقع: {l}', st_frame_saved_hash: ' · البصمة: {h}…', st_frame_saved_nohash: ' · البصمة: غير متاحة في هذا المتصفح',
+      st_photo_fail: 'تعذّر توثيق الصورة: {e}', st_live_unsupported: 'هذا المتصفح لا يدعم التسجيل المباشر (MediaRecorder). استخدم «رفع فيديو مسجل» بكاميرا الجوال بدلًا منه.',
+      st_recording: 'الجولة جارية — لفّ بالموقع وصوّر الأخطار، ثم اضغط «إيقاف الجولة». سيتم استخراج لقطة كل ٣ ثوانٍ تقريبًا وتوثيقها.',
+      st_camera_fail: 'تعذّر فتح الكاميرا: {e}', st_extracting: 'جارٍ استخراج لقطات الفيديو وتوثيقها (قد يستغرق وقتًا حسب طول الفيديو)…', st_extract_progress: 'جارٍ الاستخراج والتوثيق… {a} / {t} لقطة',
+      st_extracted: 'تم استخراج وتوثيق {n} لقطة من الفيديو ✓ (لقطة كل ٣ ثوانٍ، بحد أقصى {m} لقطة). الموقع المسجل: {l}', st_video_fail: 'تعذّر استخراج اللقطات: {e}',
+      st_manual_desc_required: 'اكتب وصف النتيجة اليدوية أولًا.', st_record_added: 'تم اعتماد سجل رسمي من اللقطة ✓ — ظهر في قائمة {l}.', list_observations: 'الملاحظات', list_violations: 'المخالفات',
+      st_ai_no_key: 'لا يوجد مفتاح Gemini محفوظ. أدخل مفتاحك في «إعدادات الذكاء الاصطناعي» أسفل هذه الشاشة واحفظه — أو أضف النتائج يدويًا من كل لقطة. لم يتم أي تحليل.',
+      st_ai_offline: 'لا يوجد اتصال بالإنترنت الآن — التحليل يحتاج اتصالًا. اللقطات موثقة ومحفوظة ويمكنك إضافة نتائج يدوية.',
+      st_ai_analyzing: 'جارٍ تحليل اللقطة {a} من {t} عبر Gemini Vision…', st_ai_stopped: 'توقف التحليل عند اللقطة {a}: {e} — الاقتراحات التي وصلت قبل ذلك محفوظة أدناه إن وجدت، ويمكنك الإضافة يدويًا.',
+      st_ai_done_found: 'اكتمل التحليل ✓ — {n} نتيجة مقترحة بانتظار مراجعتك واعتمادك أدناه. لا شيء منها رسمي قبل اعتمادك.',
+      st_ai_done_none: 'اكتمل التحليل — لم يجد النموذج مخاطر واضحة في اللقطات. هذا لا يعني سلامة الموقع؛ راجع اللقطات بنفسك وأضف يدويًا ما تراه.',
+      st_ai_no_frames: 'لا لقطات لتحليلها بعد.', st_sugg_empty_desc: 'وصف الاقتراح فارغ — عدّله أو ارفضه.', st_ai_approved: 'تم الاعتماد ✓ — أُضيف السجل إلى قائمة {l}.',
+      st_key_saved: 'تم حفظ المفتاح على هذا الجهاز فقط ✓', st_key_removed: 'تمت إزالة المفتاح من الجهاز.',
+      st_after_documenting: 'جارٍ توثيق صورة «بعد»…', st_closed_ok: 'تم إغلاق السجل بصورة «بعد» موثقة ✓', st_close_fail: 'تعذّر الإغلاق: {e}',
+      confirm_delete_frame: 'حذف هذه اللقطة الموثقة نهائيًا؟', confirm_delete_record: 'حذف هذا السجل نهائيًا؟',
+      confirm_clear: 'مسح كل بيانات التفتيش واللقطات والسجلات والبدء من جديد؟ (مفتاح الذكاء الاصطناعي يبقى محفوظًا ويمكن إزالته من الإعدادات)',
+      stamp_brand: 'توثيق أداة تفتيش السلامة', stamp_location: 'الموقع', stamp_location_na: 'الموقع: غير متاح', stamp_video: 'لقطة فيديو عند الثانية {n}',
+      demo_site: 'موقع تجريبي — برج سكني (بيانات وهمية)', demo_inspector: 'مفتش تجريبي',
+      demo_action_1: 'تحديث بطاقة فحص السقالة وتعليق البطاقة الخضراء بعد إعادة الفحص', demo_owner_1: 'مشرف السقالات',
+      demo_action_2: 'تطبيق أقفال وبطاقات العزل على جميع مصادر الطاقة قبل الصيانة القادمة', demo_owner_2: 'فني الكهرباء المسؤول',
+      demo_notes: 'ملاحظة تجريبية: متابعة إغلاق الإجراءين التصحيحيين في مواعيدهما.'
+    },
+    en: {
+      brand: 'Safety Inspection', tagline: 'Professional safety inspection in Arabic & English — camera evidence stamped with time & location, tracked to closure.',
+      ownerBadge: 'Owner preview build', more: 'More',
+      tab_overview: 'Overview', tab_inspect: 'Inspection', tab_camera: 'Camera & Monitoring', tab_report: 'Report',
+      m_demo: 'Fill demo data (preview)', m_print: 'Print / Save PDF', m_download: 'Download report .txt', m_clear: 'Clear all & start over',
+      ov_data_title: 'Inspection details', ov_site: 'Site / Project', ov_date: 'Date', ov_inspector: 'Inspector name',
+      ov_score_title: 'Inspection score', cnt_answered: 'Items assessed', cnt_obs_open: 'Open observations', cnt_violations: 'Violations',
+      progress_text: '{a} / {t} items assessed', saved_local: 'Saved automatically on your device ✓',
+      ov_disclaimer: 'An assistive tool for documentation and training — it does not replace the employer\u2019s safety system or the approval of a competent safety engineer. Your data and photos stay on your device only, and it works offline after the first open (AI analysis needs a connection and your own key).',
+      btn_start_inspect: 'Start inspection', btn_go_camera: 'Camera & Monitoring',
+      rec_summary: 'Camera monitoring: {o} observations and {v} violations{esc} — details on the “Camera & Monitoring” screen.', rec_summary_esc: ' ({n} escalated for overdue correction)',
+      ans_ok: 'Compliant', ans_no: 'Non-compliant', ans_na: 'N/A',
+      insp_action_required: 'Required corrective action', insp_action_ph: 'What will be done to correct this item?',
+      f_priority: 'Priority', f_owner: 'Responsible person', f_due: 'Due date', opt_none: '—',
+      warn_incomplete: 'Incomplete inspection: {n} items are still unassessed.', warn_missing_actions: '{n} non-compliant items have no documented corrective action.',
+      cam_title: 'Documented capture — photo or video tour',
+      cam_intro: 'Every frame is visibly stamped with the date & time (device local time) and the GPS location at capture, given a SHA-256 fingerprint, and stored on your device (IndexedDB). If location cannot be determined it is honestly recorded as “Unavailable” and documentation is not blocked. Notice: photograph the work environment and hazards only, and avoid workers\u2019 faces where possible.',
+      btn_photo: 'Single photo', btn_live: 'Live video tour', btn_live_stop: 'Stop tour & extract frames', btn_video_upload: 'Upload recorded video',
+      frames_title: 'Documented frames', btn_analyze_all: 'Analyze all frames with AI', frames_empty: 'No frames yet — take a photo or record a video tour to start monitoring.',
+      sugg_title: 'Suggested findings awaiting engineer review', sugg_intro: 'AI suggestions are not official records. Nothing becomes an observation/violation until you approve it — you can edit or reject any suggestion.', sugg_empty: 'No pending suggestions.',
+      obs_title: 'Observations list', obs_note: 'Correction deadline by severity: High 24 hours · Medium 3 days · Low 7 days. Exceeding the deadline without closure automatically escalates the observation to a “Violation (Overdue)”.',
+      vio_title: 'Violations list', vio_note: 'A violation is an immediate direct danger with no deadline. Closing items in either list requires a documented “after” photo stamped the same way.',
+      obs_empty: 'No observations.', vio_empty: 'No violations.',
+      corr_title: 'Corrective action plan (checklist items)', corr_intro: 'Every “Non-compliant” checklist item appears here. Tap an undocumented item to jump to it and record its action inside the item on the Inspection screen.',
+      corr_none: 'No non-compliant items yet. Any item you mark “Non-compliant” will appear here with its corrective plan.', corr_undocumented: 'Corrective action not documented yet — tap to document', corr_count: '— {n} non-compliant items',
+      notes_title: 'Inspector notes', notes_ph: 'General notes...',
+      ai_title: 'AI settings (Gemini Vision)',
+      ai_intro: 'Analysis is optional and runs with your own key: enter your Google Gemini API key — it is stored on this device only (localStorage), sent to no one except Google during analysis, and never appears in any report. Without a key or connection, documented frames can still receive manual findings.',
+      ai_key: 'API key', ai_model: 'Model name', btn_save_settings: 'Save settings on this device', btn_remove_key: 'Remove key',
+      rep_title: 'Report', btn_update_report: 'Refresh report', btn_print: 'Print / Save PDF', btn_download: 'Download report .txt',
+      fr_source: 'Source', src_photo: 'Single photo', src_after: '“After” closure photo', src_video: 'Video — second {n}',
+      fr_hash: 'Fingerprint', fr_hash_na: 'Unavailable', loc_unavailable: 'Unavailable',
+      btn_analyze: 'Analyze', btn_manual: 'Manual finding', btn_delete: 'Delete',
+      mf_type: 'Type', mf_desc: 'Description', mf_desc_ph: 'Describe the hazard/violation as seen in the frame', mf_severity: 'Severity', mf_item: 'Suggested checklist item', mf_item_none: '— No specific item —', mf_owner: 'Responsible for correction', btn_approve_record: 'Approve as official record',
+      sg_ai: 'AI suggestion', sg_from_frame: 'From frame', sg_desc: 'Description', sg_type: 'Type', sg_severity: 'Severity', sg_item: 'Suggested item', sg_owner: 'Responsible for correction', sg_owner_ph: 'Name / party responsible', btn_approve: 'Approve as official record', btn_reject: 'Reject',
+      type_observation: 'Observation', type_violation: 'Violation',
+      rc_item: 'Item', rc_observed: 'Detected', rc_due: 'Correction deadline', rc_immediate: 'Immediate direct danger', rc_responsible: 'Responsible', rc_source: 'Source', rc_hash: 'Capture photo fingerprint', rc_closed: 'Closed', rc_after_hash: '“After” photo fingerprint', rc_loc: 'Capture location',
+      src_manual: 'Manual by the engineer', src_ai: 'AI — approved by the engineer',
+      btn_start_corr: 'Start correction', btn_close_after: 'Close with documented “after” photo', btn_delete_rec: 'Delete record',
+      st_documenting_photo: 'Documenting the photo (location + stamp + fingerprint)…', st_frame_saved: 'Documented frame saved ✓ — Time: {t} · Location: {l}', st_frame_saved_hash: ' · Fingerprint: {h}…', st_frame_saved_nohash: ' · Fingerprint: unavailable in this browser',
+      st_photo_fail: 'Could not document the photo: {e}', st_live_unsupported: 'This browser does not support live recording (MediaRecorder). Use “Upload recorded video” with the phone camera instead.',
+      st_recording: 'Tour in progress — walk the site and film the hazards, then press “Stop tour”. A frame will be extracted roughly every 3 seconds and documented.',
+      st_camera_fail: 'Could not open the camera: {e}', st_extracting: 'Extracting and documenting video frames (this may take a while depending on video length)…', st_extract_progress: 'Extracting & documenting… frame {a} / {t}',
+      st_extracted: 'Extracted and documented {n} frames from the video ✓ (one frame every 3 seconds, max {m} frames). Recorded location: {l}', st_video_fail: 'Could not extract frames: {e}',
+      st_manual_desc_required: 'Write the manual finding description first.', st_record_added: 'Official record approved from the frame ✓ — it now appears in the {l} list.', list_observations: 'Observations', list_violations: 'Violations',
+      st_ai_no_key: 'No saved Gemini key. Enter your key under “AI settings” at the bottom of this screen and save it — or add findings manually on each frame. No analysis was performed.',
+      st_ai_offline: 'No internet connection right now — analysis requires a connection. Frames are documented and saved, and you can add findings manually.',
+      st_ai_analyzing: 'Analyzing frame {a} of {t} via Gemini Vision…', st_ai_stopped: 'Analysis stopped at frame {a}: {e} — any suggestions received before that are saved below, and you can add findings manually.',
+      st_ai_done_found: 'Analysis complete ✓ — {n} suggested findings awaiting your review and approval below. None of them is official before your approval.',
+      st_ai_done_none: 'Analysis complete — the model found no clear hazards in the frames. This does not mean the site is safe; review the frames yourself and add anything you see manually.',
+      st_ai_no_frames: 'No frames to analyze yet.', st_sugg_empty_desc: 'The suggestion description is empty — edit it or reject it.', st_ai_approved: 'Approved ✓ — the record was added to the {l} list.',
+      st_key_saved: 'Key saved on this device only ✓', st_key_removed: 'Key removed from this device.',
+      st_after_documenting: 'Documenting the “after” photo…', st_closed_ok: 'Record closed with a documented “after” photo ✓', st_close_fail: 'Could not close: {e}',
+      confirm_delete_frame: 'Permanently delete this documented frame?', confirm_delete_record: 'Permanently delete this record?',
+      confirm_clear: 'Clear all inspection data, frames and records and start over? (The AI key stays saved and can be removed from Settings)',
+      stamp_brand: 'Safety Inspection — documented capture', stamp_location: 'Location', stamp_location_na: 'Location: Unavailable', stamp_video: 'Video frame at second {n}',
+      demo_site: 'Demo site — Residential tower (fictitious data)', demo_inspector: 'Demo inspector',
+      demo_action_1: 'Update the scaffold inspection tag and hang the green tag after re-inspection', demo_owner_1: 'Scaffold supervisor',
+      demo_action_2: 'Apply locks and tags on all energy sources before the next maintenance', demo_owner_2: 'Responsible electrician',
+      demo_notes: 'Demo note: follow up closing both corrective actions by their due dates.'
     }
-    r.effectiveKind = (r.kind === 'violation' || r.escalated) ? 'violation' : 'observation';
-    r.displayType = r.escalated ? 'مخالفة (متأخرة)' : r.type;
-    return r;
-  }
-  function refreshRecords(records, nowISO) { return (records || []).map(r => refreshRecord(r, nowISO)); }
+  };
 
-  function setRecordStatus(record, status) {
-    if (!RECORD_STATUSES.includes(status) || status === 'متأخرة') return null; // «متأخرة» حالة محسوبة لا تُضبط يدويًا
-    if (record.status === 'مغلقة') return null;
-    return Object.assign({}, record, { status });
-  }
-
-  /* الإغلاق إلزامي بصورة «بعد» موثقة (frameId) */
-  function closeRecord(record, ctx) {
-    ctx = ctx || {};
-    if (!ctx.afterFrameId) return { ok: false, error: 'الإغلاق يتطلب صورة «بعد» موثقة.' };
-    if (record.status === 'مغلقة') return { ok: false, error: 'السجل مغلق بالفعل.' };
-    return { ok: true, record: Object.assign({}, record, {
-      status: 'مغلقة', closedAt: ctx.closedAt || new Date().toISOString(),
-      afterFrameId: ctx.afterFrameId, afterFrameHash: ctx.afterFrameHash || null
-    }) };
-  }
-
-  function summarizeRecords(records, nowISO) {
-    const list = refreshRecords(records, nowISO);
-    const obs = list.filter(r => r.effectiveKind === 'observation');
-    const vio = list.filter(r => r.effectiveKind === 'violation');
-    const count = (arr, st) => arr.filter(r => r.status === st).length;
-    return {
-      total: list.length,
-      observations: { total: obs.length, open: count(obs, 'مفتوحة'), inProgress: count(obs, 'قيد التصحيح'), closed: count(obs, 'مغلقة') },
-      violations: { total: vio.length, open: count(vio, 'مفتوحة') + count(vio, 'متأخرة'), inProgress: count(vio, 'قيد التصحيح'), closed: count(vio, 'مغلقة'), escalated: vio.filter(r => r.escalated).length }
-    };
-  }
-
-  /* تحليل رد نموذج الرؤية: يستخرج JSON (حتى لو داخل ```json) ويتحقق من كل نتيجة.
-     لا يخترع نتائج: الرد غير الصالح يعيد قائمة فارغة وعدد مرفوضات. */
-  function normalizeFinding(raw) {
-    if (!raw || typeof raw !== 'object') return null;
-    const typeRaw = raw.type != null ? raw.type : raw['نوع'];
-    const descRaw = raw.description != null ? raw.description : raw['وصف'];
-    const sevRaw = raw.severity != null ? raw.severity : raw['خطورة'];
-    const itemRaw = raw.item != null ? raw.item : (raw.itemKey != null ? raw.itemKey : raw['بند']);
-    const description = typeof descRaw === 'string' ? descRaw.trim() : '';
-    if (!description) return null;
-    let item = null;
-    if (typeof itemRaw === 'number' && itemRaw >= 1 && itemRaw <= ITEMS_FLAT.length) item = ITEMS_FLAT[itemRaw - 1];
-    else if (typeof itemRaw === 'string') {
-      item = ITEMS_FLAT.find(x => x.key === itemRaw) || ITEMS_FLAT.find(x => x.text === itemRaw.trim()) || null;
-    }
-    return {
-      type: typeRaw === 'مخالفة' ? 'مخالفة' : 'ملاحظة',
-      description,
-      severity: SEVERITIES.includes(sevRaw) ? sevRaw : 'متوسطة',
-      itemKey: item ? item.key : null,
-      itemText: item ? item.text : null,
-      category: item ? item.category : null
-    };
-  }
-
-  function parseAiFindings(text) {
-    if (!text || typeof text !== 'string') return { findings: [], rejected: 0, error: 'رد فارغ' };
-    let jsonStr = text.trim();
-    const fence = jsonStr.match(/```(?:json)?\s*([\s\S]*?)```/);
-    if (fence) jsonStr = fence[1].trim();
-    else {
-      const s = jsonStr.indexOf('['), e = jsonStr.lastIndexOf(']');
-      if (s >= 0 && e > s) jsonStr = jsonStr.slice(s, e + 1);
-    }
-    let parsed;
-    try { parsed = JSON.parse(jsonStr); } catch (err) { return { findings: [], rejected: 0, error: 'تعذر تحليل JSON' }; }
-    if (parsed && !Array.isArray(parsed) && Array.isArray(parsed.findings)) parsed = parsed.findings;
-    if (!Array.isArray(parsed)) return { findings: [], rejected: 0, error: 'الرد ليس قائمة' };
-    const findings = [];
-    let rejected = 0;
-    for (const raw of parsed) { const n = normalizeFinding(raw); if (n) findings.push(n); else rejected++; }
-    return { findings, rejected, error: null };
-  }
-
-  function recordLine(r) {
-    const parts = [];
-    parts.push('- [' + r.displayType + ' — خطورة ' + r.severity + ' — الحالة: ' + r.status + '] ' + r.description);
-    if (r.itemText) parts.push('    البند: [' + (r.category || '') + '] ' + r.itemText);
-    parts.push('    رُصدت: ' + (r.createdAt || '—') + (r.dueAt ? ' | مهلة التصحيح حتى: ' + r.dueAt : ' | خطر مباشر فوري — بلا مهلة') + (r.owner ? ' | المسؤول: ' + r.owner : ''));
-    if (r.frameHash) parts.push('    بصمة صورة الرصد: ' + String(r.frameHash).slice(0, 16) + '…');
-    if (r.status === 'مغلقة') parts.push('    أُغلقت: ' + (r.closedAt || '—') + (r.afterFrameHash ? ' | بصمة صورة «بعد»: ' + String(r.afterFrameHash).slice(0, 16) + '…' : ''));
-    return parts.join('\n');
-  }
-
-  function buildObservationReport(records, nowISO) {
-    const list = refreshRecords(records, nowISO);
-    const sum = summarizeRecords(records, nowISO);
-    const obs = list.filter(r => r.effectiveKind === 'observation');
-    const vio = list.filter(r => r.effectiveKind === 'violation');
-    const out = [];
-    out.push('رصد الكاميرا — الملاحظات والمخالفات:');
-    out.push('إجمالي السجلات: ' + sum.total + ' — ملاحظات: ' + sum.observations.total + ' — مخالفات: ' + sum.violations.total + ' (منها مصعّدة من ملاحظات متأخرة: ' + sum.violations.escalated + ')');
-    out.push('');
-    out.push('قائمة الملاحظات (' + obs.length + '):');
-    if (obs.length) obs.forEach(r => out.push(recordLine(r))); else out.push('- لا شيء');
-    out.push('');
-    out.push('قائمة المخالفات (' + vio.length + '):');
-    if (vio.length) vio.forEach(r => out.push(recordLine(r))); else out.push('- لا شيء');
-    return out.join('\n');
-  }
-
-  return { CATEGORIES, TOTAL_ITEMS, PRIORITIES, computeScore, computeCategoryScores, riskLevel, missingActions, buildReport,
-    SEVERITIES, DEADLINE_HOURS, RECORD_STATUSES, allItems, itemByKey, deadlineFor, createRecordFromFinding,
-    refreshRecord, refreshRecords, setRecordStatus, closeRecord, summarizeRecords, parseAiFindings, buildObservationReport };
+  return { CATEGORIES, TOTAL_ITEMS, PRIORITIES, PRIORITY_EN, computeScore, computeCategoryScores, riskLevel, riskBand, missingActions, buildReport,
+    SEVERITIES, SEVERITY_EN, DEADLINE_HOURS, RECORD_STATUSES, STATUS_EN, allItems, itemByKey, deadlineFor, createRecordFromFinding,
+    refreshRecord, refreshRecords, setRecordStatus, closeRecord, summarizeRecords, parseAiFindings, buildObservationReport,
+    catName, itemText, priorityLabel, severityLabel, statusLabel, recordTypeLabel, I18N };
 });
