@@ -511,29 +511,80 @@
     }catch(err){ setCamStatus(fill(T.st_photo_fail,{e:err.message||err}),'err'); }
   });
 
-  /* ---------- جولة فيديو ---------- */
-  let mediaRecorder=null, recordedChunks=[], recordStartedAt=null, liveStream=null;
+  /* ---------- جولة فيديو مباشرة: اللقطات تُلتقط من البث الحي نفسه أثناء التسجيل ----------
+     إعادة هيكلة جذرية (2026-12-09): تسجيلات MediaRecorder بصيغة WebM تخرج بلا مدة مدمجة وبلا
+     فهرس تنقّل (Cues)، ففشل فكّها/التنقل فيها على هاتف المالك حتى بعد التسجيل من داخل التطبيق
+     نفسه رغم كل الاحتياطات (إجبار المدة + الاستخراج أثناء التشغيل). لذلك لم تعد اللقطات رهينة
+     فكّ الملف: إطار المعاينة الحي — الذي يفكّه المتصفح ويرسمه أصلًا — يُرسم على canvas كل ~٣
+     ثوانٍ ويُوثّق فورًا بنفس آلية الختم/الموقع/البصمة (storeStampedFrame عبر captureVideoFrame).
+     ملف الفيديو المسجل يبقى كما هو (يُجمّع في الذاكرة)، ولا يُستخرج منه إلا كملاذ أخير إذا لم
+     تُلتقط أي لقطة حية (مثلًا: المعاينة لم تجهز أبدًا). */
+  const RECORDER_MIME_PREFERENCE=['video/webm;codecs=vp9','video/webm','video/mp4'];
+  function pickRecorderMimeType(){
+    if(typeof MediaRecorder==='undefined'||typeof MediaRecorder.isTypeSupported!=='function') return '';
+    for(const mt of RECORDER_MIME_PREFERENCE){ try{ if(MediaRecorder.isTypeSupported(mt)) return mt; }catch(e){} }
+    return '';
+  }
+  let mediaRecorder=null, recordedChunks=[], recordStartedAt=null, liveStream=null, recordedMimeType='';
+  let liveCaptureTimer=null, liveCaptureCount=0, liveCaptureBusy=false, liveLocPromise=null, liveLoc=null;
+  function stopLiveCaptureTimer(){ if(liveCaptureTimer){ clearInterval(liveCaptureTimer); liveCaptureTimer=null; } }
+  async function captureLiveFrame(){
+    if(liveCaptureBusy||!liveStream||liveCaptureCount>=20) return;
+    const v=$('liveVideo');
+    if(!v||v.readyState<2||!v.videoWidth) return;
+    liveCaptureBusy=true;
+    try{
+      const off=Math.max(0,(Date.now()-new Date(recordStartedAt).getTime())/1000);
+      const loc=liveLoc||await liveLocPromise;
+      await captureVideoFrame(v,recordStartedAt,loc,'video-live',off);
+      liveCaptureCount++;
+      renderFrames();
+      setCamStatus(fill(T.st_extract_progress,{a:liveCaptureCount,t:20}));
+    }catch(err){ console.error('[HSEye] live frame capture failed:',err); }
+    finally{ liveCaptureBusy=false; }
+  }
   $('liveBtn').addEventListener('click',async ()=>{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){
       setCamStatus(T.st_live_unsupported,'err'); return; }
     try{
+      liveLocPromise=getLocation(); liveLoc=null;
+      liveLocPromise.then(l=>{ liveLoc=l; }).catch(()=>{});
       liveStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
       const v=$('liveVideo'); v.srcObject=liveStream; v.classList.add('show'); await v.play();
-      recordedChunks=[]; mediaRecorder=new MediaRecorder(liveStream);
+      recordedChunks=[];
+      const preferredMime=pickRecorderMimeType();
+      try{ mediaRecorder=preferredMime?new MediaRecorder(liveStream,{mimeType:preferredMime}):new MediaRecorder(liveStream); }
+      catch(mrErr){ console.error('[HSEye] MediaRecorder with preferred mime failed, retrying browser default:',mrErr); mediaRecorder=new MediaRecorder(liveStream); }
+      recordedMimeType=mediaRecorder.mimeType||preferredMime||'';
+      console.log('[HSEye] MediaRecorder mimeType:',recordedMimeType||'(browser default)');
       mediaRecorder.ondataavailable=ev=>{ if(ev.data&&ev.data.size) recordedChunks.push(ev.data); };
       mediaRecorder.onstop=async ()=>{
-        const blob=new Blob(recordedChunks,{type:mediaRecorder.mimeType||'video/webm'});
+        stopLiveCaptureTimer();
+        const blob=new Blob(recordedChunks,{type:recordedMimeType||'video/webm'});
         const base=recordStartedAt||new Date().toISOString();
+        const liveMade=liveCaptureCount;
         if(liveStream){ liveStream.getTracks().forEach(t=>t.stop()); liveStream=null; }
         $('liveVideo').classList.remove('show'); $('liveStopBtn').style.display='none'; $('liveBtn').style.display='';
-        await extractFramesFromVideo(blob,base,'video-live');
+        if(liveMade>0){
+          /* اللقطات وُثّقت حية أثناء التسجيل — لا حاجة لفكّ ملف الفيديو إطلاقًا */
+          const loc=liveLoc||await liveLocPromise;
+          renderFrames();
+          setCamStatus(fill(T.st_live_captured,{n:liveMade,m:20,l:loc?locText({lat:loc.lat,lng:loc.lng,accuracy:loc.accuracy}):T.loc_unavailable}),'ok');
+        }else{
+          /* لم تُلتقط أي لقطة حية — الملاذ الأخير: الاستخراج من الملف كما كان سابقًا */
+          console.error('[HSEye] no live frames captured — falling back to file extraction');
+          await extractFramesFromVideo(blob,base,'video-live');
+        }
       };
       recordStartedAt=new Date().toISOString(); mediaRecorder.start(1000);
+      liveCaptureCount=0;
+      captureLiveFrame();
+      liveCaptureTimer=setInterval(captureLiveFrame,3000);
       $('liveBtn').style.display='none'; $('liveStopBtn').style.display='';
       setCamStatus(T.st_recording);
-    }catch(err){ setCamStatus(fill(T.st_camera_fail,{e:err.message||err}),'err'); }
+    }catch(err){ stopLiveCaptureTimer(); setCamStatus(fill(T.st_camera_fail,{e:err.message||err}),'err'); }
   });
-  $('liveStopBtn').addEventListener('click',()=>{ if(mediaRecorder&&mediaRecorder.state!=='inactive') mediaRecorder.stop(); });
+  $('liveStopBtn').addEventListener('click',()=>{ stopLiveCaptureTimer(); if(mediaRecorder&&mediaRecorder.state!=='inactive') mediaRecorder.stop(); });
   $('videoBtn').addEventListener('click',()=>$('videoInput').click());
   $('videoInput').addEventListener('change',async e=>{
     const file=e.target.files[0]; e.target.value=''; if(!file) return;
@@ -589,7 +640,8 @@
   async function extractFramesByPlayback(v,baseISO,loc,source,MAXF,onProgress){
     let made=0, lastOff=-3;
     try{ v.currentTime=0; }catch(e){}
-    await v.play();
+    try{ await v.play(); }
+    catch(playErr){ const e=new Error('video playback/decode failed'); e.userMsg=T.st_video_codec_fail; throw e; }
     while(!v.ended&&made<MAXF){
       const t=v.currentTime||0;
       if(t-lastOff>=2.9&&v.readyState>=2&&v.videoWidth>0){
@@ -609,7 +661,11 @@
     try{
       const loc=await getLocation();
       const metaOk=await videoWaitEvent(v,'loadedmetadata',15000);
-      if(!metaOk||v.error){ const e=new Error('video load/decode failed'); e.userMsg=T.st_video_read_fail; throw e; }
+      if(!metaOk||v.error){
+        /* رفض صريح للترميز/الصيغة (MEDIA_ERR_SRC_NOT_SUPPORTED = 4) → رسالة HEVC المخصصة بدل العامة */
+        const codecRejected=!!(v.error&&(v.error.code===4||(typeof MediaError!=='undefined'&&v.error.code===MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED)));
+        const e=new Error('video load/decode failed'); e.userMsg=codecRejected?T.st_video_codec_fail:T.st_video_read_fail; throw e;
+      }
       const MAXF=20;
       const dur=await resolveVideoDuration(v);
       let made=0;
@@ -627,12 +683,14 @@
           console.error('[HSEye] seek-based extraction failed — falling back to playback capture');
           made=await extractFramesByPlayback(v,baseISO,loc,source,MAXF,(a,t)=>setCamStatus(fill(T.st_extract_progress,{a,t})));
         }
+        /* البيانات الوصفية قُرئت والمدة معروفة لكن لم يُفكّ ولا إطار واحد: فشل فكّ شامل → رسالة الترميز المخصصة */
+        if(!made){ const e=new Error('video frames could not be decoded'); e.userMsg=T.st_video_codec_fail; throw e; }
       }else{
         /* المدة ما زالت غير منتهية رغم حيلة الإجبار — الاستخراج أثناء التشغيل الفعلي */
         setCamStatus(T.st_extract_playback);
         made=await extractFramesByPlayback(v,baseISO,loc,source,MAXF,(a,t)=>setCamStatus(fill(T.st_extract_progress,{a,t})));
+        if(!made){ const e=new Error('no frames could be extracted'); e.userMsg=T.st_video_duration_fail; throw e; }
       }
-      if(!made){ const e=new Error('no frames could be extracted'); e.userMsg=T.st_video_duration_fail; throw e; }
       renderFrames();
       setCamStatus(fill(T.st_extracted,{n:made,m:MAXF,l:loc?locText({lat:loc.lat,lng:loc.lng,accuracy:loc.accuracy}):T.loc_unavailable}),'ok');
     }catch(err){
