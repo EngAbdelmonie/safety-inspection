@@ -192,6 +192,7 @@
         <button type="button" id="liveStopBtn" class="alt" style="display:none">⏹ <span data-i18n="btn_live_stop">إيقاف الجولة</span></button>
         <button type="button" id="videoBtn" class="alt">📁 <span data-i18n="btn_video_upload">رفع فيديو مسجل</span></button>
       </div>
+      <p class="note" data-i18n="hint_video_upload" style="font-size:.85em;margin:2px 0 8px"></p>
       <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none">
       <input type="file" id="videoInput" accept="video/*" style="display:none">
       <input type="file" id="afterInput" accept="image/*" capture="environment" style="display:none">
@@ -662,8 +663,9 @@
       const loc=await getLocation();
       const metaOk=await videoWaitEvent(v,'loadedmetadata',15000);
       if(!metaOk||v.error){
-        /* رفض صريح للترميز/الصيغة (MEDIA_ERR_SRC_NOT_SUPPORTED = 4) → رسالة HEVC المخصصة بدل العامة */
-        const codecRejected=!!(v.error&&(v.error.code===4||(typeof MediaError!=='undefined'&&v.error.code===MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED)));
+        /* مسار رفع ملف من الهاتف (source==='video'): أي فشل تحميل/فكّ شامل → رسالة الترميز المخصصة (HEVC) لا العامة؛
+           ورفض الصيغة الصريح (MEDIA_ERR_SRC_NOT_SUPPORTED = 4) كذلك في أي مسار */
+        const codecRejected=source==='video'||!!(v.error&&(v.error.code===4||(typeof MediaError!=='undefined'&&v.error.code===MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED)));
         const e=new Error('video load/decode failed'); e.userMsg=codecRejected?T.st_video_codec_fail:T.st_video_read_fail; throw e;
       }
       const MAXF=20;
@@ -689,7 +691,7 @@
         /* المدة ما زالت غير منتهية رغم حيلة الإجبار — الاستخراج أثناء التشغيل الفعلي */
         setCamStatus(T.st_extract_playback);
         made=await extractFramesByPlayback(v,baseISO,loc,source,MAXF,(a,t)=>setCamStatus(fill(T.st_extract_progress,{a,t})));
-        if(!made){ const e=new Error('no frames could be extracted'); e.userMsg=T.st_video_duration_fail; throw e; }
+        if(!made){ const e=new Error('no frames could be extracted'); e.userMsg=source==='video'?T.st_video_codec_fail:T.st_video_duration_fail; throw e; }
       }
       renderFrames();
       setCamStatus(fill(T.st_extracted,{n:made,m:MAXF,l:loc?locText({lat:loc.lat,lng:loc.lng,accuracy:loc.accuracy}):T.loc_unavailable}),'ok');
