@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0b2436">
-<title>تفتيش السلامة | Safety Inspection</title>
+<title>عين السلامة | HSEye</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
@@ -115,16 +115,17 @@
 <body>
 <header>
   <div class="logo">
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 8.7-8 11C7.4 19.7 4 16 4 11V5l8-3z" fill="#f59e0b"/><path d="M8.5 12l2.4 2.4L15.7 9.6" stroke="#0b2436" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <h1 data-i18n="brand">تفتيش السلامة</h1>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 8.7-8 11C7.4 19.7 4 16 4 11V5l8-3z" fill="#f59e0b"/><path d="M5.8 12c1.8-2.6 3.9-3.9 6.2-3.9s4.4 1.3 6.2 3.9c-1.8 2.6-3.9 3.9-6.2 3.9S7.6 14.6 5.8 12z" fill="#0b2436"/><circle cx="12" cy="12" r="2.1" fill="#f59e0b"/></svg>
+    <h1 data-i18n="brand">عين السلامة</h1>
   </div>
-  <span class="badge" data-i18n="ownerBadge">نسخة تجريبية للمالك</span>
+  <span class="badge" id="licBadge">Demo</span>
   <div class="lang-toggle" role="group" aria-label="Language">
     <button type="button" id="langAr">عربي</button>
     <button type="button" id="langEn">EN</button>
   </div>
   <button class="more-btn" id="moreBtn" aria-label="More">⋯</button>
   <div class="more-menu" id="moreMenu">
+    <button type="button" id="licBtn" data-i18n="m_licence">الترخيص والتفعيل</button>
     <button type="button" id="demoBtn" data-i18n="m_demo">تعبئة تجريبية للمعاينة</button>
     <button type="button" id="printBtn2" data-i18n="m_print">طباعة / حفظ PDF</button>
     <button type="button" id="txtBtn2" data-i18n="m_download">تنزيل التقرير .txt</button>
@@ -164,6 +165,7 @@
       </div>
       <div class="warn" id="warnBox"></div>
       <p class="note" id="recSummary"></p>
+      <p class="note" id="licLine" style="font-weight:700"></p>
     </div>
     <div class="card">
       <h2 data-i18n="ov_data_title">بيانات التفتيش</h2>
@@ -191,7 +193,7 @@
         <button type="button" id="videoBtn" class="alt">📁 <span data-i18n="btn_video_upload">رفع فيديو مسجل</span></button>
       </div>
       <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none">
-      <input type="file" id="videoInput" accept="video/*" capture="environment" style="display:none">
+      <input type="file" id="videoInput" accept="video/*" style="display:none">
       <input type="file" id="afterInput" accept="image/*" capture="environment" style="display:none">
       <video id="liveVideo" class="preview" muted playsinline></video>
       <div class="warn" id="camStatus"></div>
@@ -235,7 +237,7 @@
       <h2><span data-i18n="ai_title">إعدادات الذكاء الاصطناعي</span></h2>
       <p class="note" data-i18n="ai_intro"></p>
       <label data-i18n="ai_key">مفتاح API</label><input id="geminiKey" type="password" autocomplete="off" placeholder="AIza...">
-      <label data-i18n="ai_model">اسم النموذج</label><input id="geminiModel" value="gemini-2.0-flash">
+      <label data-i18n="ai_model">اسم النموذج</label><input id="geminiModel" value="gemini-3.5-flash">
       <div class="row no-print">
         <button type="button" id="saveKeyBtn" class="small" data-i18n="btn_save_settings">حفظ الإعدادات</button>
         <button type="button" id="removeKeyBtn" class="small danger2" data-i18n="btn_remove_key">إزالة المفتاح</button>
@@ -252,7 +254,37 @@
         <button type="button" id="printBtn" class="alt" data-i18n="btn_print">طباعة / حفظ PDF</button>
         <button type="button" id="txtBtn" class="alt" data-i18n="btn_download">تنزيل التقرير .txt</button>
       </div>
+      <div id="reportBrand" style="display:none;text-align:center;margin-top:12px">
+        <img id="reportLogo" alt="" style="max-height:64px;max-width:220px">
+        <div id="reportBrandName" style="font-weight:800;color:var(--navy2);font-size:16px;margin-top:4px"></div>
+      </div>
       <pre id="report" style="margin-top:12px"></pre>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="licence">
+    <div class="card">
+      <h2 data-i18n="lic_title">الترخيص والتفعيل — HSEye</h2>
+      <div class="warn" id="licStatus"></div>
+      <label data-i18n="lic_code_label">كود التفعيل</label>
+      <textarea id="licCode" rows="3" data-i18n-ph="lic_code_ph"></textarea>
+      <div class="row no-print">
+        <button type="button" id="licActivateBtn" data-i18n="lic_activate_btn">تفعيل الكود على هذا الجهاز</button>
+      </div>
+      <h3 data-i18n="lic_features_title">الفئات والمزايا</h3>
+      <p class="note" data-i18n="lic_features_text"></p>
+      <p class="note" data-i18n="lic_device_note"></p>
+    </div>
+    <div class="card">
+      <h2 data-i18n="lic_brand_title">هوية شركتك على التقارير (الفئة الاستشارية)</h2>
+      <div class="warn" id="brandLockNote"></div>
+      <label data-i18n="lic_brand_name">اسم الشركة</label><input id="brandName">
+      <label data-i18n="lic_brand_logo">شعار الشركة (صورة اختيارية)</label><input id="brandLogo" type="file" accept="image/*">
+      <img id="brandLogoPreview" alt="" style="display:none;max-height:60px;max-width:200px;margin-top:8px">
+      <div class="row no-print">
+        <button type="button" id="brandSaveBtn" class="small" data-i18n="lic_brand_save">حفظ الهوية</button>
+      </div>
+      <div class="warn" id="brandStatus"></div>
     </div>
   </section>
 </main>
@@ -335,12 +367,15 @@
     lang=newLang==='en'?'en':'ar'; T=L.I18N[lang];
     if(!skipSave){ try{ localStorage.setItem(LANG_LS,lang); }catch(e){} }
     document.documentElement.lang=lang; document.documentElement.dir=lang==='ar'?'rtl':'ltr';
-    document.title=lang==='ar'?'تفتيش السلامة | Safety Inspection':'Safety Inspection | تفتيش السلامة';
+    document.title=lang==='ar'?'عين السلامة | HSEye':'HSEye | عين السلامة';
     $('langAr').classList.toggle('active',lang==='ar'); $('langEn').classList.toggle('active',lang==='en');
     document.querySelectorAll('[data-i18n]').forEach(el=>{ const k=el.getAttribute('data-i18n'); if(T[k]!=null) el.textContent=T[k]; });
     document.querySelectorAll('[data-i18n-ph]').forEach(el=>{ const k=el.getAttribute('data-i18n-ph'); if(T[k]!=null) el.setAttribute('placeholder',T[k]); });
     ITEM_OPTIONS_HTML=itemOptionsHTML();
     buildCats(); validateWarn(); renderCorr(); renderFrames(); renderSuggestions(); renderRecords(); updateCounters();
+    const licSt=$('licStatus'); if(licSt) delete licSt.dataset.sticky;
+    const brSt=$('brandStatus'); if(brSt){ brSt.textContent=''; brSt.className='warn'; }
+    renderLicence();
     const rp=$('report'); if(rp&&rp.textContent.trim()) genReport();
   }
   $('langAr').addEventListener('click',()=>applyLang('ar'));
@@ -391,7 +426,13 @@
       list.appendChild(el);
     });
   }
-  function genReport(){ $('report').textContent=L.buildReport({site:$('site').value,date:$('date').value,inspector:$('inspector').value},answers,$('notes').value,actions,records,new Date().toISOString(),lang); }
+  function genReport(){ const feat=L.tierFeatures(currentTier());
+    const companyName=(feat.whiteLabel&&brand&&brand.name)?brand.name:'';
+    $('report').textContent=L.buildReport({site:$('site').value,date:$('date').value,inspector:$('inspector').value},answers,$('notes').value,actions,records,new Date().toISOString(),lang,{demo:feat.demoStamp,companyName});
+    const rb=$('reportBrand');
+    if(feat.whiteLabel&&(brand.name||brand.logo)){ rb.style.display=''; $('reportBrandName').textContent=brand.name||''; const li=$('reportLogo'); if(brand.logo){ li.src=brand.logo; li.style.display=''; } else li.style.display='none'; }
+    else rb.style.display='none';
+  }
   function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify({site:$('site').value,date:$('date').value,inspector:$('inspector').value,notes:$('notes').value,answers,actions,records,suggestions})); const sm=$('savedMsg'); if(sm) sm.textContent=T.saved_local; }catch(e){} }
   function restore(){ try{ const raw=localStorage.getItem(LS_KEY); if(!raw) return; const d=JSON.parse(raw);
     $('site').value=d.site||''; $('date').value=d.date||''; $('inspector').value=d.inspector||''; $('notes').value=d.notes||''; actions=d.actions||{};
@@ -499,28 +540,108 @@
     const base=file.lastModified?new Date(file.lastModified).toISOString():new Date().toISOString();
     await extractFramesFromVideo(file,base,'video');
   });
+  /* انتظار حدث على عنصر فيديو مع مهلة آمنة وتنظيف كامل للمستمعات */
+  function videoWaitEvent(v,ev,timeoutMs){
+    return new Promise(res=>{
+      let done=false;
+      const fin=val=>{ if(done) return; done=true; v.removeEventListener(ev,onEv); v.removeEventListener('error',onErr); clearTimeout(tm); res(val); };
+      const onEv=()=>fin(true);
+      const onErr=()=>fin(false);
+      const tm=setTimeout(()=>fin(false),timeoutMs||8000);
+      v.addEventListener(ev,onEv);
+      v.addEventListener('error',onErr);
+    });
+  }
+  function seekVideoTo(v,t){
+    return new Promise(res=>{
+      let done=false;
+      const fin=val=>{ if(done) return; done=true; v.removeEventListener('seeked',onSeeked); v.removeEventListener('error',onErr); clearTimeout(tm); res(val); };
+      const onSeeked=()=>fin(true);
+      const onErr=()=>fin(false);
+      const tm=setTimeout(()=>fin(false),8000);
+      v.addEventListener('seeked',onSeeked);
+      v.addEventListener('error',onErr);
+      try{ v.currentTime=t; }catch(e){ fin(false); }
+    });
+  }
+  /* فيديوهات MediaRecorder (WebM) في Chrome/Android تُرجع duration=Infinity غالبًا:
+     الحيلة المعروفة — القفز إلى زمن ضخم (1e7) يُجبر المتصفح على مسح الملف وحساب المدة الحقيقية (durationchange) */
+  async function resolveVideoDuration(v){
+    if(isFinite(v.duration)&&v.duration>0) return v.duration;
+    for(let i=0;i<2;i++){
+      try{ v.currentTime=1e7; }catch(e){}
+      await videoWaitEvent(v,'durationchange',6000);
+      if(isFinite(v.duration)&&v.duration>0){
+        await seekVideoTo(v,0);
+        return v.duration;
+      }
+    }
+    return isFinite(v.duration)?v.duration:Infinity;
+  }
+  async function captureVideoFrame(v,baseISO,loc,source,off){
+    const scale=Math.min(1,1280/(v.videoWidth||1280));
+    const c=document.createElement('canvas'); c.width=Math.round((v.videoWidth||640)*scale); c.height=Math.round((v.videoHeight||480)*scale);
+    c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+    const at=new Date(new Date(baseISO).getTime()+off*1000).toISOString();
+    await storeStampedFrame(c,at,loc,source,off);
+  }
+  /* بديل احتياطي: التقاط اللقطات أثناء التشغيل الفعلي للفيديو حتى نهايته أو حد اللقطات */
+  async function extractFramesByPlayback(v,baseISO,loc,source,MAXF,onProgress){
+    let made=0, lastOff=-3;
+    try{ v.currentTime=0; }catch(e){}
+    await v.play();
+    while(!v.ended&&made<MAXF){
+      const t=v.currentTime||0;
+      if(t-lastOff>=2.9&&v.readyState>=2&&v.videoWidth>0){
+        lastOff=t;
+        await captureVideoFrame(v,baseISO,loc,source,t); made++;
+        if(onProgress) onProgress(made,MAXF);
+      }
+      if(v.paused&&!v.ended){ try{ await v.play(); }catch(e){ break; } }
+      await new Promise(r=>setTimeout(r,200));
+    }
+    return made;
+  }
   async function extractFramesFromVideo(blob,baseISO,source){
     setCamStatus(T.st_extracting);
+    const url=URL.createObjectURL(blob);
+    const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='auto'; v.src=url;
     try{
       const loc=await getLocation();
-      const url=URL.createObjectURL(blob);
-      const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='auto'; v.src=url;
-      await new Promise((res,rej)=>{ v.onloadedmetadata=res; v.onerror=()=>rej(new Error('video read error')); });
-      const dur=v.duration||0; if(!dur||!isFinite(dur)) throw new Error('video duration error');
-      const MAXF=20; const offsets=[]; for(let t=0;t<dur&&offsets.length<MAXF;t+=3) offsets.push(t);
+      const metaOk=await videoWaitEvent(v,'loadedmetadata',15000);
+      if(!metaOk||v.error){ const e=new Error('video load/decode failed'); e.userMsg=T.st_video_read_fail; throw e; }
+      const MAXF=20;
+      const dur=await resolveVideoDuration(v);
       let made=0;
-      for(const off of offsets){
-        await new Promise(res=>{ const h=()=>{ v.removeEventListener('seeked',h); res(); }; v.addEventListener('seeked',h); v.currentTime=Math.min(off,dur-0.05); });
-        const scale=Math.min(1,1280/(v.videoWidth||1280));
-        const c=document.createElement('canvas'); c.width=Math.round((v.videoWidth||640)*scale); c.height=Math.round((v.videoHeight||480)*scale);
-        c.getContext('2d').drawImage(v,0,0,c.width,c.height);
-        const at=new Date(new Date(baseISO).getTime()+off*1000).toISOString();
-        await storeStampedFrame(c,at,loc,source,off); made++;
-        setCamStatus(fill(T.st_extract_progress,{a:made,t:offsets.length}));
+      if(isFinite(dur)&&dur>0){
+        const offsets=[]; for(let t=0;t<dur&&offsets.length<MAXF;t+=3) offsets.push(t);
+        let seekFailed=false;
+        for(const off of offsets){
+          const ok=await seekVideoTo(v,Math.min(off,Math.max(0,dur-0.05)));
+          if(!ok){ console.error('[HSEye] video seek failed at offset',off); seekFailed=true; break; }
+          if(v.readyState<2||!v.videoWidth){ console.error('[HSEye] video frame not decodable at offset',off); seekFailed=true; break; }
+          await captureVideoFrame(v,baseISO,loc,source,off); made++;
+          setCamStatus(fill(T.st_extract_progress,{a:made,t:offsets.length}));
+        }
+        if(seekFailed&&made===0){
+          console.error('[HSEye] seek-based extraction failed — falling back to playback capture');
+          made=await extractFramesByPlayback(v,baseISO,loc,source,MAXF,(a,t)=>setCamStatus(fill(T.st_extract_progress,{a,t})));
+        }
+      }else{
+        /* المدة ما زالت غير منتهية رغم حيلة الإجبار — الاستخراج أثناء التشغيل الفعلي */
+        setCamStatus(T.st_extract_playback);
+        made=await extractFramesByPlayback(v,baseISO,loc,source,MAXF,(a,t)=>setCamStatus(fill(T.st_extract_progress,{a,t})));
       }
-      URL.revokeObjectURL(url); renderFrames();
+      if(!made){ const e=new Error('no frames could be extracted'); e.userMsg=T.st_video_duration_fail; throw e; }
+      renderFrames();
       setCamStatus(fill(T.st_extracted,{n:made,m:MAXF,l:loc?locText({lat:loc.lat,lng:loc.lng,accuracy:loc.accuracy}):T.loc_unavailable}),'ok');
-    }catch(err){ setCamStatus(fill(T.st_video_fail,{e:err.message||err}),'err'); }
+    }catch(err){
+      console.error('[HSEye] video frame extraction failed:',err);
+      setCamStatus(fill(T.st_video_fail,{e:(err&&err.userMsg)||(err&&err.message)||String(err)}),'err');
+    }finally{
+      try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){}
+      URL.revokeObjectURL(url);
+    }
   }
 
   /* ---------- عرض اللقطات + نتيجة يدوية ---------- */
@@ -548,6 +669,7 @@
         '<div class="row"><button type="button" class="small">'+esc(T.btn_approve_record)+'</button></div>';
       form.querySelector('button').addEventListener('click',()=>{
         const get=n=>form.querySelector('[data-mf="'+n+'"]').value;
+        if(recordLimitReached()){ setCamStatus(T.lic_demo_limit,'err'); return; }
         if(!get('description').trim()){ setCamStatus(T.st_manual_desc_required,'err'); return; }
         const rec=L.createRecordFromFinding({type:get('type'),description:get('description'),severity:get('severity'),itemKey:get('itemKey')||null},
           {id:uid('rec'),createdAt:f.capturedAtISO,owner:get('owner'),frameId:f.id,frameHash:f.hash,source:'manual'});
@@ -567,11 +689,12 @@
   /* ---------- تحليل Gemini Vision ---------- */
   function geminiSettings(){ try{ return JSON.parse(localStorage.getItem(GEMINI_LS)||'{}'); }catch(e){ return {}; } }
   function loadGeminiSettings(){ const s=geminiSettings(); if(s.key) $('geminiKey').value=s.key; if(s.model) $('geminiModel').value=s.model; }
-  $('saveKeyBtn').addEventListener('click',()=>{ localStorage.setItem(GEMINI_LS,JSON.stringify({key:$('geminiKey').value.trim(),model:$('geminiModel').value.trim()||'gemini-2.0-flash'})); setAiStatus(T.st_key_saved,'ok'); });
+  $('saveKeyBtn').addEventListener('click',()=>{ localStorage.setItem(GEMINI_LS,JSON.stringify({key:$('geminiKey').value.trim(),model:$('geminiModel').value.trim()||'gemini-3.5-flash'})); setAiStatus(T.st_key_saved,'ok'); });
   $('removeKeyBtn').addEventListener('click',()=>{ localStorage.removeItem(GEMINI_LS); $('geminiKey').value=''; setAiStatus(T.st_key_removed,'ok'); });
   function blobToBase64(blob){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=rej; r.readAsDataURL(blob); }); }
   async function analyzeFrames(list){
-    const s=geminiSettings(); const key=(s.key||$('geminiKey').value||'').trim(); const model=(s.model||$('geminiModel').value||'gemini-2.0-flash').trim();
+    if(!L.tierFeatures(currentTier()).ai){ setAiStatus(T.lic_ai_locked_basic,'err'); return; }
+    const s=geminiSettings(); const key=(s.key||$('geminiKey').value||'').trim(); const model=(s.model||$('geminiModel').value||'gemini-3.5-flash').trim();
     if(!key){ setAiStatus(T.st_ai_no_key,'err'); return; }
     if(!navigator.onLine){ setAiStatus(T.st_ai_offline,'err'); return; }
     const itemsList=L.allItems(lang).map(x=>x.index+'. '+x.text).join('\n');
@@ -585,7 +708,7 @@
         const blob=await IDB.get(f.id); if(!blob) throw new Error('frame image missing');
         const b64=await blobToBase64(blob);
         const resp=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key),{
-          method:'POST',headers:{'Content-Type':'application/json'},
+          method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
           body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],
             generationConfig:{temperature:0.1,responseMimeType:'application/json'}})
         });
@@ -621,6 +744,7 @@
       const itemSel=card.querySelector('[data-sf="itemKey"]'); if(sg.itemKey) itemSel.value=sg.itemKey;
       card.querySelector('[data-act="approve"]').addEventListener('click',()=>{
         const get=n=>card.querySelector('[data-sf="'+n+'"]').value;
+        if(recordLimitReached()){ setAiStatus(T.lic_demo_limit,'err'); return; }
         if(!get('description').trim()){ setAiStatus(T.st_sugg_empty_desc,'err'); return; }
         const rec=L.createRecordFromFinding({type:get('type'),description:get('description'),severity:get('severity'),itemKey:get('itemKey')||null},
           {id:uid('rec'),createdAt:sg.frameAt||new Date().toISOString(),owner:get('owner'),frameId:sg.frameId,frameHash:sg.frameHash,source:'ai'});
@@ -691,6 +815,81 @@
     }catch(err){ setCamStatus(fill(T.st_close_fail,{e:err.message||err}),'err'); }
   });
 
+  /* ---------- v6: ترخيص HSEye (أكواد موقعة ECDSA + بصمة جهاز محلية) ---------- */
+  const LIC_LS='hseye-licence';
+  const BRAND_LS='hseye-brand';
+  const SALT_LS='hseye-device-salt';
+  let licenceRecord=null, deviceFp=null, licenceState={active:false,tier:'demo',reason:'none'};
+  let brand={name:'',logo:''};
+  function currentTier(){ return licenceState&&licenceState.tier?licenceState.tier:'demo'; }
+  function recordLimitReached(){ const f=L.tierFeatures(currentTier()); return f.recordLimit!=null&&records.length>=f.recordLimit; }
+  function fmtDateOnly(iso){ return iso?fmtDT(iso).slice(0,10):'—'; }
+  async function computeDeviceFp(){
+    try{
+      let salt=null; try{ salt=localStorage.getItem(SALT_LS); if(!salt){ salt=uid('dev')+Math.random().toString(36).slice(2); localStorage.setItem(SALT_LS,salt); } }catch(e){ salt='nosalt'; }
+      const raw=[navigator.userAgent||'',(window.screen?screen.width+'x'+screen.height:''),navigator.hardwareConcurrency||'',navigator.language||'',salt].join('|');
+      const h=await sha256Hex(new Blob([raw],{type:'text/plain'}));
+      return h||('fp-'+salt);
+    }catch(e){ return 'fp-unknown'; }
+  }
+  function loadLicence(){ try{ licenceRecord=JSON.parse(localStorage.getItem(LIC_LS)||'null'); }catch(e){ licenceRecord=null; }
+    try{ const b=JSON.parse(localStorage.getItem(BRAND_LS)||'null'); if(b) brand={name:b.name||'',logo:b.logo||''}; }catch(e){} }
+  function refreshLicenceState(){ licenceState=L.licenceStatus(licenceRecord,deviceFp,new Date().toISOString()); renderLicence(); }
+  function setLicStatus(msg,kind){ const w=$('licStatus'); if(!w) return; w.textContent=msg||''; w.className='warn'+(msg?' show':'')+(kind==='err'?' err':kind==='ok'?' ok':''); }
+  function setBrandStatus(msg,kind){ const w=$('brandStatus'); if(!w) return; w.textContent=msg||''; w.className='warn'+(msg?' show':'')+(kind==='err'?' err':kind==='ok'?' ok':''); }
+  function renderLicence(){
+    const badge=$('licBadge'); if(badge) badge.textContent=L.tierLabel(currentTier(),lang);
+    const line=$('licLine');
+    if(line){ line.textContent=licenceState.active?fill(T.lic_overview_active,{tier:L.tierLabel(currentTier(),lang),date:fmtDateOnly(licenceState.expiresAt)}):T.lic_overview_demo; }
+    const st=$('licStatus');
+    if(st){ let msg,kind='';
+      if(licenceState.active){ msg=fill(T.lic_status_active,{tier:L.tierLabel(currentTier(),lang),date:fmtDateOnly(licenceState.expiresAt)}); kind='ok'; }
+      else if(licenceState.reason==='expired'){ msg=fill(T.lic_status_expired,{tier:L.tierLabel(licenceState.savedTier,lang),date:fmtDateOnly(licenceState.expiresAt)}); kind='err'; }
+      else if(licenceState.reason==='device'){ msg=fill(T.lic_status_device,{tier:L.tierLabel(licenceState.savedTier,lang)}); kind='err'; }
+      else msg=T.lic_status_demo;
+      if(!st.dataset.sticky) { st.textContent=msg; st.className='warn show'+(kind==='err'?' err':kind==='ok'?' ok':''); }
+    }
+    const feat=L.tierFeatures(currentTier());
+    const bn=$('brandName'), bl=$('brandLogo'), bs=$('brandSaveBtn'), lock=$('brandLockNote');
+    if(bn){ bn.disabled=!feat.whiteLabel; if(document.activeElement!==bn) bn.value=brand.name||''; }
+    if(bl) bl.disabled=!feat.whiteLabel;
+    if(bs) bs.disabled=!feat.whiteLabel;
+    if(lock){ if(feat.whiteLabel){ lock.textContent=''; lock.className='warn'; } else { lock.textContent=T.lic_brand_locked; lock.className='warn show'; } }
+    const pv=$('brandLogoPreview'); if(pv){ if(brand.logo){ pv.src=brand.logo; pv.style.display=''; } else pv.style.display='none'; }
+  }
+  $('licBtn').addEventListener('click',()=>{ $('moreMenu').classList.remove('show'); showPanel('licence'); renderLicence(); });
+  $('licActivateBtn').addEventListener('click',async ()=>{
+    const w=$('licStatus'); if(w) w.dataset.sticky='1'; setLicStatus(T.lic_activating);
+    try{
+      if(!deviceFp) deviceFp=await computeDeviceFp();
+      const res=await L.activateLicence($('licCode').value,deviceFp,new Date().toISOString(),licenceRecord);
+      if(!res.ok){ setLicStatus(res.error==='device'?T.lic_err_device:T.lic_err_invalid,'err'); return; }
+      licenceRecord=res.record;
+      try{ localStorage.setItem(LIC_LS,JSON.stringify(licenceRecord)); }catch(e){}
+      if(w) delete w.dataset.sticky;
+      refreshLicenceState();
+      setLicStatus(fill(T.lic_ok,{tier:L.tierLabel(res.record.tier,lang),date:fmtDateOnly(res.record.expiresAt)}),'ok');
+      if(w) w.dataset.sticky='1';
+      genReport();
+    }catch(err){ setLicStatus(T.lic_err_invalid,'err'); }
+  });
+  $('brandLogo').addEventListener('change',async e=>{
+    const file=e.target.files[0]; if(!file) return;
+    try{
+      const bmp=await createImageBitmap(file);
+      const scale=Math.min(1,300/bmp.width); const c=document.createElement('canvas');
+      c.width=Math.round(bmp.width*scale); c.height=Math.round(bmp.height*scale);
+      c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+      brand.logo=c.toDataURL('image/png'); renderLicence();
+    }catch(err){}
+  });
+  $('brandSaveBtn').addEventListener('click',()=>{
+    if(!L.tierFeatures(currentTier()).whiteLabel){ setBrandStatus(T.lic_brand_locked,'err'); return; }
+    brand.name=$('brandName').value.trim();
+    try{ localStorage.setItem(BRAND_LS,JSON.stringify(brand)); }catch(e){}
+    setBrandStatus(T.lic_brand_saved,'ok'); genReport();
+  });
+
   /* ---------- التقرير والأزرار العامة ---------- */
   $('reportBtn').addEventListener('click',genReport);
   function doPrint(){ showPanel('report'); genReport(); window.print(); }
@@ -706,8 +905,9 @@
     $('notes').value=T.demo_notes; save(); updateScore(); validateWarn(); renderCorr(); showPanel('report'); });
 
   /* ---------- بدء التشغيل ---------- */
-  restore(); loadGeminiSettings(); loadFramesMeta();
+  restore(); loadGeminiSettings(); loadFramesMeta(); loadLicence();
   applyLang(lang,true);
+  computeDeviceFp().then(fp=>{ deviceFp=fp; refreshLicenceState(); });
   updateScore(); validateWarn(); renderCorr(); renderFrames(); renderSuggestions(); renderRecords();
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 </script>

@@ -1,4 +1,4 @@
-/* منطق أداة تفتيش السلامة | Safety Inspection — v5 (ثنائي اللغة عربي/إنجليزي، 12 قسمًا × 5 بنود = 60 بندًا)
+/* منطق عين السلامة | HSEye — v6 (ثنائي اللغة عربي/إنجليزي، 12 قسمًا × 5 بنود = 60 بندًا، ترخيص بأكواد موقعة ECDSA)
    قوائم فحص، حساب نتيجة، تصنيف خطورة، إجراءات تصحيحية، توليد تقرير بلغتين،
    + سجلات رصد بالكاميرا: دورة حياة ملاحظة/مخالفة، مهل، تصعيد تلقائي، تحليل نتائج AI.
    القيم الداخلية المحفوظة (حالات/أولويات/أنواع) تبقى بالعربية دائمًا لتوافق البيانات،
@@ -458,16 +458,107 @@
     return out.join('\n');
   }
 
+  /* ============ v6: ترخيص HSEye — أكواد موقعة ECDSA P-256 ============
+     الكود: HSEYE-XXXXXX-XXXXXX-... مقاطع Base32-Crockford من 6 أحرف.
+     البنية: حمولة 6 بايتات [إصدار=1، فئة، 4 بايتات رقم تسلسلي] + توقيع ECDSA خام (64 بايتًا).
+     التوقيع الحقيقي لا يُضغط في 12 حرفًا؛ أول مقطعين هما معرّف الترخيص الظاهر الحامل للفئة
+     والرقم التسلسلي، وبقية المقاطع هي التوقيع. المفتاح الخاص خارج التطبيق نهائيًا (أداة توليد محلية). */
+  const LICENCE_PUBLIC_JWK = { kty: 'EC', crv: 'P-256', x: 'MQos_Y63QRZE65foMJoXwSg3hq3Hc4pU3D0i2sBRhjU', y: 'b9vJkxYMmwu8AL24QsMs40emfErNZfw9Q9yRWjfRdqU' };
+  const LICENCE_TIERS = {
+    basic: { code: 1, ar: 'الأساسية', en: 'Basic' },
+    pro: { code: 2, ar: 'الاحترافية', en: 'Professional' },
+    consultant: { code: 3, ar: 'الاستشارية', en: 'Consultant' }
+  };
+  const LICENCE_TIER_BY_CODE = { 1: 'basic', 2: 'pro', 3: 'consultant' };
+  const DEMO_RECORD_LIMIT = 10;
+  const B32_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+  function b32decode(str) {
+    let bits = 0, val = 0; const out = [];
+    for (const ch of str) {
+      const v = B32_ALPHABET.indexOf(ch);
+      if (v < 0) return null;
+      val = (val << 5) | v; bits += 5;
+      if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
+    }
+    return new Uint8Array(out);
+  }
+  function normalizeLicenceCode(code) {
+    if (typeof code !== 'string') return '';
+    return code.toUpperCase().replace(/[\s-]/g, '').replace(/^HSEYE/, '');
+  }
+  function parseLicenceCode(code) {
+    const clean = normalizeLicenceCode(code);
+    if (!clean || clean.length !== 112) return null;
+    const bytes = b32decode(clean);
+    if (!bytes || bytes.length !== 70) return null;
+    if (bytes[0] !== 1) return null;
+    const tier = LICENCE_TIER_BY_CODE[bytes[1]];
+    if (!tier) return null;
+    const serial = Array.from(bytes.slice(2, 6)).map(b => b.toString(16).padStart(2, '0')).join('');
+    return { tier, serial, payload: bytes.slice(0, 6), signature: bytes.slice(6, 70) };
+  }
+  let _licPubKeyPromise = null;
+  function licencePublicKey() {
+    const c = globalThis.crypto;
+    if (!c || !c.subtle) return Promise.reject(new Error('WebCrypto unavailable'));
+    if (!_licPubKeyPromise) {
+      _licPubKeyPromise = c.subtle.importKey('jwk',
+        { kty: LICENCE_PUBLIC_JWK.kty, crv: LICENCE_PUBLIC_JWK.crv, x: LICENCE_PUBLIC_JWK.x, y: LICENCE_PUBLIC_JWK.y, ext: true },
+        { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    }
+    return _licPubKeyPromise;
+  }
+  async function verifyLicenceCode(code) {
+    const p = parseLicenceCode(code);
+    if (!p) return { valid: false, reason: 'format' };
+    try {
+      const key = await licencePublicKey();
+      const ok = await globalThis.crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, p.signature, p.payload);
+      return ok ? { valid: true, tier: p.tier, serial: p.serial } : { valid: false, reason: 'signature' };
+    } catch (e) { return { valid: false, reason: 'crypto' }; }
+  }
+  async function activateLicence(code, deviceFp, nowISO, existing) {
+    const v = await verifyLicenceCode(code);
+    if (!v.valid) return { ok: false, error: 'invalid' };
+    if (existing && existing.serial === v.serial && existing.deviceFp && deviceFp && existing.deviceFp !== deviceFp) {
+      return { ok: false, error: 'device' };
+    }
+    const activatedAt = nowISO || new Date().toISOString();
+    const exp = new Date(activatedAt); exp.setFullYear(exp.getFullYear() + 1);
+    return { ok: true, record: { tier: v.tier, serial: v.serial, deviceFp: deviceFp || null, activatedAt, expiresAt: exp.toISOString() } };
+  }
+  function licenceStatus(record, deviceFp, nowISO) {
+    if (!record || !record.tier || !LICENCE_TIERS[record.tier]) return { active: false, tier: 'demo', reason: 'none' };
+    if (record.deviceFp && deviceFp && record.deviceFp !== deviceFp) return { active: false, tier: 'demo', reason: 'device', savedTier: record.tier, expiresAt: record.expiresAt || null };
+    const now = new Date(nowISO || new Date().toISOString()).getTime();
+    if (record.expiresAt && !isNaN(now) && now > new Date(record.expiresAt).getTime()) return { active: false, tier: 'demo', reason: 'expired', savedTier: record.tier, expiresAt: record.expiresAt };
+    return { active: true, tier: record.tier, reason: 'active', expiresAt: record.expiresAt || null };
+  }
+  function tierFeatures(tier) {
+    if (tier === 'basic') return { tier, ai: false, whiteLabel: false, recordLimit: null, demoStamp: false };
+    if (tier === 'pro') return { tier, ai: true, whiteLabel: false, recordLimit: null, demoStamp: false };
+    if (tier === 'consultant') return { tier, ai: true, whiteLabel: true, recordLimit: null, demoStamp: false };
+    return { tier: 'demo', ai: true, whiteLabel: false, recordLimit: DEMO_RECORD_LIMIT, demoStamp: true };
+  }
+  function tierLabel(tier, lang) {
+    if (lang2(lang) === 'en') return tier === 'demo' ? 'Demo' : (LICENCE_TIERS[tier] ? LICENCE_TIERS[tier].en : 'Demo');
+    return tier === 'demo' ? 'تجريبية (Demo)' : (LICENCE_TIERS[tier] ? LICENCE_TIERS[tier].ar : 'تجريبية (Demo)');
+  }
+
   /* ============ التقرير الكامل (بلغة الواجهة) ============ */
-  function buildReport(info, answers, notes, actions, records, nowISO, lang) {
+  function buildReport(info, answers, notes, actions, records, nowISO, lang, opts) {
     const en = lang2(lang) === 'en';
+    opts = opts || {};
     actions = actions || {};
     const s = computeScore(answers);
     const risk = riskLevel(s.percent, s.nonCompliant, en ? 'en' : 'ar');
     const cats = computeCategoryScores(answers);
     const out = [];
     if (en) {
-      out.push('Safety Inspection Report — Assistive tool (does not replace the employer\u2019s safety system)');
+      if (opts.companyName) out.push(String(opts.companyName));
+      out.push('Safety Inspection Report — HSEye (Assistive tool — does not replace the employer\u2019s safety system)');
+      if (opts.demo) out.push('*** DEMO — HSEye Demo: this report was produced with the demo version — not an official record ***');
       out.push('Site / Project: ' + (info.site || '—'));
       out.push('Date: ' + (info.date || '—'));
       out.push('Inspector: ' + (info.inspector || '—'));
@@ -510,11 +601,14 @@
       }
       if (notes && notes.trim()) { out.push(''); out.push('Inspector notes:'); out.push(notes.trim()); }
       if (records) { out.push(''); out.push(buildObservationReport(records, nowISO, 'en')); }
+      if (opts.demo) { out.push(''); out.push('*** DEMO — HSEye Demo: this report was produced with the demo version — not an official record ***'); }
       out.push('');
       out.push('Disclaimer: This tool is an aid for documentation and training. It does not replace the approval of a competent safety engineer, the employer\u2019s safety management system, or the requirements of the competent authorities.');
       return out.join('\n') + '\n';
     }
-    out.push('تقرير تفتيش سلامة — أداة مساعدة (لا يحل محل نظام صاحب العمل)');
+    if (opts.companyName) out.push(String(opts.companyName));
+    out.push('تقرير تفتيش سلامة — عين السلامة HSEye (أداة مساعدة — لا يحل محل نظام صاحب العمل)');
+    if (opts.demo) out.push('*** نسخة تجريبية — HSEye Demo: هذا التقرير صادر من النسخة التجريبية — ليس سجلًا رسميًا ***');
     out.push('الموقع: ' + (info.site || '—'));
     out.push('التاريخ: ' + (info.date || '—'));
     out.push('المفتش: ' + (info.inspector || '—'));
@@ -557,6 +651,7 @@
     }
     if (notes && notes.trim()) { out.push(''); out.push('ملاحظات المفتش:'); out.push(notes.trim()); }
     if (records) { out.push(''); out.push(buildObservationReport(records, nowISO, 'ar')); }
+    if (opts.demo) { out.push(''); out.push('*** نسخة تجريبية — HSEye Demo: هذا التقرير صادر من النسخة التجريبية — ليس سجلًا رسميًا ***'); }
     out.push('');
     out.push('تنبيه: هذه الأداة مساعدة للتوثيق والتدريب، ولا تغني عن اعتماد مهندس سلامة مختص ولا عن أنظمة صاحب العمل واشتراطات الجهات المختصة.');
     return out.join('\n') + '\n';
@@ -565,8 +660,8 @@
   /* ============ قاموس واجهة المستخدم (i18n) — مفاتيح متماثلة في اللغتين ============ */
   const I18N = {
     ar: {
-      brand: 'تفتيش السلامة', tagline: 'تفتيش سلامة احترافي بالعربية والإنجليزية — كاميرا موثقة بالوقت والموقع، ومتابعة تصحيح حتى الإغلاق.',
-      ownerBadge: 'نسخة تجريبية للمالك', more: 'المزيد',
+      brand: 'عين السلامة', tagline: 'عين مهندس السلامة في الموقع: صوّر، وثّق، وتابع حتى الإغلاق.',
+      ownerBadge: 'تجريبي', more: 'المزيد', m_licence: 'الترخيص والتفعيل',
       tab_overview: 'النظرة العامة', tab_inspect: 'الفحص', tab_camera: 'الكاميرا والرصد', tab_report: 'التقرير',
       m_demo: 'تعبئة تجريبية للمعاينة', m_print: 'طباعة / حفظ PDF', m_download: 'تنزيل التقرير .txt', m_clear: 'مسح الكل والبدء من جديد',
       ov_data_title: 'بيانات التفتيش', ov_site: 'الموقع / المشروع', ov_date: 'التاريخ', ov_inspector: 'اسم المفتش',
@@ -608,6 +703,9 @@
       st_recording: 'الجولة جارية — لفّ بالموقع وصوّر الأخطار، ثم اضغط «إيقاف الجولة». سيتم استخراج لقطة كل ٣ ثوانٍ تقريبًا وتوثيقها.',
       st_camera_fail: 'تعذّر فتح الكاميرا: {e}', st_extracting: 'جارٍ استخراج لقطات الفيديو وتوثيقها (قد يستغرق وقتًا حسب طول الفيديو)…', st_extract_progress: 'جارٍ الاستخراج والتوثيق… {a} / {t} لقطة',
       st_extracted: 'تم استخراج وتوثيق {n} لقطة من الفيديو ✓ (لقطة كل ٣ ثوانٍ، بحد أقصى {m} لقطة). الموقع المسجل: {l}', st_video_fail: 'تعذّر استخراج اللقطات: {e}',
+      st_video_read_fail: 'تعذّرت قراءة هذا الفيديو — قد يكون الملف تالفًا أو بصيغة/ترميز لا يدعمه هذا المتصفح. جرّب فيديو آخر، أو سجّل الجولة مباشرة من داخل التطبيق.',
+      st_video_duration_fail: 'تعذّر تحديد مدة الفيديو حتى بعد محاولة الإصلاح التلقائي والاستخراج أثناء التشغيل (بعض تسجيلات WebM لا تحمل مدة مدمجة). جرّب تسجيلًا جديدًا من داخل التطبيق أو ارفع الفيديو بصيغة MP4.',
+      st_extract_playback: 'المدة غير مسجلة في الفيديو — جارٍ استخراج اللقطات أثناء التشغيل الفعلي للفيديو…',
       st_manual_desc_required: 'اكتب وصف النتيجة اليدوية أولًا.', st_record_added: 'تم اعتماد سجل رسمي من اللقطة ✓ — ظهر في قائمة {l}.', list_observations: 'الملاحظات', list_violations: 'المخالفات',
       st_ai_no_key: 'لا يوجد مفتاح Gemini محفوظ. أدخل مفتاحك في «إعدادات الذكاء الاصطناعي» أسفل هذه الشاشة واحفظه — أو أضف النتائج يدويًا من كل لقطة. لم يتم أي تحليل.',
       st_ai_offline: 'لا يوجد اتصال بالإنترنت الآن — التحليل يحتاج اتصالًا. اللقطات موثقة ومحفوظة ويمكنك إضافة نتائج يدوية.',
@@ -619,15 +717,36 @@
       st_after_documenting: 'جارٍ توثيق صورة «بعد»…', st_closed_ok: 'تم إغلاق السجل بصورة «بعد» موثقة ✓', st_close_fail: 'تعذّر الإغلاق: {e}',
       confirm_delete_frame: 'حذف هذه اللقطة الموثقة نهائيًا؟', confirm_delete_record: 'حذف هذا السجل نهائيًا؟',
       confirm_clear: 'مسح كل بيانات التفتيش واللقطات والسجلات والبدء من جديد؟ (مفتاح الذكاء الاصطناعي يبقى محفوظًا ويمكن إزالته من الإعدادات)',
-      stamp_brand: 'توثيق أداة تفتيش السلامة', stamp_location: 'الموقع', stamp_location_na: 'الموقع: غير متاح', stamp_video: 'لقطة فيديو عند الثانية {n}',
+      stamp_brand: 'توثيق عين السلامة HSEye', stamp_location: 'الموقع', stamp_location_na: 'الموقع: غير متاح', stamp_video: 'لقطة فيديو عند الثانية {n}',
       demo_site: 'موقع تجريبي — برج سكني (بيانات وهمية)', demo_inspector: 'مفتش تجريبي',
       demo_action_1: 'تحديث بطاقة فحص السقالة وتعليق البطاقة الخضراء بعد إعادة الفحص', demo_owner_1: 'مشرف السقالات',
       demo_action_2: 'تطبيق أقفال وبطاقات العزل على جميع مصادر الطاقة قبل الصيانة القادمة', demo_owner_2: 'فني الكهرباء المسؤول',
-      demo_notes: 'ملاحظة تجريبية: متابعة إغلاق الإجراءين التصحيحيين في مواعيدهما.'
+      demo_notes: 'ملاحظة تجريبية: متابعة إغلاق الإجراءين التصحيحيين في مواعيدهما.',
+      lic_title: 'الترخيص والتفعيل — HSEye',
+      lic_status_demo: 'الحالة الحالية: النسخة التجريبية (Demo) — كل الفحص يعمل، لكن التقرير يحمل ختم «نسخة تجريبية» بارزًا، وسجلات رصد الكاميرا محدودة بـ 10 سجلات.',
+      lic_status_active: 'الحالة الحالية: فئة {tier} — مفعّلة على هذا الجهاز حتى {date}.',
+      lic_status_expired: 'انتهت صلاحية ترخيص فئة {tier} المحفوظ على هذا الجهاز بتاريخ {date} — جدّد الاشتراك وأدخل كودًا جديدًا.',
+      lic_status_device: 'يوجد ترخيص فئة {tier} لكنه مرتبط بجهاز آخر — على هذا الجهاز تعمل النسخة التجريبية. تواصل مع المالك لنقل التفعيل.',
+      lic_code_label: 'كود التفعيل', lic_code_ph: 'الصق كود التفعيل كاملًا هنا (يبدأ بـ HSEYE-)',
+      lic_activate_btn: 'تفعيل الكود على هذا الجهاز',
+      lic_overview_demo: 'الفئة: تجريبية (Demo) — فعّل ترخيصك من «المزيد ← الترخيص والتفعيل» لرفع ختم التجريبي وحد السجلات.',
+      lic_overview_active: 'الفئة: {tier} · صالحة حتى {date}',
+      lic_features_title: 'الفئات والمزايا',
+      lic_features_text: 'تجريبية (Demo): كل الفحص + تجربة الكاميرا والذكاء الاصطناعي، بختم «نسخة تجريبية» على التقرير وحد 10 سجلات رصد. · الأساسية: فحص وتقارير نظيفة بلا ختم وبلا حد للسجلات، دون تحليل ذكاء اصطناعي. · الاحترافية: كل شيء شامل تحليل Gemini للصور والفيديو. · الاستشارية: الاحترافية + اسم وشعار شركتك على تقاريرك. التفعيل صالح سنة كاملة من تاريخ إدخال الكود على هذا الجهاز.',
+      lic_activating: 'جارٍ التحقق من توقيع الكود…',
+      lic_ok: 'تم التفعيل بنجاح ✓ — فئة {tier} صالحة حتى {date}.',
+      lic_err_invalid: 'الكود غير صحيح أو مزوّر أو ناقص — انسخ الكود كاملًا كما وصلك وحاول مجددًا. لم يتم أي تفعيل.',
+      lic_err_device: 'هذا الكود مفعّل على جهاز آخر. تواصل مع المالك لنقل التفعيل.',
+      lic_demo_limit: 'وصلت لحد النسخة التجريبية: 10 سجلات رصد كحد أقصى. فعّل ترخيصًا من «المزيد ← الترخيص» لإضافة المزيد.',
+      lic_ai_locked_basic: 'تحليل الذكاء الاصطناعي غير مشمول في الفئة الأساسية — متاح في الاحترافية والاستشارية. اللقطات موثقة ويمكنك إضافة النتائج يدويًا.',
+      lic_brand_title: 'هوية شركتك على التقارير (الفئة الاستشارية)',
+      lic_brand_name: 'اسم الشركة', lic_brand_logo: 'شعار الشركة (صورة اختيارية)', lic_brand_save: 'حفظ الهوية', lic_brand_saved: 'تم حفظ هوية الشركة على هذا الجهاز ✓',
+      lic_brand_locked: 'إظهار اسم/شعار شركتك على التقارير متاح في الفئة الاستشارية فقط.',
+      lic_device_note: 'التفعيل مرتبط ببصمة هذا الجهاز ويعمل دون اتصال. مسح بيانات المتصفح/التطبيق قد يمحو التفعيل — احتفظ بكودك، وعند الحاجة تواصل مع المالك.'
     },
     en: {
-      brand: 'Safety Inspection', tagline: 'Professional safety inspection in Arabic & English — camera evidence stamped with time & location, tracked to closure.',
-      ownerBadge: 'Owner preview build', more: 'More',
+      brand: 'HSEye', tagline: 'The safety engineer\u2019s eye on site — capture it, document it, close it.',
+      ownerBadge: 'Demo', more: 'More', m_licence: 'Licence & activation',
       tab_overview: 'Overview', tab_inspect: 'Inspection', tab_camera: 'Camera & Monitoring', tab_report: 'Report',
       m_demo: 'Fill demo data (preview)', m_print: 'Print / Save PDF', m_download: 'Download report .txt', m_clear: 'Clear all & start over',
       ov_data_title: 'Inspection details', ov_site: 'Site / Project', ov_date: 'Date', ov_inspector: 'Inspector name',
@@ -669,6 +788,9 @@
       st_recording: 'Tour in progress — walk the site and film the hazards, then press “Stop tour”. A frame will be extracted roughly every 3 seconds and documented.',
       st_camera_fail: 'Could not open the camera: {e}', st_extracting: 'Extracting and documenting video frames (this may take a while depending on video length)…', st_extract_progress: 'Extracting & documenting… frame {a} / {t}',
       st_extracted: 'Extracted and documented {n} frames from the video ✓ (one frame every 3 seconds, max {m} frames). Recorded location: {l}', st_video_fail: 'Could not extract frames: {e}',
+      st_video_read_fail: 'Could not read this video — the file may be damaged or in a format/codec this browser does not support. Try another video, or record the tour directly inside the app.',
+      st_video_duration_fail: 'Could not determine the video duration even after the automatic repair attempt and playback extraction (some WebM recordings carry no embedded duration). Try a new recording from inside the app, or upload the video as MP4.',
+      st_extract_playback: 'No duration is embedded in this video — extracting frames during actual playback…',
       st_manual_desc_required: 'Write the manual finding description first.', st_record_added: 'Official record approved from the frame ✓ — it now appears in the {l} list.', list_observations: 'Observations', list_violations: 'Violations',
       st_ai_no_key: 'No saved Gemini key. Enter your key under “AI settings” at the bottom of this screen and save it — or add findings manually on each frame. No analysis was performed.',
       st_ai_offline: 'No internet connection right now — analysis requires a connection. Frames are documented and saved, and you can add findings manually.',
@@ -680,16 +802,38 @@
       st_after_documenting: 'Documenting the “after” photo…', st_closed_ok: 'Record closed with a documented “after” photo ✓', st_close_fail: 'Could not close: {e}',
       confirm_delete_frame: 'Permanently delete this documented frame?', confirm_delete_record: 'Permanently delete this record?',
       confirm_clear: 'Clear all inspection data, frames and records and start over? (The AI key stays saved and can be removed from Settings)',
-      stamp_brand: 'Safety Inspection — documented capture', stamp_location: 'Location', stamp_location_na: 'Location: Unavailable', stamp_video: 'Video frame at second {n}',
+      stamp_brand: 'HSEye — documented capture', stamp_location: 'Location', stamp_location_na: 'Location: Unavailable', stamp_video: 'Video frame at second {n}',
       demo_site: 'Demo site — Residential tower (fictitious data)', demo_inspector: 'Demo inspector',
       demo_action_1: 'Update the scaffold inspection tag and hang the green tag after re-inspection', demo_owner_1: 'Scaffold supervisor',
       demo_action_2: 'Apply locks and tags on all energy sources before the next maintenance', demo_owner_2: 'Responsible electrician',
-      demo_notes: 'Demo note: follow up closing both corrective actions by their due dates.'
+      demo_notes: 'Demo note: follow up closing both corrective actions by their due dates.',
+      lic_title: 'Licence & activation — HSEye',
+      lic_status_demo: 'Current status: Demo version — the full checklist works, but reports carry a prominent “Demo” stamp and camera monitoring records are limited to 10 records.',
+      lic_status_active: 'Current status: {tier} plan — active on this device until {date}.',
+      lic_status_expired: 'The saved {tier} licence on this device expired on {date} — renew your subscription and enter a new code.',
+      lic_status_device: 'A {tier} licence exists but is bound to another device — this device runs the Demo version. Contact the owner to transfer the activation.',
+      lic_code_label: 'Activation code', lic_code_ph: 'Paste the full activation code here (starts with HSEYE-)',
+      lic_activate_btn: 'Activate the code on this device',
+      lic_overview_demo: 'Plan: Demo — activate your licence via “More → Licence & activation” to remove the demo stamp and the record limit.',
+      lic_overview_active: 'Plan: {tier} · valid until {date}',
+      lic_features_title: 'Plans & features',
+      lic_features_text: 'Demo: full checklist + camera & AI trial, with a “Demo” stamp on reports and a 10-record monitoring limit. · Basic: clean inspections & reports with no stamp and no record limit, without AI analysis. · Professional: everything, including Gemini analysis of photos & video. · Consultant: Professional + your company name & logo on your reports. Activation is valid for one full year from the day the code is entered on this device.',
+      lic_activating: 'Verifying the code signature…',
+      lic_ok: 'Activated successfully ✓ — {tier} plan, valid until {date}.',
+      lic_err_invalid: 'The code is incorrect, forged or incomplete — copy the code exactly as received and try again. Nothing was activated.',
+      lic_err_device: 'This code is already activated on another device. Contact the owner to transfer the activation.',
+      lic_demo_limit: 'You reached the Demo limit: a maximum of 10 monitoring records. Activate a licence via “More → Licence” to add more.',
+      lic_ai_locked_basic: 'AI analysis is not included in the Basic plan — it is available in Professional and Consultant. Frames are documented and you can add findings manually.',
+      lic_brand_title: 'Your company identity on reports (Consultant plan)',
+      lic_brand_name: 'Company name', lic_brand_logo: 'Company logo (optional image)', lic_brand_save: 'Save identity', lic_brand_saved: 'Company identity saved on this device ✓',
+      lic_brand_locked: 'Showing your company name/logo on reports is available on the Consultant plan only.',
+      lic_device_note: 'Activation is bound to this device\u2019s local fingerprint and works offline. Clearing the browser/app data may erase the activation — keep your code, and contact the owner if needed.'
     }
   };
 
   return { CATEGORIES, TOTAL_ITEMS, PRIORITIES, PRIORITY_EN, computeScore, computeCategoryScores, riskLevel, riskBand, missingActions, buildReport,
     SEVERITIES, SEVERITY_EN, DEADLINE_HOURS, RECORD_STATUSES, STATUS_EN, allItems, itemByKey, deadlineFor, createRecordFromFinding,
     refreshRecord, refreshRecords, setRecordStatus, closeRecord, summarizeRecords, parseAiFindings, buildObservationReport,
-    catName, itemText, priorityLabel, severityLabel, statusLabel, recordTypeLabel, I18N };
+    catName, itemText, priorityLabel, severityLabel, statusLabel, recordTypeLabel, I18N,
+    LICENCE_PUBLIC_JWK, LICENCE_TIERS, DEMO_RECORD_LIMIT, parseLicenceCode, verifyLicenceCode, activateLicence, licenceStatus, tierFeatures, tierLabel };
 });
