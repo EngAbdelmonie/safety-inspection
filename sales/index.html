@@ -3,29 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#06373f">
+<meta name="theme-color" content="#1b9475">
 <title>عين السلامة | HSEye — أداة تفتيش السلامة الاحترافية</title>
 <meta name="description" content="عين مهندس السلامة في الموقع: صوّر، وثّق، وتابع حتى الإغلاق — The safety engineer's eye on site.">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <style>
-  :root{ --navy:#06373f; --navy2:#033238; --navy3:#084851; --amber:#f69d12; --amber-l:#f2b01e; --amber-d:#d96d1c;
-    --ink:#12262a; --muted:#567078; --line:#d3dede; --bg:#edf2f1; --card:#fff; --green:#147a3d; --red:#b3261e;
+  :root{ --navy:#0a1e42; --navy2:#071630; --green:#1b9475; --green-d:#0e6b52; --mint:#cdebe3; --amber:#f69d12; --amber-l:#f2b01e; --amber-d:#d96d1c;
+    --ink:#0a1e42; --muted:#5a6b7f; --line:#d9e7e1; --bg:#ffffff; --card:#fff; --red:#b3261e;
     --grad-amber:linear-gradient(135deg,var(--amber-l),var(--amber) 55%,var(--amber-d));
-    --shadow:0 1px 2px rgba(6,55,63,.05),0 8px 24px rgba(6,55,63,.08); --shadow-lg:0 18px 44px rgba(6,55,63,.18); --radius:16px; }
+    --grad-green:linear-gradient(135deg,var(--green-d),var(--green));
+    --shadow:0 1px 2px rgba(10,30,66,.05),0 8px 24px rgba(10,30,66,.08); --shadow-lg:0 18px 44px rgba(10,30,66,.16); --radius:16px; }
   *{box-sizing:border-box} html,body{overflow-x:hidden} html{scroll-behavior:smooth}
   body{margin:0;font-family:"Segoe UI",Tahoma,Arial,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.8}
   /* ===== الترويسة اللاصقة ===== */
-  header{position:sticky;top:0;z-index:40;background:linear-gradient(135deg,var(--navy),var(--navy3));color:#fff;min-height:60px;display:flex;align-items:center;gap:14px;padding:6px 16px;box-shadow:0 2px 12px rgba(6,55,63,.28)}
+  header{position:sticky;top:0;z-index:40;background:#fff;color:var(--navy);border-bottom:1px solid var(--line);min-height:60px;display:flex;align-items:center;gap:14px;padding:6px 16px;box-shadow:0 2px 12px rgba(10,30,66,.07)}
   header .logo{display:flex;align-items:center;gap:8px;min-width:0;font-weight:800;font-size:16px;white-space:nowrap}
   header .logo img.brand-mark{height:36px;width:auto;background:#fff;border-radius:8px;padding:2px 5px;flex-shrink:0}
   header nav{display:flex;gap:4px;margin-inline-start:8px;flex:1}
-  header nav a{color:#e8f2f1;text-decoration:none;font-size:14px;font-weight:700;padding:7px 12px;border-radius:8px;white-space:nowrap}
-  header nav a:hover{background:rgba(255,255,255,.14);color:#fff}
-  .lang-toggle{display:flex;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:99px;overflow:hidden;flex-shrink:0}
-  .lang-toggle button{border:0;background:transparent;color:#fff;font:inherit;font-size:12.5px;font-weight:800;padding:6px 11px;cursor:pointer;min-height:34px}
+  header nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:700;padding:7px 12px;border-radius:8px;white-space:nowrap}
+  header nav a:hover{background:rgba(27,148,117,.10);color:var(--green)}
+  .lang-toggle{display:flex;background:#fff;border:1px solid var(--line);border-radius:99px;overflow:hidden;flex-shrink:0}
+  .lang-toggle button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:800;padding:6px 11px;cursor:pointer;min-height:34px}
   .lang-toggle button.active{background:var(--amber);color:#231a00}
   .btn{display:inline-block;border:0;border-radius:10px;padding:11px 20px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;text-decoration:none;text-align:center;min-height:46px}
-  .btn-amber{background:var(--grad-amber);color:#231a00}.btn-navy{background:var(--navy2);color:#fff}
+  .btn-amber{background:var(--grad-amber);color:#231a00}.btn-navy{background:var(--green);color:#fff}
   .btn-ghost{background:#fff;color:var(--navy2);border:1px solid var(--line)}
   .btn-wa{background:#1faa55;color:#fff}
   header .btn{padding:8px 16px;min-height:38px;font-size:13.5px}
@@ -35,33 +36,33 @@
   .hero{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:center;padding:46px 6px 8px}
   .hero .geo{position:absolute;border-radius:24px;pointer-events:none;opacity:.5}
   .geo.g1{width:150px;height:150px;background:rgba(246,157,18,.14);top:6px;inset-inline-end:38%;transform:rotate(18deg)}
-  .geo.g2{width:90px;height:90px;border:16px solid rgba(8,72,81,.10);border-radius:50%;bottom:0;inset-inline-start:30%}
-  .geo.g3{width:54px;height:54px;background:rgba(8,72,81,.10);bottom:26px;inset-inline-end:6px;transform:rotate(-12deg);border-radius:14px}
+  .geo.g2{width:90px;height:90px;border:16px solid rgba(27,148,117,.12);border-radius:50%;bottom:0;inset-inline-start:30%}
+  .geo.g3{width:54px;height:54px;background:rgba(27,148,117,.10);bottom:26px;inset-inline-end:6px;transform:rotate(-12deg);border-radius:14px}
   .hero-txt{position:relative;z-index:2}
   .hero-txt .full-logo{width:190px;max-width:60vw;height:auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px 10px;box-shadow:var(--shadow)}
   .hero h1{margin:14px 0 4px;font-size:33px;color:var(--navy);line-height:1.45}
   .hero h1 .en{color:var(--amber-d)}
-  .hero .sub{font-size:15.5px;color:#2e4a4f;margin:8px 0 0;max-width:520px;line-height:1.95}
+  .hero .sub{font-size:15.5px;color:#5a6b7f;margin:8px 0 0;max-width:520px;line-height:1.95}
   .hero .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
   .hero .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
-  .hero .badges span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 13px;font-size:12.5px;font-weight:700;color:#2e4a4f}
+  .hero .badges span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 13px;font-size:12.5px;font-weight:700;color:#5a6b7f}
   /* مجسّم الهاتف والبطاقات العائمة */
   .hero-vis{position:relative;z-index:2;display:flex;justify-content:center;padding:18px 0 8px;min-height:480px}
-  .phone{width:262px;height:520px;background:#0b2227;border-radius:38px;padding:11px;box-shadow:var(--shadow-lg);position:relative;flex-shrink:0}
-  .phone .scr{background:#f4f8f7;border-radius:29px;height:100%;overflow:hidden;display:flex;flex-direction:column}
-  .phone .notch{width:96px;height:17px;background:#0b2227;border-radius:0 0 10px 10px;margin:0 auto;position:relative;z-index:3}
-  .ph-head{background:linear-gradient(135deg,var(--navy),var(--navy3));color:#fff;padding:8px 12px 10px;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800}
+  .phone{width:262px;height:520px;background:#0a1e42;border-radius:38px;padding:11px;box-shadow:var(--shadow-lg);position:relative;flex-shrink:0}
+  .phone .scr{background:#f2f8f5;border-radius:29px;height:100%;overflow:hidden;display:flex;flex-direction:column}
+  .phone .notch{width:96px;height:17px;background:#0a1e42;border-radius:0 0 10px 10px;margin:0 auto;position:relative;z-index:3}
+  .ph-head{background:var(--grad-green);color:#fff;padding:8px 12px 10px;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800}
   .ph-head img{height:22px;background:#fff;border-radius:5px;padding:1px 3px}
   .ph-body{padding:10px;display:flex;flex-direction:column;gap:8px;font-size:11px;line-height:1.55}
   .ph-sec{font-weight:800;color:var(--navy2);font-size:11.5px}
-  .ph-item{background:#fff;border:1px solid var(--line);border-radius:9px;padding:6px 8px;display:flex;align-items:center;gap:7px;color:#2e4a4f}
+  .ph-item{background:#fff;border:1px solid var(--line);border-radius:9px;padding:6px 8px;display:flex;align-items:center;gap:7px;color:#5a6b7f}
   .ph-item .ok{width:16px;height:16px;flex-shrink:0;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center}
   .ph-item .ok svg{width:10px;height:10px}
   .ph-vio{background:#fff;border:1.5px solid var(--amber);border-radius:11px;overflow:hidden}
   .ph-vio .ph-photo{display:block;width:100%;height:auto}
   .ph-vio .vb{padding:7px 9px}
   .ph-vio .vt{font-weight:900;color:var(--red);font-size:11.5px;display:flex;align-items:center;gap:5px}
-  .ph-vio .vd{color:#2e4a4f}
+  .ph-vio .vd{color:#5a6b7f}
   .ph-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
   .ph-chips span{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:1px 8px;font-size:10px;font-weight:700;color:var(--navy2);display:inline-flex;align-items:center;gap:4px}
   .ph-chips svg{width:10px;height:10px}
@@ -76,7 +77,7 @@
   .fc-comp .ring{width:62px;height:62px;margin:0 auto 2px}
   .fc-late{bottom:16px;inset-inline-end:-4px;border-color:#f3c1bd}
   .fc-late .ft{color:var(--red)}
-  .ex-chip{display:inline-block;background:var(--navy2);color:#fff;border-radius:99px;padding:1px 10px;font-size:10.5px;font-weight:800;vertical-align:middle}
+  .ex-chip{display:inline-block;background:var(--green);color:#fff;border-radius:99px;padding:1px 10px;font-size:10.5px;font-weight:800;vertical-align:middle}
   /* بطاقة التنبيهات الحية */
   .alerts{top:64px;inset-inline-end:-16px;width:224px;max-width:224px;padding:12px 13px}
   .alerts .ahead{display:flex;align-items:center;gap:7px;font-weight:900;color:var(--navy2);font-size:13px;margin-bottom:8px}
@@ -85,11 +86,11 @@
   .alerts .arow{display:flex;gap:8px;padding:7px 0;border-top:1px dashed var(--line);font-size:11.5px;line-height:1.55}
   .alerts .arow:first-of-type{border-top:0}
   .alerts .dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0}
-  .alerts .at{color:#2e4a4f;font-weight:700}
+  .alerts .at{color:#5a6b7f;font-weight:700}
   .alerts .aw{color:var(--muted);font-size:10.5px}
   @media (max-width:980px){ .hero{grid-template-columns:1fr} .hero-vis{min-height:0;flex-direction:column;align-items:center;gap:12px} .fcard{position:static;max-width:340px;width:100%} .alerts{width:100%;max-width:340px} }
   /* ===== شريط الأرقام ===== */
-  .stats{margin-top:30px;background:linear-gradient(135deg,var(--navy),var(--navy3));border-radius:var(--radius);color:#fff;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:20px 12px;box-shadow:var(--shadow)}
+  .stats{margin-top:30px;background:var(--grad-green);border-radius:var(--radius);color:#fff;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:20px 12px;box-shadow:var(--shadow)}
   .stats .st{text-align:center;padding:4px 6px}
   .stats .st+.st{border-inline-start:1px solid rgba(255,255,255,.18)}
   .stats .v{font-size:27px;font-weight:900;color:var(--amber-l);line-height:1.25}
@@ -100,7 +101,7 @@
   p.sec-sub{text-align:center;color:var(--muted);margin:0 auto 18px;max-width:640px;font-size:14.5px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
   .feat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
-  .feat .ic{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,rgba(246,157,18,.18),rgba(8,72,81,.12));display:flex;align-items:center;justify-content:center}
+  .feat .ic{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,rgba(246,157,18,.18),rgba(27,148,117,.13));display:flex;align-items:center;justify-content:center}
   .feat .ic svg{width:25px;height:25px}
   .feat h3{margin:10px 0 4px;font-size:16px;color:var(--navy2)}
   .feat p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.85}
@@ -110,7 +111,7 @@
   .step h3{margin:10px 0 4px;font-size:15.5px;color:var(--navy2)}
   .step p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.85}
   /* ===== اللوحة المصغرة ===== */
-  .dash{background:linear-gradient(160deg,var(--navy2),var(--navy3));border-radius:20px;padding:22px;box-shadow:var(--shadow-lg);color:#fff}
+  .dash{background:linear-gradient(160deg,var(--green-d),var(--green));border-radius:20px;padding:22px;box-shadow:var(--shadow-lg);color:#fff}
   .dash .dgrid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
   @media (max-width:760px){ .dash .dgrid{grid-template-columns:1fr} }
   .dcard{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px}
@@ -121,7 +122,7 @@
   .brow .bl b{color:#fff}
   .track{height:10px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
   .fill{height:100%;border-radius:99px;background:var(--grad-amber)}
-  .fill.g{background:linear-gradient(90deg,#2ea36b,#57c184)}
+  .fill.g{background:linear-gradient(90deg,#1b9475,#43ad8d)}
   .counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:14px}
   .counts .c{background:rgba(255,255,255,.08);border-radius:11px;padding:9px 4px}
   .counts .cv{font-size:21px;font-weight:900;line-height:1.3}
@@ -131,8 +132,8 @@
   .prog-l b{color:#fff}
   /* ===== الأسعار (حاويات مجمّلة فقط — النصوص كما هي) ===== */
   .markets{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 18px}
-  .markets button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:9px 18px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;color:#2e4a4f;min-height:42px}
-  .markets button.active{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+  .markets button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:9px 18px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;color:#5a6b7f;min-height:42px}
+  .markets button.active{background:var(--green);color:#fff;border-color:var(--green)}
   .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:stretch}
   .plan{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column}
   .plan.hot{border:2px solid var(--amber);position:relative}
@@ -192,7 +193,7 @@
     <div class="hero-vis">
       <div class="phone" aria-hidden="true">
         <div class="scr">
-          <div style="background:linear-gradient(135deg,var(--navy),var(--navy3))"><span class="notch" style="display:block"></span></div>
+          <div style="background:var(--grad-green)"><span class="notch" style="display:block"></span></div>
           <div class="ph-head"><img src="../logo-mark-source.png" alt=""><span data-i18n="ph_app">عين السلامة — جولة تفتيش</span></div>
           <div class="ph-body">
             <div class="ph-sec" data-i18n="ph_check">قائمة الفحص — السقالات</div>
@@ -203,18 +204,18 @@
               <svg class="ph-photo" viewBox="0 0 240 96" role="img" aria-label="documented photo">
                 <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcd8d4"/><stop offset="1" stop-color="#e9f1ef"/></linearGradient></defs>
                 <rect width="240" height="96" fill="url(#sky)"/>
-                <rect y="78" width="240" height="18" fill="#084851"/>
-                <g stroke="#06373f" stroke-width="4"><path d="M30 78V22M66 78V22M30 40h36M30 60h36"/></g>
+                <rect y="78" width="240" height="18" fill="#1b9475"/>
+                <g stroke="#0a1e42" stroke-width="4"><path d="M30 78V22M66 78V22M30 40h36M30 60h36"/></g>
                 <rect x="24" y="16" width="48" height="6" fill="#f69d12"/>
-                <circle cx="150" cy="34" r="8" fill="#d96d1c"/><path d="M150 42v22M150 50l-12 8M150 50l12 8M142 82l8-18 8 18" stroke="#12262a" stroke-width="4" fill="none"/>
-                <path d="M196 20l13 22h-26z" fill="#f69d12" stroke="#06373f" stroke-width="2.5"/><text x="196" y="38" text-anchor="middle" font-size="14" font-weight="900" fill="#06373f">!</text>
+                <circle cx="150" cy="34" r="8" fill="#d96d1c"/><path d="M150 42v22M150 50l-12 8M150 50l12 8M142 82l8-18 8 18" stroke="#0a1e42" stroke-width="4" fill="none"/>
+                <path d="M196 20l13 22h-26z" fill="#f69d12" stroke="#0a1e42" stroke-width="2.5"/><text x="196" y="38" text-anchor="middle" font-size="14" font-weight="900" fill="#0a1e42">!</text>
                 <rect x="6" y="66" width="118" height="13" rx="3" fill="rgba(3,50,56,.85)"/><text x="11" y="76" font-size="8.5" fill="#fff">09-12-2026 · 09:41 · GPS ✓</text>
               </svg>
               <div class="vb">
                 <div class="vt" data-i18n="ph_vt">⚠ مخالفة موثّقة بالصورة</div>
                 <div class="vd" data-i18n="ph_vd">عامل على ارتفاع بلا حزام أمان</div>
                 <div class="ph-chips">
-                  <span><svg viewBox="0 0 24 24" fill="none" stroke="#06373f" stroke-width="2.4"><path d="M12 21s-7-6-7-11a7 7 0 1114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg><span data-i18n="ph_gps">موقع GPS موثّق</span></span>
+                  <span><svg viewBox="0 0 24 24" fill="none" stroke="#0a1e42" stroke-width="2.4"><path d="M12 21s-7-6-7-11a7 7 0 1114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg><span data-i18n="ph_gps">موقع GPS موثّق</span></span>
                   <span data-i18n="ph_time">اليوم · 09:41</span>
                   <span>SHA-256 ✓</span>
                 </div>
@@ -235,7 +236,7 @@
         <div class="arow"><span class="dot" style="background:var(--green)"></span><div><div class="at" data-i18n="al_3">تقرير جولة اليوم جاهز للمشاركة</div><div class="aw" data-i18n="al_3t">قبل ساعتين</div></div></div>
       </div>
       <div class="fcard fc-comp">
-        <svg class="ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" fill="none" stroke="#d3dede" stroke-width="7"/><circle cx="30" cy="30" r="25" fill="none" stroke="#147a3d" stroke-width="7" stroke-linecap="round" stroke-dasharray="157" stroke-dashoffset="13" transform="rotate(-90 30 30)"/><text x="30" y="35" text-anchor="middle" font-size="14" font-weight="900" fill="#06373f">92%</text></svg>
+        <svg class="ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" fill="none" stroke="#d9e7e1" stroke-width="7"/><circle cx="30" cy="30" r="25" fill="none" stroke="#1b9475" stroke-width="7" stroke-linecap="round" stroke-dasharray="157" stroke-dashoffset="13" transform="rotate(-90 30 30)"/><text x="30" y="35" text-anchor="middle" font-size="14" font-weight="900" fill="#0a1e42">92%</text></svg>
         <div class="ft" style="justify-content:center" data-i18n="fc_comp_l">نسبة امتثال الجولة</div>
         <div class="fd"><span class="ex-chip" data-i18n="ex_chip">مثال توضيحي</span></div>
       </div>
@@ -258,12 +259,12 @@
     <h2 class="sec" data-i18n="feat_title">لماذا HSEye؟</h2>
     <p class="sec-sub" data-i18n="feat_sub">كل ما يحتاجه مهندس السلامة في جولة التفتيش — من القائمة إلى الدليل المصوّر إلى إغلاق المخالفة.</p>
     <div class="grid">
-      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#06373f" stroke-width="1.9"><rect x="3" y="7" width="18" height="13" rx="2.5"/><circle cx="12" cy="13.5" r="3.6"/><path d="M8.5 7l1.4-2.4h4.2L15.5 7"/></svg></div><h3 data-i18n="f1t">كاميرا موثّقة لا تُزوَّر بسهولة</h3><p data-i18n="f1d">كل صورة أو لقطة فيديو تُختم بالتاريخ والوقت والموقع الجغرافي داخل الصورة نفسها، وتُحسب لها بصمة رقمية SHA-256 تثبت سلامة الملف من التعديل بعد الالتقاط.</p></div>
-      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#06373f" stroke-width="1.9"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.2l5-3v9.6l-5-3"/></svg></div><h3 data-i18n="f2t">جولة فيديو في الموقع</h3><p data-i18n="f2d">امشِ في موقعك وسجّل جولة فيديو قصيرة — تُستخرج اللقطات تلقائيًا وتُختم كل لقطة بالوقت والموقع والبصمة الرقمية، لتوثيق شامل بلا توقف عند كل خطر.</p></div>
-      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#06373f" stroke-width="1.9"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M18.5 15.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/></svg></div><h3 data-i18n="f3t">ذكاء Gemini — بمراجعة المهندس</h3><p data-i18n="f3d">تحليل Gemini يقترح الملاحظات والمخالفات الظاهرة في صورك ولقطات جولتك — ولا يصبح أي اقتراح سجلًا رسميًا إلا باعتماد مهندس السلامة نفسه بعد مراجعته.</p></div>
-      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#06373f" stroke-width="1.9"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M9 12l2 2 4-4.5M9 18h6"/></svg></div><h3 data-i18n="f4t">خطة تصحيح ومتابعة حتى الإغلاق</h3><p data-i18n="f4d">لكل ملاحظة خطة إجراء ومسؤول ومهلة حسب خطورتها (24 ساعة / 3 أيام / 7 أيام). ما لم يُغلق في مهلته — بإثبات صورة «بعد» موثقة — يتحول تلقائيًا إلى مخالفة متأخرة في تقاريرك.</p></div>
-      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#06373f" stroke-width="1.9"><path d="M2.5 9a15 15 0 0119 0M5.5 12.5a10 10 0 0113 0M8.6 16a5 5 0 016.8 0"/><circle cx="12" cy="19" r="1.3" fill="#06373f"/><path d="M4 4l16 16" stroke="#d96d1c"/></svg></div><h3 data-i18n="f5t">يعمل بلا إنترنت للالتقاط</h3><p data-i18n="f5d">الفحص والالتقاط والتوثيق يعمل كاملًا دون اتصال داخل الموقع بعد أول فتح — الاتصال مطلوب فقط عند تشغيل تحليل الذكاء الاصطناعي بمفتاحك أو مشاركة التقرير.</p></div>
-      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#06373f" stroke-width="1.9"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><rect x="9" y="10.5" width="6" height="5" rx="1"/><path d="M10.2 10.5V9a1.8 1.8 0 013.6 0v1.5"/></svg></div><h3 data-i18n="f6t">بياناتك على جهازك</h3><p data-i18n="f6d">لا خادم لدينا تُرفع إليه صور مواقعك: التفتيشات والصور والتقارير محفوظة على جهازك أنت، ولا نملك نسخة منها ولا نطّلع عليها.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#0a1e42" stroke-width="1.9"><rect x="3" y="7" width="18" height="13" rx="2.5"/><circle cx="12" cy="13.5" r="3.6"/><path d="M8.5 7l1.4-2.4h4.2L15.5 7"/></svg></div><h3 data-i18n="f1t">كاميرا موثّقة لا تُزوَّر بسهولة</h3><p data-i18n="f1d">كل صورة أو لقطة فيديو تُختم بالتاريخ والوقت والموقع الجغرافي داخل الصورة نفسها، وتُحسب لها بصمة رقمية SHA-256 تثبت سلامة الملف من التعديل بعد الالتقاط.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#0a1e42" stroke-width="1.9"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.2l5-3v9.6l-5-3"/></svg></div><h3 data-i18n="f2t">جولة فيديو في الموقع</h3><p data-i18n="f2d">امشِ في موقعك وسجّل جولة فيديو قصيرة — تُستخرج اللقطات تلقائيًا وتُختم كل لقطة بالوقت والموقع والبصمة الرقمية، لتوثيق شامل بلا توقف عند كل خطر.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#0a1e42" stroke-width="1.9"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M18.5 15.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/></svg></div><h3 data-i18n="f3t">ذكاء Gemini — بمراجعة المهندس</h3><p data-i18n="f3d">تحليل Gemini يقترح الملاحظات والمخالفات الظاهرة في صورك ولقطات جولتك — ولا يصبح أي اقتراح سجلًا رسميًا إلا باعتماد مهندس السلامة نفسه بعد مراجعته.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#0a1e42" stroke-width="1.9"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M9 12l2 2 4-4.5M9 18h6"/></svg></div><h3 data-i18n="f4t">خطة تصحيح ومتابعة حتى الإغلاق</h3><p data-i18n="f4d">لكل ملاحظة خطة إجراء ومسؤول ومهلة حسب خطورتها (24 ساعة / 3 أيام / 7 أيام). ما لم يُغلق في مهلته — بإثبات صورة «بعد» موثقة — يتحول تلقائيًا إلى مخالفة متأخرة في تقاريرك.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#0a1e42" stroke-width="1.9"><path d="M2.5 9a15 15 0 0119 0M5.5 12.5a10 10 0 0113 0M8.6 16a5 5 0 016.8 0"/><circle cx="12" cy="19" r="1.3" fill="#0a1e42"/><path d="M4 4l16 16" stroke="#d96d1c"/></svg></div><h3 data-i18n="f5t">يعمل بلا إنترنت للالتقاط</h3><p data-i18n="f5d">الفحص والالتقاط والتوثيق يعمل كاملًا دون اتصال داخل الموقع بعد أول فتح — الاتصال مطلوب فقط عند تشغيل تحليل الذكاء الاصطناعي بمفتاحك أو مشاركة التقرير.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#0a1e42" stroke-width="1.9"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><rect x="9" y="10.5" width="6" height="5" rx="1"/><path d="M10.2 10.5V9a1.8 1.8 0 013.6 0v1.5"/></svg></div><h3 data-i18n="f6t">بياناتك على جهازك</h3><p data-i18n="f6d">لا خادم لدينا تُرفع إليه صور مواقعك: التفتيشات والصور والتقارير محفوظة على جهازك أنت، ولا نملك نسخة منها ولا نطّلع عليها.</p></div>
     </div>
   </section>
 
