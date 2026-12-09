@@ -3,122 +3,304 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0b2436">
+<meta name="theme-color" content="#06373f">
 <title>عين السلامة | HSEye — أداة تفتيش السلامة الاحترافية</title>
 <meta name="description" content="عين مهندس السلامة في الموقع: صوّر، وثّق، وتابع حتى الإغلاق — The safety engineer's eye on site.">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <style>
-  :root{ --navy:#0b2436; --navy2:#0f2a3d; --navy3:#143650; --amber:#f59e0b; --amber-d:#b45309;
-    --ink:#16222e; --muted:#5a6b7a; --line:#d7e0e8; --bg:#edf1f4; --card:#fff; --green:#147a3d;
-    --shadow:0 1px 2px rgba(11,36,54,.05),0 8px 24px rgba(11,36,54,.08); --radius:16px; }
-  *{box-sizing:border-box} html,body{overflow-x:hidden}
+  :root{ --navy:#06373f; --navy2:#033238; --navy3:#084851; --amber:#f69d12; --amber-l:#f2b01e; --amber-d:#d96d1c;
+    --ink:#12262a; --muted:#567078; --line:#d3dede; --bg:#edf2f1; --card:#fff; --green:#147a3d; --red:#b3261e;
+    --grad-amber:linear-gradient(135deg,var(--amber-l),var(--amber) 55%,var(--amber-d));
+    --shadow:0 1px 2px rgba(6,55,63,.05),0 8px 24px rgba(6,55,63,.08); --shadow-lg:0 18px 44px rgba(6,55,63,.18); --radius:16px; }
+  *{box-sizing:border-box} html,body{overflow-x:hidden} html{scroll-behavior:smooth}
   body{margin:0;font-family:"Segoe UI",Tahoma,Arial,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.8}
-  header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--navy),var(--navy3));color:#fff;height:56px;display:flex;align-items:center;gap:10px;padding:0 14px;box-shadow:0 2px 10px rgba(11,36,54,.25)}
-  header .logo{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden}
+  /* ===== الترويسة اللاصقة ===== */
+  header{position:sticky;top:0;z-index:40;background:linear-gradient(135deg,var(--navy),var(--navy3));color:#fff;min-height:60px;display:flex;align-items:center;gap:14px;padding:6px 16px;box-shadow:0 2px 12px rgba(6,55,63,.28)}
+  header .logo{display:flex;align-items:center;gap:8px;min-width:0;font-weight:800;font-size:16px;white-space:nowrap}
+  header .logo img.brand-mark{height:36px;width:auto;background:#fff;border-radius:8px;padding:2px 5px;flex-shrink:0}
+  header nav{display:flex;gap:4px;margin-inline-start:8px;flex:1}
+  header nav a{color:#e8f2f1;text-decoration:none;font-size:14px;font-weight:700;padding:7px 12px;border-radius:8px;white-space:nowrap}
+  header nav a:hover{background:rgba(255,255,255,.14);color:#fff}
   .lang-toggle{display:flex;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:99px;overflow:hidden;flex-shrink:0}
   .lang-toggle button{border:0;background:transparent;color:#fff;font:inherit;font-size:12.5px;font-weight:800;padding:6px 11px;cursor:pointer;min-height:34px}
   .lang-toggle button.active{background:var(--amber);color:#231a00}
   .btn{display:inline-block;border:0;border-radius:10px;padding:11px 20px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;text-decoration:none;text-align:center;min-height:46px}
-  .btn-amber{background:var(--amber);color:#231a00}.btn-navy{background:var(--navy2);color:#fff}
+  .btn-amber{background:var(--grad-amber);color:#231a00}.btn-navy{background:var(--navy2);color:#fff}
   .btn-ghost{background:#fff;color:var(--navy2);border:1px solid var(--line)}
   .btn-wa{background:#1faa55;color:#fff}
-  header .btn{padding:8px 14px;min-height:38px;font-size:13.5px}
-  main{max-width:1060px;margin:0 auto;padding:0 14px 40px}
-  .hero{padding:44px 6px 10px;text-align:center}
-  .hero .eye{width:86px;height:86px}
-  .hero h1{margin:10px 0 2px;font-size:34px;color:var(--navy);line-height:1.35}
+  header .btn{padding:8px 16px;min-height:38px;font-size:13.5px}
+  @media (max-width:760px){ header nav{display:none} header .logo span{display:none} }
+  main{max-width:1120px;margin:0 auto;padding:0 14px 44px}
+  /* ===== البطل ===== */
+  .hero{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:center;padding:46px 6px 8px}
+  .hero .geo{position:absolute;border-radius:24px;pointer-events:none;opacity:.5}
+  .geo.g1{width:150px;height:150px;background:rgba(246,157,18,.14);top:6px;inset-inline-end:38%;transform:rotate(18deg)}
+  .geo.g2{width:90px;height:90px;border:16px solid rgba(8,72,81,.10);border-radius:50%;bottom:0;inset-inline-start:30%}
+  .geo.g3{width:54px;height:54px;background:rgba(8,72,81,.10);bottom:26px;inset-inline-end:6px;transform:rotate(-12deg);border-radius:14px}
+  .hero-txt{position:relative;z-index:2}
+  .hero-txt .full-logo{width:190px;max-width:60vw;height:auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px 10px;box-shadow:var(--shadow)}
+  .hero h1{margin:14px 0 4px;font-size:33px;color:var(--navy);line-height:1.45}
   .hero h1 .en{color:var(--amber-d)}
-  .hero .tag{font-size:18px;color:#33475b;margin:6px auto 4px;max-width:640px;line-height:1.9}
-  .hero .sub{font-size:14.5px;color:var(--muted);max-width:680px;margin:8px auto;line-height:1.9}
-  .hero .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
-  .hero .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:20px}
-  .hero .badges span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 13px;font-size:12.5px;font-weight:700;color:#33475b}
-  section{margin-top:38px}
+  .hero .sub{font-size:15.5px;color:#2e4a4f;margin:8px 0 0;max-width:520px;line-height:1.95}
+  .hero .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+  .hero .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+  .hero .badges span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 13px;font-size:12.5px;font-weight:700;color:#2e4a4f}
+  /* مجسّم الهاتف والبطاقات العائمة */
+  .hero-vis{position:relative;z-index:2;display:flex;justify-content:center;padding:18px 0 8px;min-height:480px}
+  .phone{width:262px;height:520px;background:#0b2227;border-radius:38px;padding:11px;box-shadow:var(--shadow-lg);position:relative;flex-shrink:0}
+  .phone .scr{background:#f4f8f7;border-radius:29px;height:100%;overflow:hidden;display:flex;flex-direction:column}
+  .phone .notch{width:96px;height:17px;background:#0b2227;border-radius:0 0 10px 10px;margin:0 auto;position:relative;z-index:3}
+  .ph-head{background:linear-gradient(135deg,var(--navy),var(--navy3));color:#fff;padding:8px 12px 10px;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800}
+  .ph-head img{height:22px;background:#fff;border-radius:5px;padding:1px 3px}
+  .ph-body{padding:10px;display:flex;flex-direction:column;gap:8px;font-size:11px;line-height:1.55}
+  .ph-sec{font-weight:800;color:var(--navy2);font-size:11.5px}
+  .ph-item{background:#fff;border:1px solid var(--line);border-radius:9px;padding:6px 8px;display:flex;align-items:center;gap:7px;color:#2e4a4f}
+  .ph-item .ok{width:16px;height:16px;flex-shrink:0;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center}
+  .ph-item .ok svg{width:10px;height:10px}
+  .ph-vio{background:#fff;border:1.5px solid var(--amber);border-radius:11px;overflow:hidden}
+  .ph-vio .ph-photo{display:block;width:100%;height:auto}
+  .ph-vio .vb{padding:7px 9px}
+  .ph-vio .vt{font-weight:900;color:var(--red);font-size:11.5px;display:flex;align-items:center;gap:5px}
+  .ph-vio .vd{color:#2e4a4f}
+  .ph-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+  .ph-chips span{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:1px 8px;font-size:10px;font-weight:700;color:var(--navy2);display:inline-flex;align-items:center;gap:4px}
+  .ph-chips svg{width:10px;height:10px}
+  .ph-bar{margin-top:auto;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:7px 4px}
+  .ph-bar i{width:20px;height:20px;border-radius:6px;background:var(--bg);display:block}
+  .ph-bar i.on{background:var(--amber)}
+  .fcard{position:absolute;background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow-lg);padding:10px 13px;font-size:12px;line-height:1.6;max-width:218px;z-index:4}
+  .fcard .ft{font-weight:900;color:var(--navy2);display:flex;align-items:center;gap:6px;font-size:12.5px}
+  .fcard .fd{color:var(--muted)}
+  .fc-ai{top:26px;inset-inline-start:-6px}
+  .fc-comp{bottom:118px;inset-inline-start:-14px;text-align:center}
+  .fc-comp .ring{width:62px;height:62px;margin:0 auto 2px}
+  .fc-late{bottom:16px;inset-inline-end:-4px;border-color:#f3c1bd}
+  .fc-late .ft{color:var(--red)}
+  .ex-chip{display:inline-block;background:var(--navy2);color:#fff;border-radius:99px;padding:1px 10px;font-size:10.5px;font-weight:800;vertical-align:middle}
+  /* بطاقة التنبيهات الحية */
+  .alerts{top:64px;inset-inline-end:-16px;width:224px;max-width:224px;padding:12px 13px}
+  .alerts .ahead{display:flex;align-items:center;gap:7px;font-weight:900;color:var(--navy2);font-size:13px;margin-bottom:8px}
+  .pulse{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgba(179,38,30,.5);animation:pl 1.8s infinite}
+  @keyframes pl{70%{box-shadow:0 0 0 8px rgba(179,38,30,0)}100%{box-shadow:0 0 0 0 rgba(179,38,30,0)}}
+  .alerts .arow{display:flex;gap:8px;padding:7px 0;border-top:1px dashed var(--line);font-size:11.5px;line-height:1.55}
+  .alerts .arow:first-of-type{border-top:0}
+  .alerts .dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0}
+  .alerts .at{color:#2e4a4f;font-weight:700}
+  .alerts .aw{color:var(--muted);font-size:10.5px}
+  @media (max-width:980px){ .hero{grid-template-columns:1fr} .hero-vis{min-height:0;flex-direction:column;align-items:center;gap:12px} .fcard{position:static;max-width:340px;width:100%} .alerts{width:100%;max-width:340px} }
+  /* ===== شريط الأرقام ===== */
+  .stats{margin-top:30px;background:linear-gradient(135deg,var(--navy),var(--navy3));border-radius:var(--radius);color:#fff;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:20px 12px;box-shadow:var(--shadow)}
+  .stats .st{text-align:center;padding:4px 6px}
+  .stats .st+.st{border-inline-start:1px solid rgba(255,255,255,.18)}
+  .stats .v{font-size:27px;font-weight:900;color:var(--amber-l);line-height:1.25}
+  .stats .l{font-size:12.5px;color:#cfe0de;font-weight:700}
+  @media (max-width:640px){ .stats{grid-template-columns:repeat(2,1fr)} .stats .st+.st{border-inline-start:0} }
+  section{margin-top:42px}
   h2.sec{font-size:22px;color:var(--navy);margin:0 0 6px;text-align:center}
   p.sec-sub{text-align:center;color:var(--muted);margin:0 auto 18px;max-width:640px;font-size:14.5px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
   .feat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
-  .feat .ic{font-size:26px;line-height:1}
-  .feat h3{margin:8px 0 4px;font-size:16px;color:var(--navy2)}
+  .feat .ic{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,rgba(246,157,18,.18),rgba(8,72,81,.12));display:flex;align-items:center;justify-content:center}
+  .feat .ic svg{width:25px;height:25px}
+  .feat h3{margin:10px 0 4px;font-size:16px;color:var(--navy2)}
   .feat p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.85}
   .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
   .step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
-  .step .n{width:34px;height:34px;border-radius:50%;background:var(--amber);color:#231a00;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .step .n{width:34px;height:34px;border-radius:50%;background:var(--grad-amber);color:#231a00;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px}
   .step h3{margin:10px 0 4px;font-size:15.5px;color:var(--navy2)}
   .step p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.85}
+  /* ===== اللوحة المصغرة ===== */
+  .dash{background:linear-gradient(160deg,var(--navy2),var(--navy3));border-radius:20px;padding:22px;box-shadow:var(--shadow-lg);color:#fff}
+  .dash .dgrid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+  @media (max-width:760px){ .dash .dgrid{grid-template-columns:1fr} }
+  .dcard{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px}
+  .dcard h3{margin:0 0 12px;font-size:14.5px;color:#fff;display:flex;align-items:center;gap:8px}
+  .dcard h3 .ex-chip{background:var(--amber);color:#231a00}
+  .brow{margin-bottom:12px;font-size:12.5px}
+  .brow .bl{display:flex;justify-content:space-between;color:#d7e6e4;font-weight:700;margin-bottom:4px}
+  .brow .bl b{color:#fff}
+  .track{height:10px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+  .fill{height:100%;border-radius:99px;background:var(--grad-amber)}
+  .fill.g{background:linear-gradient(90deg,#2ea36b,#57c184)}
+  .counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:14px}
+  .counts .c{background:rgba(255,255,255,.08);border-radius:11px;padding:9px 4px}
+  .counts .cv{font-size:21px;font-weight:900;line-height:1.3}
+  .counts .cl{font-size:11px;color:#cfe0de;font-weight:700}
+  .c.open .cv{color:var(--amber-l)} .c.closed .cv{color:#57c184} .c.over .cv{color:#ff9d94}
+  .prog-l{display:flex;justify-content:space-between;font-size:12.5px;color:#d7e6e4;font-weight:700;margin-bottom:4px}
+  .prog-l b{color:#fff}
+  /* ===== الأسعار (حاويات مجمّلة فقط — النصوص كما هي) ===== */
   .markets{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 18px}
-  .markets button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:9px 18px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;color:#33475b;min-height:42px}
+  .markets button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:9px 18px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;color:#2e4a4f;min-height:42px}
   .markets button.active{background:var(--navy2);color:#fff;border-color:var(--navy2)}
   .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:stretch}
   .plan{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column}
   .plan.hot{border:2px solid var(--amber);position:relative}
-  .plan .pop{position:absolute;top:-13px;inset-inline-start:18px;background:var(--amber);color:#231a00;border-radius:99px;padding:2px 12px;font-size:12px;font-weight:900}
+  .plan .pop{position:absolute;top:-13px;inset-inline-start:18px;background:var(--grad-amber);color:#231a00;border-radius:99px;padding:2px 12px;font-size:12px;font-weight:900}
   .plan h3{margin:0;font-size:18px;color:var(--navy2)}
   .plan .for{font-size:13px;color:var(--muted);margin:2px 0 10px}
   .plan .price{font-size:30px;font-weight:900;color:var(--navy);line-height:1.3}
   .plan .price small{font-size:14px;color:var(--muted);font-weight:700}
   .plan ul{margin:12px 0 18px;padding:0;list-style:none;font-size:13.5px;line-height:2}
   .plan ul li::before{content:"✓ ";color:var(--green);font-weight:900}
-  .plan ul li.no{color:#9db2c1}.plan ul li.no::before{content:"— ";color:#9db2c1}
+  .plan ul li.no{color:#9db8b4}.plan ul li.no::before{content:"— ";color:#9db8b4}
   .plan .btn{margin-top:auto}
   .note-box{background:#fff7ed;border:1px solid #fed7aa;border-radius:var(--radius);padding:16px 18px;font-size:13.5px;line-height:1.9;color:#7c4a03}
   .legal{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
   .legal h3{margin:0 0 6px;color:var(--navy2);font-size:16px}
-  .legal p{margin:0 0 10px;font-size:13.5px;color:#41566a;line-height:1.9}
+  .legal p{margin:0 0 10px;font-size:13.5px;color:#3c585c;line-height:1.9}
   footer{margin-top:40px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.9;padding:0 10px}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">
-    <svg width="27" height="27" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 8.7-8 11C7.4 19.7 4 16 4 11V5l8-3z" fill="#f59e0b"/><path d="M5.8 12c1.8-2.6 3.9-3.9 6.2-3.9s4.4 1.3 6.2 3.9c-1.8 2.6-3.9 3.9-6.2 3.9S7.6 14.6 5.8 12z" fill="#0b2436"/><circle cx="12" cy="12" r="2.1" fill="#f59e0b"/></svg>
+    <img class="brand-mark" src="../logo-mark-source.png" alt="" aria-hidden="true">
     <span data-i18n="brand_full">عين السلامة | HSEye</span>
   </div>
+  <nav>
+    <a href="#features" data-i18n="nav_feat">المزايا</a>
+    <a href="#how" data-i18n="nav_how">كيف يعمل</a>
+    <a href="#dash" data-i18n="nav_dash">اللوحة</a>
+    <a href="#pricing" data-i18n="nav_price">الباقات</a>
+  </nav>
   <div class="lang-toggle" role="group" aria-label="Language">
     <button type="button" id="langAr">عربي</button>
     <button type="button" id="langEn">EN</button>
   </div>
-  <a class="btn btn-amber" href="../" data-i18n="cta_try">جرّب النسخة التجريبية</a>
+  <a class="btn btn-amber" href="#pricing" data-i18n="cta_order">اطلب الآن</a>
 </header>
 <main>
+  <!-- ===== البطل ===== -->
   <div class="hero">
-    <svg class="eye" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="20" fill="#0b2436"/><path d="M50 10 L79 21.5 V48 C79 68.5 65.8 81.8 50 90 C34.2 81.8 21 68.5 21 48 V21.5 Z" fill="#f59e0b"/><path d="M31 50 C38 39.5 43.5 36 50 36 C56.5 36 62 39.5 69 50 C62 60.5 56.5 64 50 64 C43.5 64 38 60.5 31 50 Z" fill="#0b2436"/><circle cx="50" cy="50" r="8.5" fill="#f59e0b"/></svg>
-    <h1><span data-i18n="hero_name">عين السلامة</span> <span class="en">HSEye</span></h1>
-    <p class="tag" data-i18n="tagline">عين مهندس السلامة في الموقع: صوّر، وثّق، وتابع حتى الإغلاق</p>
-    <p class="sub" data-i18n="hero_sub">أداة تفتيش سلامة احترافية تعمل على جوال المهندس في الموقع — بالعربية والإنجليزية، دون اتصال، وبسعر شركة ثابت لا يزيد بزيادة عدد المفتشين.</p>
-    <div class="cta">
-      <a class="btn btn-navy" href="../" data-i18n="cta_try2">جرّب النسخة التجريبية مجانًا</a>
-      <a class="btn btn-ghost" href="#pricing" data-i18n="cta_pricing">شاهد الأسعار</a>
+    <span class="geo g1"></span><span class="geo g2"></span><span class="geo g3"></span>
+    <div class="hero-txt">
+      <img class="full-logo" src="../logo-full.png" alt="" aria-hidden="true">
+      <h1 data-i18n="tagline">عين مهندس السلامة في الموقع: صوّر، وثّق، وتابع حتى الإغلاق</h1>
+      <p class="sub" data-i18n="hero_sub">أداة تفتيش سلامة احترافية تعمل على جوال المهندس في الموقع — بالعربية والإنجليزية، دون اتصال، وبسعر شركة ثابت لا يزيد بزيادة عدد المفتشين.</p>
+      <div class="cta">
+        <a class="btn btn-navy" href="../" data-i18n="cta_try2">جرّب النسخة التجريبية مجانًا</a>
+        <a class="btn btn-amber" href="#pricing" data-i18n="cta_order2">اطلب تفعيلك</a>
+      </div>
+      <div class="badges">
+        <span data-i18n="b1">60 بند فحص · 12 مجالًا</span>
+        <span data-i18n="b2">عربي + English بالكامل</span>
+        <span data-i18n="b3">يعمل دون اتصال</span>
+        <span data-i18n="b4">سعر شركة ثابت — لا سعر لكل مستخدم</span>
+      </div>
     </div>
-    <div class="badges">
-      <span data-i18n="b1">60 بند فحص · 12 مجالًا</span>
-      <span data-i18n="b2">عربي + English بالكامل</span>
-      <span data-i18n="b3">يعمل دون اتصال</span>
-      <span data-i18n="b4">سعر شركة ثابت — لا سعر لكل مستخدم</span>
+    <div class="hero-vis">
+      <div class="phone" aria-hidden="true">
+        <div class="scr">
+          <div style="background:linear-gradient(135deg,var(--navy),var(--navy3))"><span class="notch" style="display:block"></span></div>
+          <div class="ph-head"><img src="../logo-mark-source.png" alt=""><span data-i18n="ph_app">عين السلامة — جولة تفتيش</span></div>
+          <div class="ph-body">
+            <div class="ph-sec" data-i18n="ph_check">قائمة الفحص — السقالات</div>
+            <div class="ph-item"><span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4"><path d="M4 13l5 5L20 7"/></svg></span><span data-i18n="ph_i1">بطاقة فحص السقالة محدثة ومعلّقة</span></div>
+            <div class="ph-item"><span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4"><path d="M4 13l5 5L20 7"/></svg></span><span data-i18n="ph_i2">حواجز حماية ومنصات كاملة</span></div>
+            <div class="ph-item"><span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4"><path d="M4 13l5 5L20 7"/></svg></span><span data-i18n="ph_i3">وسيلة صعود آمنة — سلم مثبت</span></div>
+            <div class="ph-vio">
+              <svg class="ph-photo" viewBox="0 0 240 96" role="img" aria-label="documented photo">
+                <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcd8d4"/><stop offset="1" stop-color="#e9f1ef"/></linearGradient></defs>
+                <rect width="240" height="96" fill="url(#sky)"/>
+                <rect y="78" width="240" height="18" fill="#084851"/>
+                <g stroke="#06373f" stroke-width="4"><path d="M30 78V22M66 78V22M30 40h36M30 60h36"/></g>
+                <rect x="24" y="16" width="48" height="6" fill="#f69d12"/>
+                <circle cx="150" cy="34" r="8" fill="#d96d1c"/><path d="M150 42v22M150 50l-12 8M150 50l12 8M142 82l8-18 8 18" stroke="#12262a" stroke-width="4" fill="none"/>
+                <path d="M196 20l13 22h-26z" fill="#f69d12" stroke="#06373f" stroke-width="2.5"/><text x="196" y="38" text-anchor="middle" font-size="14" font-weight="900" fill="#06373f">!</text>
+                <rect x="6" y="66" width="118" height="13" rx="3" fill="rgba(3,50,56,.85)"/><text x="11" y="76" font-size="8.5" fill="#fff">09-12-2026 · 09:41 · GPS ✓</text>
+              </svg>
+              <div class="vb">
+                <div class="vt" data-i18n="ph_vt">⚠ مخالفة موثّقة بالصورة</div>
+                <div class="vd" data-i18n="ph_vd">عامل على ارتفاع بلا حزام أمان</div>
+                <div class="ph-chips">
+                  <span><svg viewBox="0 0 24 24" fill="none" stroke="#06373f" stroke-width="2.4"><path d="M12 21s-7-6-7-11a7 7 0 1114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg><span data-i18n="ph_gps">موقع GPS موثّق</span></span>
+                  <span data-i18n="ph_time">اليوم · 09:41</span>
+                  <span>SHA-256 ✓</span>
+                </div>
+              </div>
+            </div>
+            <div class="ph-bar"><i class="on"></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="fcard fc-ai">
+        <div class="ft"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d96d1c" stroke-width="2.2"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg><span data-i18n="fc_ai_t">اقتراح ذكاء اصطناعي</span></div>
+        <div class="fd" data-i18n="fc_ai_d">رُصدت مخالفة محتملة في لقطة الجولة — بانتظار مراجعة المهندس واعتماده.</div>
+      </div>
+      <div class="fcard alerts">
+        <div class="ahead"><span class="pulse"></span><span data-i18n="al_title">تنبيهات حية</span><span class="ex-chip" data-i18n="ex_chip">مثال توضيحي</span></div>
+        <div class="arow"><span class="dot" style="background:var(--red)"></span><div><div class="at" data-i18n="al_1">مخالفة موثقة بالصورة — منطقة الرفع</div><div class="aw" data-i18n="al_1t">قبل ٥ دقائق</div></div></div>
+        <div class="arow"><span class="dot" style="background:var(--amber)"></span><div><div class="at" data-i18n="al_2">إجراء تصحيحي تجاوز مهلته — الكهرباء والعزل</div><div class="aw" data-i18n="al_2t">قبل ساعة</div></div></div>
+        <div class="arow"><span class="dot" style="background:var(--green)"></span><div><div class="at" data-i18n="al_3">تقرير جولة اليوم جاهز للمشاركة</div><div class="aw" data-i18n="al_3t">قبل ساعتين</div></div></div>
+      </div>
+      <div class="fcard fc-comp">
+        <svg class="ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" fill="none" stroke="#d3dede" stroke-width="7"/><circle cx="30" cy="30" r="25" fill="none" stroke="#147a3d" stroke-width="7" stroke-linecap="round" stroke-dasharray="157" stroke-dashoffset="13" transform="rotate(-90 30 30)"/><text x="30" y="35" text-anchor="middle" font-size="14" font-weight="900" fill="#06373f">92%</text></svg>
+        <div class="ft" style="justify-content:center" data-i18n="fc_comp_l">نسبة امتثال الجولة</div>
+        <div class="fd"><span class="ex-chip" data-i18n="ex_chip">مثال توضيحي</span></div>
+      </div>
+      <div class="fcard fc-late">
+        <div class="ft" data-i18n="fc_late_t">⏱ مخالفة متأخرة</div>
+        <div class="fd" data-i18n="fc_late_d">ملاحظة لم تُغلق في مهلتها — تصعّدت تلقائيًا إلى مخالفة متأخرة.</div>
+      </div>
     </div>
   </div>
 
-  <section>
+  <!-- ===== شريط الأرقام الصادقة ===== -->
+  <div class="stats">
+    <div class="st"><div class="v">60</div><div class="l" data-i18n="stat1l">بند فحص موثّق</div></div>
+    <div class="st"><div class="v">12</div><div class="l" data-i18n="stat2l">مجال سلامة متخصصًا</div></div>
+    <div class="st"><div class="v">2</div><div class="l" data-i18n="stat3l">لغة كاملة — عربي وإنجليزي</div></div>
+    <div class="st"><div class="v" data-i18n="stat4v">فوري</div><div class="l" data-i18n="stat4l">تقرير جاهز بنهاية الجولة</div></div>
+  </div>
+
+  <section id="features">
     <h2 class="sec" data-i18n="feat_title">لماذا HSEye؟</h2>
     <p class="sec-sub" data-i18n="feat_sub">كل ما يحتاجه مهندس السلامة في جولة التفتيش — من القائمة إلى الدليل المصوّر إلى إغلاق المخالفة.</p>
     <div class="grid">
-      <div class="feat"><div class="ic">📋</div><h3 data-i18n="f1t">60 بند فحص في 12 مجالًا</h3><p data-i18n="f1d">سقالات ورفع وأماكن مغلقة وكهرباء وLOTO وارتفاعات ولحام وحفر ومواد كيميائية وطوارئ وPPE وغيرها — بصياغة ميدانية قابلة للتحقق، مع خطط تصحيح موثقة لكل بند غير مطابق.</p></div>
-      <div class="feat"><div class="ic">📸</div><h3 data-i18n="f2t">كاميرا موثّقة لا تُزوَّر بسهولة</h3><p data-i18n="f2d">كل صورة أو لقطة فيديو تُختم بالتاريخ والوقت والموقع الجغرافي داخل الصورة نفسها، وتُحسب لها بصمة رقمية SHA-256 تثبت سلامة الملف من التعديل بعد الالتقاط.</p></div>
-      <div class="feat"><div class="ic">🤖</div><h3 data-i18n="f3t">رصد بمساعدة الذكاء الاصطناعي</h3><p data-i18n="f3d">صوّر جولة فيديو في موقعك، وسيقترح التحليل الملاحظات والمخالفات الظاهرة في اللقطات — ولا يصبح أي اقتراح سجلًا رسميًا إلا باعتماد مهندس السلامة نفسه.</p></div>
-      <div class="feat"><div class="ic">⏱️</div><h3 data-i18n="f4t">من الملاحظة إلى المخالفة تلقائيًا</h3><p data-i18n="f4d">لكل ملاحظة مهلة تصحيح حسب خطورتها (24 ساعة / 3 أيام / 7 أيام). ما لم يُغلق في مهلته — بإثبات صورة «بعد» موثقة — يتحول تلقائيًا إلى مخالفة متأخرة في تقاريرك.</p></div>
-      <div class="feat"><div class="ic">🔒</div><h3 data-i18n="f5t">بياناتك على جهازك</h3><p data-i18n="f5d">لا خادم لدينا تُرفع إليه صور مواقعك: التفتيشات والصور والتقارير محفوظة على جهازك أنت، والأداة تعمل كاملة دون اتصال بعد أول فتح.</p></div>
-      <div class="feat"><div class="ic">🌐</div><h3 data-i18n="f6t">عربي وإنجليزي — وسعر ثابت</h3><p data-i18n="f6d">واجهة وتقارير بالعربية أو الإنجليزية بضغطة واحدة، واشتراك سنوي واحد لشركتك مهما كان عدد مفتشيك — بلا تسعير لكل مقعد.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#06373f" stroke-width="1.9"><rect x="3" y="7" width="18" height="13" rx="2.5"/><circle cx="12" cy="13.5" r="3.6"/><path d="M8.5 7l1.4-2.4h4.2L15.5 7"/></svg></div><h3 data-i18n="f1t">كاميرا موثّقة لا تُزوَّر بسهولة</h3><p data-i18n="f1d">كل صورة أو لقطة فيديو تُختم بالتاريخ والوقت والموقع الجغرافي داخل الصورة نفسها، وتُحسب لها بصمة رقمية SHA-256 تثبت سلامة الملف من التعديل بعد الالتقاط.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#06373f" stroke-width="1.9"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.2l5-3v9.6l-5-3"/></svg></div><h3 data-i18n="f2t">جولة فيديو في الموقع</h3><p data-i18n="f2d">امشِ في موقعك وسجّل جولة فيديو قصيرة — تُستخرج اللقطات تلقائيًا وتُختم كل لقطة بالوقت والموقع والبصمة الرقمية، لتوثيق شامل بلا توقف عند كل خطر.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#06373f" stroke-width="1.9"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M18.5 15.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/></svg></div><h3 data-i18n="f3t">ذكاء Gemini — بمراجعة المهندس</h3><p data-i18n="f3d">تحليل Gemini يقترح الملاحظات والمخالفات الظاهرة في صورك ولقطات جولتك — ولا يصبح أي اقتراح سجلًا رسميًا إلا باعتماد مهندس السلامة نفسه بعد مراجعته.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#06373f" stroke-width="1.9"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M9 12l2 2 4-4.5M9 18h6"/></svg></div><h3 data-i18n="f4t">خطة تصحيح ومتابعة حتى الإغلاق</h3><p data-i18n="f4d">لكل ملاحظة خطة إجراء ومسؤول ومهلة حسب خطورتها (24 ساعة / 3 أيام / 7 أيام). ما لم يُغلق في مهلته — بإثبات صورة «بعد» موثقة — يتحول تلقائيًا إلى مخالفة متأخرة في تقاريرك.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#06373f" stroke-width="1.9"><path d="M2.5 9a15 15 0 0119 0M5.5 12.5a10 10 0 0113 0M8.6 16a5 5 0 016.8 0"/><circle cx="12" cy="19" r="1.3" fill="#06373f"/><path d="M4 4l16 16" stroke="#d96d1c"/></svg></div><h3 data-i18n="f5t">يعمل بلا إنترنت للالتقاط</h3><p data-i18n="f5d">الفحص والالتقاط والتوثيق يعمل كاملًا دون اتصال داخل الموقع بعد أول فتح — الاتصال مطلوب فقط عند تشغيل تحليل الذكاء الاصطناعي بمفتاحك أو مشاركة التقرير.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#06373f" stroke-width="1.9"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><rect x="9" y="10.5" width="6" height="5" rx="1"/><path d="M10.2 10.5V9a1.8 1.8 0 013.6 0v1.5"/></svg></div><h3 data-i18n="f6t">بياناتك على جهازك</h3><p data-i18n="f6d">لا خادم لدينا تُرفع إليه صور مواقعك: التفتيشات والصور والتقارير محفوظة على جهازك أنت، ولا نملك نسخة منها ولا نطّلع عليها.</p></div>
     </div>
   </section>
 
-  <section>
+  <section id="how">
     <h2 class="sec" data-i18n="how_title">كيف يعمل؟</h2>
-    <p class="sec-sub" data-i18n="how_sub">أربع خطوات من الجولة إلى التقرير المعتمد.</p>
+    <p class="sec-sub" data-i18n="how_sub">ثلاث خطوات من الجولة إلى التقرير المعتمد.</p>
     <div class="steps">
-      <div class="step"><div class="n">1</div><h3 data-i18n="s1t">افحص</h3><p data-i18n="s1d">افتح قائمة الفحص المناسبة لموقعك وقيّم البنود: مطابق / غير مطابق / لا ينطبق — النتيجة والتصنيف يظهران فورًا.</p></div>
-      <div class="step"><div class="n">2</div><h3 data-i18n="s2t">صوّر ووثّق</h3><p data-i18n="s2d">التقط صورة أو جولة فيديو لأي خطر — تُختم اللقطة بالوقت والموقع والبصمة الرقمية تلقائيًا.</p></div>
-      <div class="step"><div class="n">3</div><h3 data-i18n="s3t">راجِع واعتمد</h3><p data-i18n="s3d">التحليل يقترح ملاحظات ومخالفات من لقطاتك؛ أنت تراجع كل اقتراح وتعدّله أو ترفضه — ولا سجل رسمي دون اعتمادك.</p></div>
-      <div class="step"><div class="n">4</div><h3 data-i18n="s4t">تابع حتى الإغلاق</h3><p data-i18n="s4d">كل ملاحظة بمهلة ومسؤول، والإغلاق بصورة «بعد» موثقة. المتأخر يتصعّد لمخالفة، والتقرير النهائي بلغتك جاهز للطباعة والمشاركة.</p></div>
+      <div class="step"><div class="n">1</div><h3 data-i18n="s1t">افحص وصوّر</h3><p data-i18n="s1d">افتح قائمة الفحص المناسبة لموقعك وقيّم البنود: مطابق / غير مطابق / لا ينطبق، والتقط صورة أو جولة فيديو لأي خطر — تُختم اللقطة بالوقت والموقع والبصمة الرقمية تلقائيًا.</p></div>
+      <div class="step"><div class="n">2</div><h3 data-i18n="s2t">راجِع واعتمد</h3><p data-i18n="s2d">التحليل يقترح ملاحظات ومخالفات من لقطاتك؛ أنت تراجع كل اقتراح وتعدّله أو ترفضه — ولا سجل رسمي دون اعتمادك.</p></div>
+      <div class="step"><div class="n">3</div><h3 data-i18n="s3t">تابع حتى الإغلاق</h3><p data-i18n="s3d">كل ملاحظة بمهلة ومسؤول، والإغلاق بصورة «بعد» موثقة. المتأخر يتصعّد لمخالفة، والتقرير النهائي بلغتك جاهز للطباعة والمشاركة.</p></div>
+    </div>
+  </section>
+
+  <!-- ===== اللوحة المصغرة (مثال توضيحي) ===== -->
+  <section id="dash">
+    <h2 class="sec" data-i18n="dash_title">لوحة متابعة بنظرة واحدة</h2>
+    <p class="sec-sub" data-i18n="dash_sub">هكذا تُلخَّص نتائج جولاتك: درجات امتثال المجالات ومتابعة الإجراءات التصحيحية حتى الإغلاق. <span class="ex-chip" data-i18n="ex_chip">مثال توضيحي</span></p>
+    <div class="dash">
+      <div class="dgrid">
+        <div class="dcard">
+          <h3><span data-i18n="db_t1">امتثال المجالات — آخر جولة</span> <span class="ex-chip" data-i18n="ex_chip">مثال توضيحي</span></h3>
+          <div class="brow"><div class="bl"><span data-i18n="db_c1">السقالات</span><b>92%</b></div><div class="track"><div class="fill g" style="width:92%"></div></div></div>
+          <div class="brow"><div class="bl"><span data-i18n="db_c4">معدات الوقاية الشخصية</span><b>85%</b></div><div class="track"><div class="fill g" style="width:85%"></div></div></div>
+          <div class="brow"><div class="bl"><span data-i18n="db_c2">الكهرباء والعزل (LOTO)</span><b>78%</b></div><div class="track"><div class="fill" style="width:78%"></div></div></div>
+          <div class="brow" style="margin-bottom:0"><div class="bl"><span data-i18n="db_c3">العمل على ارتفاعات</span><b>64%</b></div><div class="track"><div class="fill" style="width:64%"></div></div></div>
+        </div>
+        <div class="dcard">
+          <h3><span data-i18n="db_t2">متابعة المخالفات والإجراءات</span> <span class="ex-chip" data-i18n="ex_chip">مثال توضيحي</span></h3>
+          <div class="counts">
+            <div class="c open"><div class="cv">6</div><div class="cl" data-i18n="db_open">مفتوحة</div></div>
+            <div class="c closed"><div class="cv">14</div><div class="cl" data-i18n="db_closed">مغلقة</div></div>
+            <div class="c over"><div class="cv">2</div><div class="cl" data-i18n="db_over">متأخرة</div></div>
+          </div>
+          <div class="prog-l"><span data-i18n="db_prog_l">نسبة الإغلاق في الموعد</span><b>78%</b></div>
+          <div class="track"><div class="fill g" style="width:78%"></div></div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -204,22 +386,36 @@
   const I18N = {
     ar: {
       brand_full: 'عين السلامة | HSEye', cta_try: 'جرّب النسخة التجريبية',
+      nav_feat: 'المزايا', nav_how: 'كيف يعمل', nav_dash: 'اللوحة', nav_price: 'الباقات', cta_order: 'اطلب الآن', cta_order2: 'اطلب تفعيلك',
       hero_name: 'عين السلامة', tagline: 'عين مهندس السلامة في الموقع: صوّر، وثّق، وتابع حتى الإغلاق',
       hero_sub: 'أداة تفتيش سلامة احترافية تعمل على جوال المهندس في الموقع — بالعربية والإنجليزية، دون اتصال، وبسعر شركة ثابت لا يزيد بزيادة عدد المفتشين.',
       cta_try2: 'جرّب النسخة التجريبية مجانًا', cta_pricing: 'شاهد الأسعار',
       b1: '60 بند فحص · 12 مجالًا', b2: 'عربي + English بالكامل', b3: 'يعمل دون اتصال', b4: 'سعر شركة ثابت — لا سعر لكل مستخدم',
+      ph_app: 'عين السلامة — جولة تفتيش', ph_check: 'قائمة الفحص — السقالات',
+      ph_i1: 'بطاقة فحص السقالة محدثة ومعلّقة', ph_i2: 'حواجز حماية ومنصات كاملة', ph_i3: 'وسيلة صعود آمنة — سلم مثبت',
+      ph_vt: '⚠ مخالفة موثّقة بالصورة', ph_vd: 'عامل على ارتفاع بلا حزام أمان', ph_gps: 'موقع GPS موثّق', ph_time: 'اليوم · 09:41',
+      fc_ai_t: 'اقتراح ذكاء اصطناعي', fc_ai_d: 'رُصدت مخالفة محتملة في لقطة الجولة — بانتظار مراجعة المهندس واعتماده.',
+      fc_comp_l: 'نسبة امتثال الجولة', fc_late_t: '⏱ مخالفة متأخرة', fc_late_d: 'ملاحظة لم تُغلق في مهلتها — تصعّدت تلقائيًا إلى مخالفة متأخرة.',
+      al_title: 'تنبيهات حية', ex_chip: 'مثال توضيحي',
+      al_1: 'مخالفة موثقة بالصورة — منطقة الرفع', al_1t: 'قبل ٥ دقائق',
+      al_2: 'إجراء تصحيحي تجاوز مهلته — الكهرباء والعزل', al_2t: 'قبل ساعة',
+      al_3: 'تقرير جولة اليوم جاهز للمشاركة', al_3t: 'قبل ساعتين',
+      stat1l: 'بند فحص موثّق', stat2l: 'مجال سلامة متخصصًا', stat3l: 'لغة كاملة — عربي وإنجليزي', stat4v: 'فوري', stat4l: 'تقرير جاهز بنهاية الجولة',
       feat_title: 'لماذا HSEye؟', feat_sub: 'كل ما يحتاجه مهندس السلامة في جولة التفتيش — من القائمة إلى الدليل المصوّر إلى إغلاق المخالفة.',
-      f1t: '60 بند فحص في 12 مجالًا', f1d: 'سقالات ورفع وأماكن مغلقة وكهرباء وLOTO وارتفاعات ولحام وحفر ومواد كيميائية وطوارئ وPPE وغيرها — بصياغة ميدانية قابلة للتحقق، مع خطط تصحيح موثقة لكل بند غير مطابق.',
-      f2t: 'كاميرا موثّقة لا تُزوَّر بسهولة', f2d: 'كل صورة أو لقطة فيديو تُختم بالتاريخ والوقت والموقع الجغرافي داخل الصورة نفسها، وتُحسب لها بصمة رقمية SHA-256 تثبت سلامة الملف من التعديل بعد الالتقاط.',
-      f3t: 'رصد بمساعدة الذكاء الاصطناعي', f3d: 'صوّر جولة فيديو في موقعك، وسيقترح التحليل الملاحظات والمخالفات الظاهرة في اللقطات — ولا يصبح أي اقتراح سجلًا رسميًا إلا باعتماد مهندس السلامة نفسه.',
-      f4t: 'من الملاحظة إلى المخالفة تلقائيًا', f4d: 'لكل ملاحظة مهلة تصحيح حسب خطورتها (24 ساعة / 3 أيام / 7 أيام). ما لم يُغلق في مهلته — بإثبات صورة «بعد» موثقة — يتحول تلقائيًا إلى مخالفة متأخرة في تقاريرك.',
-      f5t: 'بياناتك على جهازك', f5d: 'لا خادم لدينا تُرفع إليه صور مواقعك: التفتيشات والصور والتقارير محفوظة على جهازك أنت، والأداة تعمل كاملة دون اتصال بعد أول فتح.',
-      f6t: 'عربي وإنجليزي — وسعر ثابت', f6d: 'واجهة وتقارير بالعربية أو الإنجليزية بضغطة واحدة، واشتراك سنوي واحد لشركتك مهما كان عدد مفتشيك — بلا تسعير لكل مقعد.',
-      how_title: 'كيف يعمل؟', how_sub: 'أربع خطوات من الجولة إلى التقرير المعتمد.',
-      s1t: 'افحص', s1d: 'افتح قائمة الفحص المناسبة لموقعك وقيّم البنود: مطابق / غير مطابق / لا ينطبق — النتيجة والتصنيف يظهران فورًا.',
-      s2t: 'صوّر ووثّق', s2d: 'التقط صورة أو جولة فيديو لأي خطر — تُختم اللقطة بالوقت والموقع والبصمة الرقمية تلقائيًا.',
-      s3t: 'راجِع واعتمد', s3d: 'التحليل يقترح ملاحظات ومخالفات من لقطاتك؛ أنت تراجع كل اقتراح وتعدّله أو ترفضه — ولا سجل رسمي دون اعتمادك.',
-      s4t: 'تابع حتى الإغلاق', s4d: 'كل ملاحظة بمهلة ومسؤول، والإغلاق بصورة «بعد» موثقة. المتأخر يتصعّد لمخالفة، والتقرير النهائي بلغتك جاهز للطباعة والمشاركة.',
+      f1t: 'كاميرا موثّقة لا تُزوَّر بسهولة', f1d: 'كل صورة أو لقطة فيديو تُختم بالتاريخ والوقت والموقع الجغرافي داخل الصورة نفسها، وتُحسب لها بصمة رقمية SHA-256 تثبت سلامة الملف من التعديل بعد الالتقاط.',
+      f2t: 'جولة فيديو في الموقع', f2d: 'امشِ في موقعك وسجّل جولة فيديو قصيرة — تُستخرج اللقطات تلقائيًا وتُختم كل لقطة بالوقت والموقع والبصمة الرقمية، لتوثيق شامل بلا توقف عند كل خطر.',
+      f3t: 'ذكاء Gemini — بمراجعة المهندس', f3d: 'تحليل Gemini يقترح الملاحظات والمخالفات الظاهرة في صورك ولقطات جولتك — ولا يصبح أي اقتراح سجلًا رسميًا إلا باعتماد مهندس السلامة نفسه بعد مراجعته.',
+      f4t: 'خطة تصحيح ومتابعة حتى الإغلاق', f4d: 'لكل ملاحظة خطة إجراء ومسؤول ومهلة حسب خطورتها (24 ساعة / 3 أيام / 7 أيام). ما لم يُغلق في مهلته — بإثبات صورة «بعد» موثقة — يتحول تلقائيًا إلى مخالفة متأخرة في تقاريرك.',
+      f5t: 'يعمل بلا إنترنت للالتقاط', f5d: 'الفحص والالتقاط والتوثيق يعمل كاملًا دون اتصال داخل الموقع بعد أول فتح — الاتصال مطلوب فقط عند تشغيل تحليل الذكاء الاصطناعي بمفتاحك أو مشاركة التقرير.',
+      f6t: 'بياناتك على جهازك', f6d: 'لا خادم لدينا تُرفع إليه صور مواقعك: التفتيشات والصور والتقارير محفوظة على جهازك أنت، ولا نملك نسخة منها ولا نطّلع عليها.',
+      how_title: 'كيف يعمل؟', how_sub: 'ثلاث خطوات من الجولة إلى التقرير المعتمد.',
+      s1t: 'افحص وصوّر', s1d: 'افتح قائمة الفحص المناسبة لموقعك وقيّم البنود: مطابق / غير مطابق / لا ينطبق، والتقط صورة أو جولة فيديو لأي خطر — تُختم اللقطة بالوقت والموقع والبصمة الرقمية تلقائيًا.',
+      s2t: 'راجِع واعتمد', s2d: 'التحليل يقترح ملاحظات ومخالفات من لقطاتك؛ أنت تراجع كل اقتراح وتعدّله أو ترفضه — ولا سجل رسمي دون اعتمادك.',
+      s3t: 'تابع حتى الإغلاق', s3d: 'كل ملاحظة بمهلة ومسؤول، والإغلاق بصورة «بعد» موثقة. المتأخر يتصعّد لمخالفة، والتقرير النهائي بلغتك جاهز للطباعة والمشاركة.',
+      dash_title: 'لوحة متابعة بنظرة واحدة', dash_sub: 'هكذا تُلخَّص نتائج جولاتك: درجات امتثال المجالات ومتابعة الإجراءات التصحيحية حتى الإغلاق.',
+      db_t1: 'امتثال المجالات — آخر جولة', db_t2: 'متابعة المخالفات والإجراءات',
+      db_c1: 'السقالات', db_c2: 'الكهرباء والعزل (LOTO)', db_c3: 'العمل على ارتفاعات', db_c4: 'معدات الوقاية الشخصية',
+      db_open: 'مفتوحة', db_closed: 'مغلقة', db_over: 'متأخرة', db_prog_l: 'نسبة الإغلاق في الموعد',
       price_title: 'أسعار ثابتة لشركتك — لا لكل مستخدم', price_sub: 'اشتراك سنوي واحد يغطي شركتك. اختر سوقك لعرض الأسعار بعملته:',
       mk_sar: 'الخليج (ر.س)', mk_egp: 'مصر (ج.م)', mk_usd: 'العالم (USD)',
       p1t: 'الأساسية', p1f: 'لشركة صغيرة أو موقع واحد', p1a: '60 بند فحص في 12 مجالًا', p1b: 'تقارير عربية وإنجليزية نظيفة بلا ختم تجريبي', p1c: 'خطط تصحيح موثقة لكل بند غير مطابق', p1d: 'حتى 3 أجهزة مفعّلة لشركتك', p1e: 'عمل كامل دون اتصال', p1x: 'تحليل الذكاء الاصطناعي للصور والفيديو',
@@ -235,22 +431,36 @@
     },
     en: {
       brand_full: 'HSEye | عين السلامة', cta_try: 'Try the demo',
+      nav_feat: 'Features', nav_how: 'How it works', nav_dash: 'Dashboard', nav_price: 'Plans', cta_order: 'Order now', cta_order2: 'Get your activation',
       hero_name: 'HSEye', tagline: 'The safety engineer\u2019s eye on site — capture it, document it, close it.',
       hero_sub: 'A professional safety inspection tool that runs on the engineer\u2019s phone on site — fully in Arabic & English, fully offline, at one fixed company price that never grows with your inspector count.',
       cta_try2: 'Try the free demo', cta_pricing: 'See pricing',
       b1: '60 checklist items · 12 fields', b2: 'Fully Arabic + English', b3: 'Works fully offline', b4: 'Fixed company price — no per-seat fees',
+      ph_app: 'HSEye — inspection tour', ph_check: 'Checklist — Scaffolding',
+      ph_i1: 'Scaffold inspection tag up to date', ph_i2: 'Guardrails & platforms complete', ph_i3: 'Safe access — secured ladder',
+      ph_vt: '⚠ Photo-documented violation', ph_vd: 'Worker at height without a safety harness', ph_gps: 'GPS location documented', ph_time: 'Today · 09:41',
+      fc_ai_t: 'AI suggestion', fc_ai_d: 'A possible violation was spotted in a tour frame — awaiting the engineer\u2019s review and approval.',
+      fc_comp_l: 'Tour compliance score', fc_late_t: '⏱ Overdue violation', fc_late_d: 'An observation not closed by its deadline — automatically escalated to an overdue violation.',
+      al_title: 'Live alerts', ex_chip: 'Illustrative example',
+      al_1: 'Photo-documented violation — lifting zone', al_1t: '5 minutes ago',
+      al_2: 'Corrective action past its deadline — electrical & LOTO', al_2t: '1 hour ago',
+      al_3: 'Today\u2019s tour report is ready to share', al_3t: '2 hours ago',
+      stat1l: 'documented checklist items', stat2l: 'specialised safety fields', stat3l: 'full languages — Arabic & English', stat4v: 'Instant', stat4l: 'report ready at tour end',
       feat_title: 'Why HSEye?', feat_sub: 'Everything a safety engineer needs on an inspection tour — from the checklist to photo evidence to violation closure.',
-      f1t: '60 items across 12 fields', f1d: 'Scaffolding, lifting, confined spaces, electrical & LOTO, work at height, hot work, excavation, chemicals, emergencies, PPE and more — field-verifiable wording, with a documented corrective plan for every non-compliant item.',
-      f2t: 'Documented camera evidence', f2d: 'Every photo or video frame is stamped with the date, time and GPS location inside the image itself, and given a SHA-256 fingerprint proving the file was not altered after capture.',
-      f3t: 'AI-assisted monitoring', f3d: 'Film a video tour of your site and the analysis will suggest the observations and violations visible in the frames — and no suggestion becomes an official record until the safety engineer approves it.',
-      f4t: 'Observation → violation, automatically', f4d: 'Every observation carries a correction deadline by severity (24 hours / 3 days / 7 days). Anything not closed in time — proven by a documented “after” photo — escalates automatically into an overdue violation in your reports.',
-      f5t: 'Your data stays on your device', f5d: 'We run no server for your site photos: inspections, photos and reports are stored on your own device, and the tool works fully offline after the first open.',
-      f6t: 'Arabic & English — one fixed price', f6d: 'Interface and reports in Arabic or English at one tap, and a single yearly subscription for your company however many inspectors you have — no per-seat pricing.',
-      how_title: 'How it works', how_sub: 'Four steps from the tour to the approved report.',
-      s1t: 'Inspect', s1d: 'Open the checklist for your site and rate each item: Compliant / Non-compliant / N/A — score and rating appear instantly.',
-      s2t: 'Capture & document', s2d: 'Take a photo or a video tour of any hazard — the frame is stamped with time, location and a digital fingerprint automatically.',
-      s3t: 'Review & approve', s3d: 'The analysis suggests observations and violations from your frames; you review, edit or reject each one — no official record without your approval.',
-      s4t: 'Track to closure', s4d: 'Every observation has a deadline and an owner, and closure needs a documented “after” photo. Overdue items escalate to violations, and the final report in your language is ready to print and share.',
+      f1t: 'Documented camera evidence', f1d: 'Every photo or video frame is stamped with the date, time and GPS location inside the image itself, and given a SHA-256 fingerprint proving the file was not altered after capture.',
+      f2t: 'On-site video tour', f2d: 'Walk your site and record a short video tour — frames are extracted automatically and each frame is stamped with time, location and a digital fingerprint, for complete documentation without stopping at every hazard.',
+      f3t: 'Gemini AI — engineer-reviewed', f3d: 'Gemini analysis suggests the observations and violations visible in your photos and tour frames — and no suggestion becomes an official record until the safety engineer reviews and approves it.',
+      f4t: 'Corrective plan & follow-up to closure', f4d: 'Every observation carries an action plan, an owner and a deadline by severity (24 hours / 3 days / 7 days). Anything not closed in time — proven by a documented “after” photo — escalates automatically into an overdue violation in your reports.',
+      f5t: 'Works offline for capture', f5d: 'Inspection, capture and documentation work fully offline on site after the first open — a connection is only needed when you run AI analysis with your own key or share the report.',
+      f6t: 'Your data stays on your device', f6d: 'We run no server for your site photos: inspections, photos and reports are stored on your own device — we hold no copy and cannot see them.',
+      how_title: 'How it works', how_sub: 'Three steps from the tour to the approved report.',
+      s1t: 'Inspect & capture', s1d: 'Open the checklist for your site and rate each item: Compliant / Non-compliant / N/A, and take a photo or a video tour of any hazard — the frame is stamped with time, location and a digital fingerprint automatically.',
+      s2t: 'Review & approve', s2d: 'The analysis suggests observations and violations from your frames; you review, edit or reject each one — no official record without your approval.',
+      s3t: 'Track to closure', s3d: 'Every observation has a deadline and an owner, and closure needs a documented “after” photo. Overdue items escalate to violations, and the final report in your language is ready to print and share.',
+      dash_title: 'A follow-up dashboard at a glance', dash_sub: 'This is how your tour results are summarised: field compliance scores and corrective-action follow-up through to closure.',
+      db_t1: 'Field compliance — latest tour', db_t2: 'Violation & action follow-up',
+      db_c1: 'Scaffolding', db_c2: 'Electrical & LOTO', db_c3: 'Working at Height', db_c4: 'Personal Protective Equipment (PPE)',
+      db_open: 'Open', db_closed: 'Closed', db_over: 'Overdue', db_prog_l: 'On-time closure rate',
       price_title: 'Fixed prices for your company — not per user', price_sub: 'One yearly subscription covers your company. Choose your market to see prices in its currency:',
       mk_sar: 'Gulf (SAR)', mk_egp: 'Egypt (EGP)', mk_usd: 'World (USD)',
       p1t: 'Basic', p1f: 'For a small company or a single site', p1a: '60 checklist items in 12 fields', p1b: 'Clean Arabic & English reports — no demo stamp', p1c: 'Documented corrective plans for non-compliant items', p1d: 'Up to 3 activated devices for your company', p1e: 'Full offline operation', p1x: 'AI analysis of photos & video',
