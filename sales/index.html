@@ -431,7 +431,7 @@
       wa_msg: 'مرحبًا، أرغب في الاشتراك في عين السلامة HSEye — الفئة: {tier}، السوق: {market}، السعر المعروض: {price}. أرسلوا لي خطوات الدفع والتفعيل من فضلكم.'
     },
     en: {
-      brand_full: 'HSEye | عين السلامة', cta_try: 'Try the demo',
+      brand_full: 'HSEye | Safety Inspection', cta_try: 'Try the demo',
       nav_feat: 'Features', nav_how: 'How it works', nav_dash: 'Dashboard', nav_price: 'Plans', cta_order: 'Order now', cta_order2: 'Get your activation',
       hero_name: 'HSEye', tagline: 'The safety engineer\u2019s eye on site — capture it, document it, close it.',
       hero_sub: 'A professional safety inspection tool that runs on the engineer\u2019s phone on site — fully in Arabic & English, fully offline, at one fixed company price that never grows with your inspector count.',
@@ -472,7 +472,7 @@
       honest: 'In full honesty: HSEye is a documentation and organisation tool for the safety engineer — not a replacement for one. AI analysis only suggests; the professional decision and responsibility always remain with the competent engineer on site.',
       terms_t: 'Terms of use — an honest summary', terms_d: 'The tool is an aid for documentation, training and organisation; it does not replace a competent safety engineer, the employer\u2019s safety system, or the requirements of the competent authorities in your country. The time stamp and photo fingerprint prove the integrity of the photo file after the moment of capture; they do not by themselves prove the “truth of the scene” and do not amount to judicial evidence; a device clock can be adjusted by its user. A subscription is a right of use for the subscribing company during its term and transfers no ownership rights in the tool or its code. Data stored on your device is your responsibility — including your backups.',
       priv_t: 'Privacy — an honest summary', priv_d: 'Your photos, inspection locations and reports are stored on your own device and are never uploaded to any server of ours — we hold no copy and cannot see them. The single exception is one you choose: when you run AI analysis, the frame is sent to Google Gemini using your own API key for processing, and you can skip it entirely and work manually. Photos taken on work sites may include individuals — capturing and using them on a lawful basis (permission / legitimate safety interest) is your organisation\u2019s responsibility under your country\u2019s data-protection law.',
-      foot1: 'HSEye | عين السلامة — the safety engineer\u2019s eye on site', foot2: 'An assistive tool for documentation and training — it does not replace the approval of a competent safety engineer or the requirements of the competent authorities.',
+      foot1: 'HSEye — the safety engineer\u2019s eye on site', foot2: 'An assistive tool for documentation and training — it does not replace the approval of a competent safety engineer or the requirements of the competent authorities.',
       wa_msg: 'Hello, I would like to subscribe to HSEye — plan: {tier}, market: {market}, listed price: {price}. Please send me the payment & activation steps.'
     }
   };
@@ -493,8 +493,10 @@
   function applyLang(l) {
     lang = l === 'en' ? 'en' : 'ar';
     document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    document.title = lang === 'ar' ? 'عين السلامة | HSEye — أداة تفتيش السلامة الاحترافية' : 'HSEye | عين السلامة — Professional Safety Inspection Tool';
+    document.title = lang === 'ar' ? 'عين السلامة | HSEye — أداة تفتيش السلامة الاحترافية' : 'HSEye — Professional Safety Inspection Tool';
     $('langAr').classList.toggle('active', lang === 'ar'); $('langEn').classList.toggle('active', lang === 'en');
+    $('langAr').textContent = lang === 'ar' ? 'عربي' : 'Arabic';
+    const fl = document.querySelector('.full-logo'); if (fl) fl.src = lang === 'ar' ? '../logo-full.png' : '../logo-mark-source.png';
     const T = I18N[lang];
     document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if (T[k] != null) el.textContent = T[k]; });
     renderPrices();
