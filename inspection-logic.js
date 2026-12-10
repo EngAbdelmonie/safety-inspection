@@ -177,7 +177,7 @@
   function lang2(l) { return l === 'en' ? 'en' : 'ar'; }
   function catName(cat, lang) { return lang2(lang) === 'en' ? (cat.nameEn || cat.name) : cat.name; }
   function itemText(cat, i, lang) { return lang2(lang) === 'en' ? ((cat.itemsEn && cat.itemsEn[i]) || cat.items[i]) : cat.items[i]; }
-  function priorityLabel(p, lang) { return lang2(lang) === 'en' ? (PRIORITY_EN[p] || p || '—') : (p || '—'); }
+  function priorityLabel(p, lang) { return lang2(lang) === 'en' ? (PRIORITY_EN[p] || '—') : (p || '—'); }
 
   function computeScore(answers) {
     let applicable = 0, compliant = 0, answered = 0;
@@ -261,8 +261,8 @@
   const RECORD_STATUSES = ['مفتوحة', 'قيد التصحيح', 'مغلقة', 'متأخرة'];
   const STATUS_EN = { 'مفتوحة': 'Open', 'قيد التصحيح': 'In Progress', 'مغلقة': 'Closed', 'متأخرة': 'Overdue' };
 
-  function severityLabel(s, lang) { return lang2(lang) === 'en' ? (SEVERITY_EN[s] || s || '—') : (s || '—'); }
-  function statusLabel(s, lang) { return lang2(lang) === 'en' ? (STATUS_EN[s] || s || '—') : (s || '—'); }
+  function severityLabel(s, lang) { return lang2(lang) === 'en' ? (SEVERITY_EN[s] || '—') : (s || '—'); }
+  function statusLabel(s, lang) { return lang2(lang) === 'en' ? (STATUS_EN[s] || '—') : (s || '—'); }
   function recordTypeLabel(r, lang) {
     if (lang2(lang) === 'en') return r.escalated ? 'Violation (Overdue)' : (r.kind === 'violation' ? 'Violation' : 'Observation');
     return r.escalated ? 'مخالفة (متأخرة)' : r.type;
@@ -390,7 +390,7 @@
   }
 
   function parseAiFindings(text) {
-    if (!text || typeof text !== 'string') return { findings: [], rejected: 0, error: 'رد فارغ' };
+    if (!text || typeof text !== 'string') return { findings: [], rejected: 0, error: 'رد فارغ', errorEn: 'empty response' };
     let jsonStr = text.trim();
     const fence = jsonStr.match(/```(?:json)?\s*([\s\S]*?)```/);
     if (fence) jsonStr = fence[1].trim();
@@ -399,9 +399,9 @@
       if (s >= 0 && e > s) jsonStr = jsonStr.slice(s, e + 1);
     }
     let parsed;
-    try { parsed = JSON.parse(jsonStr); } catch (err) { return { findings: [], rejected: 0, error: 'تعذر تحليل JSON' }; }
+    try { parsed = JSON.parse(jsonStr); } catch (err) { return { findings: [], rejected: 0, error: 'تعذر تحليل JSON', errorEn: 'could not parse JSON' }; }
     if (parsed && !Array.isArray(parsed) && Array.isArray(parsed.findings)) parsed = parsed.findings;
-    if (!Array.isArray(parsed)) return { findings: [], rejected: 0, error: 'الرد ليس قائمة' };
+    if (!Array.isArray(parsed)) return { findings: [], rejected: 0, error: 'الرد ليس قائمة', errorEn: 'response is not a list' };
     const findings = [];
     let rejected = 0;
     for (const raw of parsed) { const n = normalizeFinding(raw); if (n) findings.push(n); else rejected++; }
@@ -410,8 +410,9 @@
 
   function recordLine(r, lang) {
     const en = lang2(lang) === 'en';
-    const itemTxt = en ? (r.itemTextEn || r.itemText) : r.itemText;
-    const catTxt = en ? (r.categoryEn || r.category) : r.category;
+    const flat = r.itemKey ? itemByKey(r.itemKey) : null;
+    const itemTxt = en ? (r.itemTextEn || (flat ? flat.textEn : null)) : r.itemText;
+    const catTxt = en ? (r.categoryEn || (flat ? flat.categoryEn : null)) : r.category;
     const parts = [];
     if (en) {
       parts.push('- [' + recordTypeLabel(r, 'en') + ' — Severity ' + severityLabel(r.severity, 'en') + ' — Status: ' + statusLabel(r.status, 'en') + '] ' + r.description);

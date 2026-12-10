@@ -185,7 +185,7 @@
       <label data-i18n="ov_inspector">اسم المفتش</label><input id="inspector">
       <p class="note" data-i18n="ov_disclaimer"></p>
       <div class="row no-print">
-        <button type="button" id="goInspect"><span data-i18n="btn_start_inspect">ابدأ الفحص</span> ←</button>
+        <button type="button" id="goInspect"><span data-i18n="btn_start_inspect">ابدأ الفحص</span> <span id="goInspectArrow">←</span></button>
         <button type="button" id="goCamera" class="alt" data-i18n="btn_go_camera">الكاميرا والرصد</button>
       </div>
     </div>
@@ -318,7 +318,7 @@
   function fmtDT(iso){ if(!iso) return '—'; const d=new Date(iso); if(isNaN(d)) return iso;
     const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds()); }
   function locText(f){ if(f&&f.lat!=null) return f.lat.toFixed(6)+', '+f.lng.toFixed(6)+(f.accuracy!=null?' (±'+Math.round(f.accuracy)+'m)':''); return T.loc_unavailable; }
-  function sourceLabel(src){ if(!src) return '—'; if(src==='ai'||String(src).indexOf('ذكاء')>=0) return T.src_ai; if(src==='manual'||String(src).indexOf('يدوي')>=0) return T.src_manual; return src; }
+  function sourceLabel(src){ if(!src) return '—'; if(src==='ai'||String(src).indexOf('ذكاء')>=0) return T.src_ai; if(src==='manual'||String(src).indexOf('يدوي')>=0) return T.src_manual; return lang==='en'?'Manual by the engineer':src; }
   function itemOptionsHTML(){ return L.allItems(lang).map(x=>'<option value="'+x.key+'">'+x.index+'. ['+esc(x.category)+'] '+esc(x.text)+'</option>').join(''); }
   let ITEM_OPTIONS_HTML=itemOptionsHTML();
 
@@ -379,16 +379,33 @@
     lang=newLang==='en'?'en':'ar'; T=L.I18N[lang];
     if(!skipSave){ try{ localStorage.setItem(LANG_LS,lang); }catch(e){} }
     document.documentElement.lang=lang; document.documentElement.dir=lang==='ar'?'rtl':'ltr';
-    document.title=lang==='ar'?'عين السلامة | HSEye':'HSEye | عين السلامة';
+    document.title=lang==='ar'?'عين السلامة | HSEye':'HSEye | Safety Inspection';
     $('langAr').classList.toggle('active',lang==='ar'); $('langEn').classList.toggle('active',lang==='en');
+    $('langAr').textContent=lang==='ar'?'عربي':'Arabic';
+    const ga=$('goInspectArrow'); if(ga) ga.textContent=lang==='ar'?'←':'→';
     document.querySelectorAll('[data-i18n]').forEach(el=>{ const k=el.getAttribute('data-i18n'); if(T[k]!=null) el.textContent=T[k]; });
     document.querySelectorAll('[data-i18n-ph]').forEach(el=>{ const k=el.getAttribute('data-i18n-ph'); if(T[k]!=null) el.setAttribute('placeholder',T[k]); });
     ITEM_OPTIONS_HTML=itemOptionsHTML();
+    swapDemoData(lang);
     buildCats(); validateWarn(); renderCorr(); renderFrames(); renderSuggestions(); renderRecords(); updateCounters();
+    const sm=$('savedMsg'); if(sm&&sm.textContent.trim()) sm.textContent=T.saved_local;
+    setCamStatus(''); setAiStatus('');
     const licSt=$('licStatus'); if(licSt) delete licSt.dataset.sticky;
     const brSt=$('brandStatus'); if(brSt){ brSt.textContent=''; brSt.className='warn'; }
     renderLicence();
     const rp=$('report'); if(rp&&rp.textContent.trim()) genReport();
+  }
+  function swapDemoData(newLang){
+    const from=L.I18N[newLang==='en'?'ar':'en'], to=L.I18N[newLang];
+    const swap=(get,set,key)=>{ if(get()===from[key]) set(to[key]); };
+    swap(()=>$('site').value,v=>$('site').value=v,'demo_site');
+    swap(()=>$('inspector').value,v=>$('inspector').value=v,'demo_inspector');
+    swap(()=>$('notes').value,v=>$('notes').value=v,'demo_notes');
+    [['scaffolding:1','demo_action_1','demo_owner_1'],['electrical:0','demo_action_2','demo_owner_2']].forEach(([k,ak,ok])=>{
+      const a=actions[k]; if(!a) return;
+      if(a.action===from[ak]) a.action=to[ak];
+      if(a.owner===from[ok]) a.owner=to[ok];
+    });
   }
   $('langAr').addEventListener('click',()=>applyLang('ar'));
   $('langEn').addEventListener('click',()=>applyLang('en'));
@@ -788,7 +805,7 @@
         const parts=(((data.candidates||[])[0]||{}).content||{}).parts||[];
         const text=parts.map(p=>p.text||'').join('');
         const parsed=L.parseAiFindings(text);
-        if(parsed.error&&!parsed.findings.length) throw new Error('model response not understood ('+parsed.error+')');
+        if(parsed.error&&!parsed.findings.length) throw new Error('model response not understood ('+(lang==='en'?(parsed.errorEn||parsed.error):parsed.error)+')');
         parsed.findings.forEach(fd=>{ suggestions.push(Object.assign({id:uid('sugg'),frameId:f.id,frameHash:f.hash,frameAt:f.capturedAtISO},fd)); totalFound++; });
         save();
       }catch(err){ setAiStatus(fill(T.st_ai_stopped,{a:done,e:err.message||err}),'err'); renderSuggestions(); return; }
@@ -844,8 +861,9 @@
     const build=(r)=>{
       const card=document.createElement('div'); card.className='rec-card'+(r.effectiveKind==='violation'?' vio':'')+(r.status==='مغلقة'?' closed':'');
       const frameMeta=frames.find(f=>f.id===r.frameId);
-      const itemTxt=lang==='en'?(r.itemTextEn||r.itemText):r.itemText;
-      const catTxt=lang==='en'?(r.categoryEn||r.category):r.category;
+      const flat=r.itemKey?L.itemByKey(r.itemKey):null;
+      const itemTxt=lang==='en'?(r.itemTextEn||(flat?flat.textEn:null)):r.itemText;
+      const catTxt=lang==='en'?(r.categoryEn||(flat?flat.categoryEn:null)):r.category;
       let html='<p><strong>'+esc(L.recordTypeLabel(r,lang))+'</strong> '+sevPill(r.severity)+' '+stPill(r.status)+'</p><p>'+esc(r.description)+'</p>';
       if(itemTxt) html+='<p class="meta">'+esc(T.rc_item)+': ['+esc(catTxt||'')+'] '+esc(itemTxt)+'</p>';
       html+='<p class="meta">'+esc(T.rc_observed)+': '+fmtDT(r.createdAt)+(r.dueAt?' · '+esc(T.rc_due)+': '+fmtDT(r.dueAt):' · '+esc(T.rc_immediate))+(r.owner?' · '+esc(T.rc_responsible)+': '+esc(r.owner):'')+'<br>'+esc(T.rc_source)+': '+esc(sourceLabel(r.source))+(r.frameHash?' · '+esc(T.rc_hash)+': '+esc(String(r.frameHash).slice(0,16))+'…':'')+(frameMeta?' · '+esc(T.rc_loc)+': '+esc(locText(frameMeta)):'')+'</p>';
