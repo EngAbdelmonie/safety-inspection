@@ -360,6 +360,42 @@
     };
   }
 
+
+  /* إعادة الصياغة مرحلة ٢: قائمة إجراءات موحدة مجمعة متأخرة←مستحقة قريبًا←مفتوحة←مغلقة.
+     من بيانات الجهاز فقط: سجلات الملاحظات/المخالفات + بنود الفحص غير المطابقة بخطط تصحيحها.
+     المتأخر: سجل مصعّد/تجاوز مهلته، أو بند تصحيح تجاوز تاريخ استحقاقه. المستحق قريبًا: مخالفة فورية
+     بلا مهلة، أو استحقاق خلال ٤٨ ساعة. الفرز داخل المجموعة بالاستحقاق الأقرب أولًا. */
+  function groupActions(records, answers, actions, nowISO) {
+    const now = new Date(nowISO || new Date().toISOString()).getTime();
+    const SOON = 48 * 3600 * 1000;
+    const groups = { overdue: [], soon: [], open: [], closed: [] };
+    for (const r of refreshRecords(records, nowISO)) {
+      const dueMs = r.dueAt ? new Date(r.dueAt).getTime() : null;
+      let g;
+      if (r.status === 'مغلقة') g = 'closed';
+      else if (r.escalated || r.status === 'متأخرة' || (dueMs != null && dueMs < now)) g = 'overdue';
+      else if (r.kind === 'violation' || (dueMs != null && dueMs - now <= SOON)) g = 'soon';
+      else g = 'open';
+      groups[g].push({ kind: 'record', record: r, dueMs: dueMs == null ? (g === 'soon' ? now : Number.MAX_SAFE_INTEGER) : dueMs });
+    }
+    const missKeys = new Set(missingActions(answers || {}, actions || {}).map(m => m.key));
+    for (const cat of CATEGORIES) cat.items.forEach((item, i) => {
+      const k = cat.id + ':' + i;
+      if (!answers || answers[k] !== 'no') return;
+      const a = (actions || {})[k] || {};
+      const dueMs = a.due ? new Date(a.due + 'T23:59:59').getTime() : null;
+      let g;
+      if (dueMs != null && !isNaN(dueMs) && dueMs < now) g = 'overdue';
+      else if (dueMs != null && !isNaN(dueMs) && dueMs - now <= SOON) g = 'soon';
+      else g = 'open';
+      groups[g].push({ kind: 'corr', key: k, cat, index: i, action: a, documented: !missKeys.has(k),
+        dueMs: (dueMs == null || isNaN(dueMs)) ? Number.MAX_SAFE_INTEGER : dueMs });
+    });
+    for (const g of Object.keys(groups)) groups[g].sort((x, y) => x.dueMs - y.dueMs);
+    return { groups, overdueCount: groups.overdue.length,
+      total: groups.overdue.length + groups.soon.length + groups.open.length + groups.closed.length };
+  }
+
   const SEV_FROM_EN = { high: 'عالية', medium: 'متوسطة', moderate: 'متوسطة', low: 'منخفضة' };
   function normalizeFinding(raw) {
     if (!raw || typeof raw !== 'object') return null;
@@ -663,14 +699,14 @@
     ar: {
       brand: 'عين السلامة', tagline: 'عين مهندس السلامة في الموقع: صوّر، وثّق، وتابع حتى الإغلاق.',
       ownerBadge: 'تجريبي', more: 'المزيد', m_licence: 'الترخيص والتفعيل',
-      tab_overview: 'النظرة العامة', tab_inspect: 'الفحص', tab_camera: 'الكاميرا والرصد', tab_report: 'التقرير',
+      tab_overview: 'الرئيسية', tab_inspect: 'الفحص', tab_camera: 'الكاميرا', tab_report: 'التقرير', tab_actions: 'الإجراءات', m_report: 'التقرير', m_ai_settings: 'إعدادات الذكاء الاصطناعي',
       m_demo: 'تعبئة تجريبية للمعاينة', m_print: 'طباعة / حفظ PDF', m_download: 'تنزيل التقرير .txt', m_clear: 'مسح الكل والبدء من جديد',
       ov_data_title: 'بيانات التفتيش', ov_site: 'الموقع / المشروع', ov_date: 'التاريخ', ov_inspector: 'اسم المفتش',
       ov_score_title: 'نتيجة التفتيش', cnt_answered: 'بنود مقيّمة', cnt_obs_open: 'ملاحظات مفتوحة', cnt_violations: 'مخالفات',
       progress_text: '{a} / {t} بندًا تم تقييمه', saved_local: 'تم الحفظ تلقائيًا على جهازك ✓',
       ov_disclaimer: 'أداة مساعدة للتوثيق والتدريب — لا تحل محل نظام صاحب العمل ولا اعتماد مهندس سلامة مختص. بياناتك وصورك تُحفظ في جهازك فقط، وتعمل دون اتصال بعد أول فتح (تحليل الذكاء الاصطناعي يحتاج اتصالًا ومفتاحًا خاصًا بك).',
       btn_start_inspect: 'ابدأ الفحص', btn_go_camera: 'الكاميرا والرصد',
-      rec_summary: 'رصد الكاميرا: {o} ملاحظة و{v} مخالفة{esc} — التفاصيل في شاشة «الكاميرا والرصد».', rec_summary_esc: ' (منها {n} مصعّدة لتأخر التصحيح)',
+      rec_summary: 'رصد الكاميرا: {o} ملاحظة و{v} مخالفة{esc} — التفاصيل في شاشة «الإجراءات».', rec_summary_esc: ' (منها {n} مصعّدة لتأخر التصحيح)',
       ans_ok: 'مطابق', ans_no: 'غير مطابق', ans_na: 'لا ينطبق',
       insp_action_required: 'الإجراء التصحيحي المطلوب', insp_action_ph: 'ماذا سيتم لتصحيح هذا البند؟',
       f_priority: 'الأولوية', f_owner: 'المسؤول عن التنفيذ', f_due: 'تاريخ الاستحقاق', opt_none: '—',
@@ -685,6 +721,7 @@
       obs_empty: 'لا ملاحظات.', vio_empty: 'لا مخالفات.',
       corr_title: 'خطة التصحيح (بنود الفحص)', corr_intro: 'كل بند «غير مطابق» في قائمة الفحص يظهر هنا. اضغط أي بند ناقص للانتقال إليه وتوثيق إجرائه داخل البند نفسه في شاشة الفحص.',
       corr_none: 'لا بنود غير مطابقة حتى الآن. أي بند تقيّمه «غير مطابق» هيظهر هنا بخطة تصحيحه.', corr_undocumented: 'الإجراء التصحيحي غير موثق بعد — اضغط للتوثيق', corr_count: '— {n} بند غير مطابق',
+      act_title: 'الإجراءات', act_intro: 'قائمة موحدة من بيانات هذا الجهاز: الملاحظات والمخالفات وخطة تصحيح بنود الفحص، المتأخر أولًا. مهلة الملاحظة حسب الخطورة (عالية 24 ساعة · متوسطة 3 أيام · منخفضة 7 أيام)، والمخالفة خطر فوري بلا مهلة، والإغلاق بصورة «بعد» موثقة.', act_search_ph: 'ابحث في الإجراءات…', grp_overdue: 'متأخرة', grp_soon: 'مستحقة قريبًا', grp_open: 'مفتوحة', grp_closed: 'مغلقة', act_empty: 'لا إجراءات بعد. صوّر جولة بالكاميرا أو قيّم بندًا «غير مطابق» وسيظهر هنا بمهلته ومسؤوله.', act_go_camera: 'ابدأ جولة كاميرا', act_no_match: 'لا نتائج مطابقة لبحثك.', act_overdue_badge: 'إجراءات متأخرة',
       notes_title: 'ملاحظات المفتش', notes_ph: 'ملاحظات عامة...',
       ai_title: 'إعدادات الذكاء الاصطناعي (Gemini Vision)',
       ai_intro: 'التحليل اختياري ويعمل بمفتاحك أنت: أدخل مفتاح Google Gemini API الخاص بك — يُحفظ في هذا الجهاز فقط (localStorage) ولا يُرسل لأي جهة إلا Google عند التحليل، ولا يدخل في أي تقرير. بدون مفتاح أو اتصال، تبقى اللقطات الموثقة قابلة لإضافة النتائج يدويًا.',
@@ -750,14 +787,14 @@
     en: {
       brand: 'HSEye', tagline: 'The safety engineer\u2019s eye on site — capture it, document it, close it.',
       ownerBadge: 'Demo', more: 'More', m_licence: 'Licence & activation',
-      tab_overview: 'Overview', tab_inspect: 'Inspection', tab_camera: 'Camera & Monitoring', tab_report: 'Report',
+      tab_overview: 'Home', tab_inspect: 'Inspection', tab_camera: 'Camera', tab_report: 'Report', tab_actions: 'Actions', m_report: 'Report', m_ai_settings: 'AI settings',
       m_demo: 'Fill demo data (preview)', m_print: 'Print / Save PDF', m_download: 'Download report .txt', m_clear: 'Clear all & start over',
       ov_data_title: 'Inspection details', ov_site: 'Site / Project', ov_date: 'Date', ov_inspector: 'Inspector name',
       ov_score_title: 'Inspection score', cnt_answered: 'Items assessed', cnt_obs_open: 'Open observations', cnt_violations: 'Violations',
       progress_text: '{a} / {t} items assessed', saved_local: 'Saved automatically on your device ✓',
       ov_disclaimer: 'An assistive tool for documentation and training — it does not replace the employer\u2019s safety system or the approval of a competent safety engineer. Your data and photos stay on your device only, and it works offline after the first open (AI analysis needs a connection and your own key).',
       btn_start_inspect: 'Start inspection', btn_go_camera: 'Camera & Monitoring',
-      rec_summary: 'Camera monitoring: {o} observations and {v} violations{esc} — details on the “Camera & Monitoring” screen.', rec_summary_esc: ' ({n} escalated for overdue correction)',
+      rec_summary: 'Camera monitoring: {o} observations and {v} violations{esc} — details on the “Actions” screen.', rec_summary_esc: ' ({n} escalated for overdue correction)',
       ans_ok: 'Compliant', ans_no: 'Non-compliant', ans_na: 'N/A',
       insp_action_required: 'Required corrective action', insp_action_ph: 'What will be done to correct this item?',
       f_priority: 'Priority', f_owner: 'Responsible person', f_due: 'Due date', opt_none: '—',
@@ -772,6 +809,7 @@
       obs_empty: 'No observations.', vio_empty: 'No violations.',
       corr_title: 'Corrective action plan (checklist items)', corr_intro: 'Every “Non-compliant” checklist item appears here. Tap an undocumented item to jump to it and record its action inside the item on the Inspection screen.',
       corr_none: 'No non-compliant items yet. Any item you mark “Non-compliant” will appear here with its corrective plan.', corr_undocumented: 'Corrective action not documented yet — tap to document', corr_count: '— {n} non-compliant items',
+      act_title: 'Actions', act_intro: 'One unified list from this device: observations, violations and the checklist corrective plan, overdue first. Observation deadlines by severity (high 24 hours, medium 3 days, low 7 days); a violation is an immediate danger with no deadline; closing requires a documented “after” photo.', act_search_ph: 'Search actions…', grp_overdue: 'Overdue', grp_soon: 'Due soon', grp_open: 'Open', grp_closed: 'Closed', act_empty: 'No actions yet. Capture a camera tour or mark an item “Non-compliant” and it will appear here with its deadline and owner.', act_go_camera: 'Start a camera tour', act_no_match: 'No actions match your search.', act_overdue_badge: 'Overdue actions',
       notes_title: 'Inspector notes', notes_ph: 'General notes...',
       ai_title: 'AI settings (Gemini Vision)',
       ai_intro: 'Analysis is optional and runs with your own key: enter your Google Gemini API key — it is stored on this device only (localStorage), sent to no one except Google during analysis, and never appears in any report. Without a key or connection, documented frames can still receive manual findings.',
@@ -838,7 +876,7 @@
 
   return { CATEGORIES, TOTAL_ITEMS, PRIORITIES, PRIORITY_EN, computeScore, computeCategoryScores, riskLevel, riskBand, missingActions, buildReport,
     SEVERITIES, SEVERITY_EN, DEADLINE_HOURS, RECORD_STATUSES, STATUS_EN, allItems, itemByKey, deadlineFor, createRecordFromFinding,
-    refreshRecord, refreshRecords, setRecordStatus, closeRecord, summarizeRecords, parseAiFindings, buildObservationReport,
+    refreshRecord, refreshRecords, setRecordStatus, closeRecord, summarizeRecords, groupActions, parseAiFindings, buildObservationReport,
     catName, itemText, priorityLabel, severityLabel, statusLabel, recordTypeLabel, I18N,
     LICENCE_PUBLIC_JWK, LICENCE_TIERS, DEMO_RECORD_LIMIT, parseLicenceCode, verifyLicenceCode, activateLicence, licenceStatus, tierFeatures, tierLabel };
 });

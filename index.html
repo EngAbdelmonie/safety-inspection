@@ -32,14 +32,17 @@
   .more-menu.show{display:block}
   .more-menu button{display:block;width:100%;text-align:start;background:#fff;border:0;border-bottom:1px solid #e6f1ec;padding:12px 14px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
   .more-menu button:last-child{border-bottom:0}.more-menu button.danger{color:var(--red)}
-  /* تنقّل مدمج: ٤ وجهات فقط */
-  nav.tabs{position:sticky;top:52px;z-index:15;background:#fff;border-bottom:1px solid var(--line);display:flex;box-shadow:0 1px 4px rgba(10,30,66,.05)}
-  nav.tabs button{flex:1;background:#fff;border:0;border-bottom:3px solid transparent;padding:7px 2px 6px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.25}
-  nav.tabs button svg{width:19px;height:19px}
-  nav.tabs button.active{color:var(--green-d);border-bottom-color:var(--amber)}
-  nav.tabs .cnt{background:var(--red);color:#fff;border-radius:99px;font-size:13px;padding:0 6px;line-height:1.7}
-  nav.tabs .tab-label{display:flex;align-items:center;gap:4px}
-  main{max-width:920px;margin:0 auto;padding:12px}
+  /* مرحلة ٢: شريط سفلي ثابت في منطقة الإبهام — ٤ وجهات فقط + المزيد في الترويسة */
+  nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:flex;box-shadow:0 -2px 10px rgba(10,30,66,.08);padding-bottom:env(safe-area-inset-bottom)}
+  nav.tabs button{flex:1;background:#fff;border:0;border-top:3px solid transparent;padding:7px 2px 6px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.25}
+  nav.tabs button svg{width:21px;height:21px}
+  nav.tabs button.active{color:var(--green-d);border-top-color:var(--amber);background:#f0f7f3}
+  .grp-head{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:15px;font-weight:800;color:var(--navy2)}
+  .grp-head .cnt{background:var(--red);color:#fff;border-radius:99px;font-size:13px;padding:0 8px;line-height:1.7}
+  .grp-head .cnt.soft{background:#e8eef2;color:#33475b}
+  nav.tabs .cnt{background:var(--red);color:#fff;border-radius:99px;font-size:13px;padding:0 6px;line-height:1.7;position:absolute;top:-9px;inset-inline-end:-13px;min-width:20px;text-align:center}
+  nav.tabs .tab-label{display:flex;align-items:center;gap:4px;position:relative}
+  main{max-width:920px;margin:0 auto;padding:12px 12px 96px}
   .panel{display:none}.panel.active{display:block}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
   .card h2{margin:0 0 6px;font-size:16px;color:var(--navy2);display:flex;align-items:center;gap:7px}
@@ -136,6 +139,8 @@
   </div>
   <button class="more-btn" id="moreBtn" aria-label="More">⋯</button>
   <div class="more-menu" id="moreMenu">
+    <button type="button" id="mReportBtn" data-i18n="m_report">التقرير</button>
+    <button type="button" id="mAiBtn" data-i18n="m_ai_settings">إعدادات الذكاء الاصطناعي</button>
     <button type="button" id="licBtn" data-i18n="m_licence">الترخيص والتفعيل</button>
     <button type="button" id="demoBtn" data-i18n="m_demo">تعبئة تجريبية للمعاينة</button>
     <button type="button" id="printBtn2" data-i18n="m_print">طباعة / حفظ PDF</button>
@@ -144,10 +149,10 @@
   </div>
 </header>
 <nav class="tabs" id="tabs">
-  <button type="button" data-panel="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span data-i18n="tab_overview">النظرة العامة</span></button>
+  <button type="button" data-panel="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span data-i18n="tab_overview">الرئيسية</span></button>
   <button type="button" data-panel="inspect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 13l2 2 4-4.5"/></svg><span data-i18n="tab_inspect">الفحص</span></button>
-  <button type="button" data-panel="camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="14" r="3.5"/></svg><span class="tab-label"><span data-i18n="tab_camera">الكاميرا والرصد</span> <span class="cnt" id="camCnt" style="display:none"></span></span></button>
-  <button type="button" data-panel="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h8L19 7.5v14H6z"/><path d="M13.5 2.5v5.5H19"/><path d="M9 13h6M9 16.5h6"/></svg><span data-i18n="tab_report">التقرير</span></button>
+  <button type="button" data-panel="camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="14" r="3.5"/></svg><span data-i18n="tab_camera">الكاميرا</span></button>
+  <button type="button" data-panel="actions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 5.5l1 1 2-2.5M3.5 11.5l1 1 2-2.5M3.5 17.5l1 1 2-2.5"/></svg><span class="tab-label"><span data-i18n="tab_actions">الإجراءات</span> <span class="cnt" id="actCnt" style="display:none"></span></span></button>
 </nav>
 <main>
   <section class="panel active" data-panel="overview">
@@ -225,36 +230,23 @@
     </div>
 
     <div class="card">
-      <h2><span data-i18n="obs_title">قائمة الملاحظات</span> (<span id="obsCnt">0</span>)</h2>
-      <p class="note" data-i18n="obs_note"></p>
-      <div id="obsList"></div>
-      <p class="empty" id="obsEmpty" data-i18n="obs_empty"></p>
-      <h3><span data-i18n="vio_title">قائمة المخالفات</span> (<span id="vioCnt">0</span>)</h3>
-      <p class="note" data-i18n="vio_note"></p>
-      <div id="vioList"></div>
-      <p class="empty" id="vioEmpty" data-i18n="vio_empty"></p>
-    </div>
-
-    <div class="card">
-      <h2><span data-i18n="corr_title">خطة التصحيح</span> <span class="cat-score" id="corrCnt"></span></h2>
-      <p class="note" data-i18n="corr_intro"></p>
-      <div id="corrList"></div>
-    </div>
-    <div class="card">
       <h2 data-i18n="notes_title">ملاحظات المفتش</h2>
       <textarea id="notes" rows="4" data-i18n-ph="notes_ph"></textarea>
     </div>
 
+  </section>
+
+  <section class="panel" data-panel="actions">
     <div class="card">
-      <h2><span data-i18n="ai_title">إعدادات الذكاء الاصطناعي</span></h2>
-      <p class="note" data-i18n="ai_intro"></p>
-      <label data-i18n="ai_key">مفتاح API</label><input id="geminiKey" type="password" autocomplete="off" placeholder="AIza...">
-      <label data-i18n="ai_model">اسم النموذج</label><input id="geminiModel" value="gemini-3.5-flash">
-      <div class="row no-print">
-        <button type="button" id="saveKeyBtn" class="small" data-i18n="btn_save_settings">حفظ الإعدادات</button>
-        <button type="button" id="removeKeyBtn" class="small danger2" data-i18n="btn_remove_key">إزالة المفتاح</button>
+      <h2><span data-i18n="act_title">الإجراءات</span> <span class="cat-score" id="actTotal"></span></h2>
+      <p class="note" data-i18n="act_intro"></p>
+      <input id="actSearch" type="search" data-i18n-ph="act_search_ph">
+      <div id="actList"></div>
+      <div id="actEmpty" style="display:none">
+        <p class="empty" data-i18n="act_empty"></p>
+        <div class="row no-print"><button type="button" id="actGoCamera" data-i18n="act_go_camera">ابدأ جولة كاميرا</button></div>
       </div>
-      <div class="warn" id="aiStatus"></div>
+      <p class="empty" id="actNoMatch" style="display:none" data-i18n="act_no_match"></p>
     </div>
   </section>
 
@@ -271,6 +263,20 @@
         <div id="reportBrandName" style="font-weight:800;color:var(--navy2);font-size:16px;margin-top:4px"></div>
       </div>
       <pre id="report" style="margin-top:12px"></pre>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="aisettings">
+    <div class="card">
+      <h2><span data-i18n="ai_title">إعدادات الذكاء الاصطناعي</span></h2>
+      <p class="note" data-i18n="ai_intro"></p>
+      <label data-i18n="ai_key">مفتاح API</label><input id="geminiKey" type="password" autocomplete="off" placeholder="AIza...">
+      <label data-i18n="ai_model">اسم النموذج</label><input id="geminiModel" value="gemini-3.5-flash">
+      <div class="row no-print">
+        <button type="button" id="saveKeyBtn" class="small" data-i18n="btn_save_settings">حفظ الإعدادات</button>
+        <button type="button" id="removeKeyBtn" class="small danger2" data-i18n="btn_remove_key">إزالة المفتاح</button>
+      </div>
+      <div class="warn" id="aiStatus"></div>
     </div>
   </section>
 
@@ -343,7 +349,7 @@
         const box=document.createElement('div'); box.className='action-box'; box.id='ab-'+key;
         box.innerHTML='<label>'+esc(T.insp_action_required)+'</label><textarea rows="2" data-f="action" placeholder="'+esc(T.insp_action_ph)+'"></textarea><div class="grid"><div><label>'+esc(T.f_priority)+'</label><select data-f="priority"><option value="">'+esc(T.opt_none)+'</option>'+L.PRIORITIES.map(p=>'<option value="'+p+'">'+esc(L.priorityLabel(p,lang))+'</option>').join('')+'</select></div><div><label>'+esc(T.f_owner)+'</label><input data-f="owner"></div><div><label>'+esc(T.f_due)+'</label><input type="date" data-f="due"></div></div>';
         box.querySelectorAll('[data-f]').forEach(el=>el.addEventListener('input',()=>{
-          const f=el.getAttribute('data-f'); (actions[key]=actions[key]||{})[f]=el.value; save(); validateWarn(); renderCorr();
+          const f=el.getAttribute('data-f'); (actions[key]=actions[key]||{})[f]=el.value; save(); validateWarn(); renderActions();
         }));
         actionRefs[key]=box; div.appendChild(box); sec.appendChild(div);
       });
@@ -366,11 +372,16 @@
     document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.getAttribute('data-panel')===name));
     window.scrollTo({top:0});
     if(name==='report') genReport();
-    if(name==='camera'){ renderCorr(); renderFrames(); renderSuggestions(); renderRecords(); }
+    if(name==='camera'){ renderFrames(); renderSuggestions(); }
+    if(name==='actions'){ renderActions(); }
   }
   document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>showPanel(b.getAttribute('data-panel'))));
   $('goInspect').addEventListener('click',()=>showPanel('inspect'));
   $('goCamera').addEventListener('click',()=>showPanel('camera'));
+  $('mReportBtn').addEventListener('click',()=>{ $('moreMenu').classList.remove('show'); showPanel('report'); });
+  $('mAiBtn').addEventListener('click',()=>{ $('moreMenu').classList.remove('show'); showPanel('aisettings'); });
+  $('actGoCamera').addEventListener('click',()=>showPanel('camera'));
+  $('actSearch').addEventListener('input',()=>renderActions());
   $('moreBtn').addEventListener('click',e=>{e.stopPropagation();$('moreMenu').classList.toggle('show');});
   document.addEventListener('click',e=>{ if(!$('moreMenu').contains(e.target)) $('moreMenu').classList.remove('show'); });
 
@@ -387,7 +398,7 @@
     document.querySelectorAll('[data-i18n-ph]').forEach(el=>{ const k=el.getAttribute('data-i18n-ph'); if(T[k]!=null) el.setAttribute('placeholder',T[k]); });
     ITEM_OPTIONS_HTML=itemOptionsHTML();
     swapDemoData(lang);
-    buildCats(); validateWarn(); renderCorr(); renderFrames(); renderSuggestions(); renderRecords(); updateCounters();
+    buildCats(); validateWarn(); renderActions(); renderFrames(); renderSuggestions(); renderRecords(); updateCounters();
     const sm=$('savedMsg'); if(sm&&sm.textContent.trim()) sm.textContent=T.saved_local;
     setCamStatus(''); setAiStatus('');
     const licSt=$('licStatus'); if(licSt) delete licSt.dataset.sticky;
@@ -411,7 +422,7 @@
   $('langEn').addEventListener('click',()=>applyLang('en'));
 
   /* ---------- الفحص والنتيجة والحفظ ---------- */
-  function setAnswer(key,v){ answers[key]=v; paintAnswer(key,v); updateScore(); save(); validateWarn(); renderCorr(); }
+  function setAnswer(key,v){ answers[key]=v; paintAnswer(key,v); updateScore(); save(); validateWarn(); renderActions(); }
   const BAND_COLORS={excellent:'#16a34a',good:'#65a30d',fair:'#d97706',weak:'#ea580c',high:'#dc2626',none:'#94a3b8'};
   function updateScore(){ const s=L.computeScore(answers);
     const band=L.riskBand(s.percent,s.nonCompliant); const risk=L.riskLevel(s.percent,s.nonCompliant,lang);
@@ -435,25 +446,13 @@
     const cv=$('cntVio'); if(cv) cv.textContent=vioOpen;
     const ob=$('cntObsBox'); if(ob) ob.classList.toggle('alert',obsOpen>0);
     const vb=$('cntVioBox'); if(vb) vb.classList.toggle('alert',vioOpen>0);
-    const cc=$('camCnt'); if(cc){ if(obsOpen+vioOpen){ cc.style.display=''; cc.textContent=obsOpen+vioOpen; } else cc.style.display='none'; }
+    const ac=$('actCnt'); if(ac){ const oc=L.groupActions(records,answers,actions,new Date().toISOString()).overdueCount; if(oc){ ac.style.display=''; ac.textContent=oc; ac.setAttribute('aria-label',fill(T.act_overdue_badge)+': '+oc); } else ac.style.display='none'; }
     const rs=$('recSummary'); if(rs) rs.textContent=records.length?fill(T.rec_summary,{o:sum.observations.total,v:sum.violations.total,esc:sum.violations.escalated?fill(T.rec_summary_esc,{n:sum.violations.escalated}):''}):'';
   }
   function validateWarn(){ const s=L.computeScore(answers); const miss=L.missingActions(answers,actions); const w=$('warnBox');
     let msgs=[]; if(!s.complete&&s.answered>0) msgs.push(fill(T.warn_incomplete,{n:s.total-s.answered}));
     if(miss.length) msgs.push(fill(T.warn_missing_actions,{n:miss.length}));
     w.textContent=msgs.join(' '); w.classList.toggle('show',msgs.length>0); return msgs.length===0;
-  }
-  function renderCorr(){ const list=$('corrList'); if(!list) return; list.innerHTML='';
-    const nos=[]; L.CATEGORIES.forEach(cat=>cat.items.forEach((item,i)=>{ const k=cat.id+':'+i; if(answers[k]==='no') nos.push({k,cat:L.catName(cat,lang),item:L.itemText(cat,i,lang)}); }));
-    const miss=L.missingActions(answers,actions); const missKeys=new Set(miss.map(m=>m.key));
-    const cc=$('corrCnt'); if(cc) cc.textContent=nos.length?fill(T.corr_count,{n:nos.length}):'';
-    if(!nos.length){ list.innerHTML='<p class="empty">'+esc(T.corr_none)+'</p>'; return; }
-    nos.forEach(n=>{ const a=actions[n.k]||{}; const done=!missKeys.has(n.k);
-      const el=document.createElement('button'); el.type='button'; el.className='corr-item'+(done?' ok':'');
-      el.innerHTML='<strong>['+esc(n.cat)+']</strong> '+esc(n.item)+(done?'<br>✓ '+esc(a.action||'')+' · '+esc(L.priorityLabel(a.priority,lang))+' · '+esc(a.owner||'—')+' · '+esc(a.due||'—'):'<br>⚠ '+esc(T.corr_undocumented));
-      if(!done) el.addEventListener('click',()=>{ showPanel('inspect'); setTimeout(()=>{ const t=itemRefs[n.k]; if(t){ t.scrollIntoView({behavior:'smooth',block:'center'}); t.classList.add('flash'); setTimeout(()=>t.classList.remove('flash'),1800); } },60); });
-      list.appendChild(el);
-    });
   }
   function genReport(){ const feat=L.tierFeatures(currentTier());
     const companyName=(feat.whiteLabel&&brand&&brand.name)?brand.name:'';
@@ -848,17 +847,7 @@
   let pendingCloseId=null;
   function sevPill(sv){ return '<span class="pill '+(sv==='عالية'?'high':sv==='متوسطة'?'med':'low')+'">'+esc(L.severityLabel(sv,lang))+'</span>'; }
   function stPill(st){ const cls=st==='مغلقة'?'st-closed':st==='قيد التصحيح'?'st-prog':st==='متأخرة'?'st-late':'st-open'; return '<span class="pill '+cls+'">'+esc(L.statusLabel(st,lang))+'</span>'; }
-  function renderRecords(){
-    const now=new Date().toISOString();
-    const refreshed=L.refreshRecords(records,now);
-    let changed=false; refreshed.forEach((r,i)=>{ if(r.escalated&&!records[i].escalated){ records[i].escalated=true; records[i].status='متأخرة'; changed=true; } });
-    if(changed) save();
-    const obs=refreshed.filter(r=>r.effectiveKind==='observation');
-    const vio=refreshed.filter(r=>r.effectiveKind==='violation');
-    $('obsCnt').textContent=obs.length; $('vioCnt').textContent=vio.length;
-    $('obsEmpty').style.display=obs.length?'none':''; $('vioEmpty').style.display=vio.length?'none':'';
-    updateCounters();
-    const build=(r)=>{
+  function buildRecordCard(r){
       const card=document.createElement('div'); card.className='rec-card'+(r.effectiveKind==='violation'?' vio':'')+(r.status==='مغلقة'?' closed':'');
       const frameMeta=frames.find(f=>f.id===r.frameId);
       const flat=r.itemKey?L.itemByKey(r.itemKey):null;
@@ -874,18 +863,53 @@
       if(r.status!=='مغلقة'){
         const row=document.createElement('div'); row.className='row no-print';
         if(r.status!=='قيد التصحيح'){ const b1=document.createElement('button'); b1.type='button'; b1.className='small alt'; b1.textContent=T.btn_start_corr;
-          b1.addEventListener('click',()=>{ const i=records.findIndex(x=>x.id===r.id); const upd=L.setRecordStatus(records[i],'قيد التصحيح'); if(upd){ records[i]=upd; save(); renderRecords(); } }); row.appendChild(b1); }
+          b1.addEventListener('click',()=>{ const i=records.findIndex(x=>x.id===r.id); const upd=L.setRecordStatus(records[i],'قيد التصحيح'); if(upd){ records[i]=upd; save(); renderActions(); } }); row.appendChild(b1); }
         const b2=document.createElement('button'); b2.type='button'; b2.className='small'; b2.textContent='✓ '+T.btn_close_after;
         b2.addEventListener('click',()=>{ pendingCloseId=r.id; $('afterInput').click(); }); row.appendChild(b2);
         const b3=document.createElement('button'); b3.type='button'; b3.className='small danger2'; b3.textContent=T.btn_delete_rec;
-        b3.addEventListener('click',()=>{ if(!confirm(T.confirm_delete_record)) return; records=records.filter(x=>x.id!==r.id); save(); renderRecords(); }); row.appendChild(b3);
+        b3.addEventListener('click',()=>{ if(!confirm(T.confirm_delete_record)) return; records=records.filter(x=>x.id!==r.id); save(); renderActions(); }); row.appendChild(b3);
         card.appendChild(row);
       }
       return card;
-    };
-    const ol=$('obsList'); ol.innerHTML=''; obs.forEach(r=>ol.appendChild(build(r)));
-    const vl=$('vioList'); vl.innerHTML=''; vio.forEach(r=>vl.appendChild(build(r)));
   }
+  function corrCardEl(it){
+      const a=it.action||{}; const done=it.documented;
+      const el=document.createElement('button'); el.type='button'; el.className='corr-item'+(done?' ok':'');
+      el.innerHTML='<strong>['+esc(L.catName(it.cat,lang))+']</strong> '+esc(L.itemText(it.cat,it.index,lang))+(done?'<br>✓ '+esc(a.action||'')+' · '+esc(L.priorityLabel(a.priority,lang))+' · '+esc(a.owner||'—')+' · '+esc(a.due||'—'):'<br>⚠ '+esc(T.corr_undocumented));
+      el.addEventListener('click',()=>{ showPanel('inspect'); setTimeout(()=>{ const t=itemRefs[it.key]; if(t){ t.scrollIntoView({behavior:'smooth',block:'center'}); t.classList.add('flash'); setTimeout(()=>t.classList.remove('flash'),1800); } },60); });
+      return el;
+  }
+  /* مرحلة ٢: وجهة إجراءات موحدة — متأخرة ← مستحقة قريبًا ← مفتوحة ← مغلقة، ببحث بسيط */
+  function renderActions(){
+    const now=new Date().toISOString();
+    const refreshed=L.refreshRecords(records,now);
+    let changed=false; refreshed.forEach((r,i)=>{ if(r.escalated&&!records[i].escalated){ records[i].escalated=true; records[i].status='متأخرة'; changed=true; } });
+    if(changed) save();
+    updateCounters();
+    const list=$('actList'); if(!list) return;
+    const q=($('actSearch').value||'').trim().toLowerCase();
+    const res=L.groupActions(records,answers,actions,now);
+    const at=$('actTotal'); if(at) at.textContent=res.total?'('+res.total+')':'';
+    const match=it=>{
+      if(!q) return true;
+      let hay='';
+      if(it.kind==='record'){ const r=it.record; hay=[r.description,r.owner,r.category,r.categoryEn,r.itemText,r.itemTextEn].join(' '); }
+      else { const a=it.action||{}; hay=[L.catName(it.cat,lang),L.itemText(it.cat,it.index,lang),a.action,a.owner].join(' '); }
+      return hay.toLowerCase().includes(q);
+    };
+    list.innerHTML=''; let shown=0;
+    for(const g of ['overdue','soon','open','closed']){
+      const items=res.groups[g].filter(match); if(!items.length) continue;
+      shown+=items.length;
+      const head=document.createElement('div'); head.className='grp-head';
+      head.innerHTML=esc(T['grp_'+g])+' <span class="cnt'+(g==='overdue'?'':' soft')+'">'+items.length+'</span>';
+      list.appendChild(head);
+      items.forEach(it=>list.appendChild(it.kind==='record'?buildRecordCard(it.record):corrCardEl(it)));
+    }
+    $('actEmpty').style.display=res.total?'none':'';
+    $('actNoMatch').style.display=(res.total&&!shown)?'':'none';
+  }
+  function renderRecords(){ renderActions(); }
   $('afterInput').addEventListener('change',async e=>{
     const file=e.target.files[0]; e.target.value=''; if(!file||!pendingCloseId) return;
     const recId=pendingCloseId; pendingCloseId=null;
@@ -991,13 +1015,13 @@
     L.CATEGORIES.forEach((cat,ci)=>cat.items.forEach((_,i)=>setAnswer(cat.id+':'+i,(ci===0&&i===1)||(ci===3&&i===0)?'no':'ok')));
     actions={'scaffolding:1':{action:T.demo_action_1,priority:'عالية',owner:T.demo_owner_1,due:'2026-12-10'},'electrical:0':{action:T.demo_action_2,priority:'عالية',owner:T.demo_owner_2,due:'2026-12-09'}};
     for(const k in actions){ const box=actionRefs[k]; if(box) box.querySelectorAll('[data-f]').forEach(el=>{ el.value=actions[k][el.getAttribute('data-f')]||''; }); }
-    $('notes').value=T.demo_notes; save(); updateScore(); validateWarn(); renderCorr(); showPanel('report'); });
+    $('notes').value=T.demo_notes; save(); updateScore(); validateWarn(); renderActions(); showPanel('report'); });
 
   /* ---------- بدء التشغيل ---------- */
   restore(); loadGeminiSettings(); loadFramesMeta(); loadLicence();
   applyLang(lang,true);
   computeDeviceFp().then(fp=>{ deviceFp=fp; refreshLicenceState(); });
-  updateScore(); validateWarn(); renderCorr(); renderFrames(); renderSuggestions(); renderRecords();
+  updateScore(); validateWarn(); renderActions(); renderFrames(); renderSuggestions(); renderRecords();
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 </script>
 </body>
