@@ -207,6 +207,55 @@
     });
   }
 
+  /* مرحلة ٤: إكمال كل مجال (للفهرس اللاصق) + «الكل مطابق» الآمن.
+     قرار السلامة: «الكل مطابق» يملأ البنود غير المقيّمة فقط ولا يكتب فوق أي
+     تقييم قائم أبدًا — «غير مطابق»/«لا ينطبق» قرار مهندس موثق بإجراء تصحيحي،
+     ومسحه بضغطة جماعية يفقد سجل الخطر. من صحّح بندًا يغيّره بنفسه من البند. */
+  function categoryCompletion(answers) {
+    answers = answers || {};
+    return CATEGORIES.map(cat => {
+      let answered = 0, compliant = 0, nonCompliant = 0, na = 0;
+      cat.items.forEach((_, i) => {
+        const v = answers[cat.id + ':' + i];
+        if (v === 'ok') { answered++; compliant++; }
+        else if (v === 'no') { answered++; nonCompliant++; }
+        else if (v === 'na') { answered++; na++; }
+      });
+      const total = cat.items.length;
+      return { id: cat.id, name: cat.name, nameEn: cat.nameEn, answered, total,
+        unanswered: total - answered, compliant, nonCompliant, na,
+        percent: total === 0 ? 100 : Math.round((answered / total) * 100),
+        complete: answered === total };
+    });
+  }
+
+  function planMarkAllCompliant(catId, answers) {
+    const cat = CATEGORIES.find(c => c.id === catId);
+    if (!cat) return null;
+    answers = answers || {};
+    const fillKeys = [], preserved = [];
+    let preservedOk = 0, preservedNo = 0, preservedNa = 0;
+    cat.items.forEach((_, i) => {
+      const key = cat.id + ':' + i, v = answers[key];
+      if (v === 'ok' || v === 'no' || v === 'na') {
+        preserved.push({ key, value: v });
+        if (v === 'ok') preservedOk++; else if (v === 'no') preservedNo++; else preservedNa++;
+      } else fillKeys.push(key);
+    });
+    return { catId: cat.id, fillKeys, fillCount: fillKeys.length,
+      preserved, preservedCount: preserved.length, preservedOk, preservedNo, preservedNa,
+      total: cat.items.length };
+  }
+
+  function applyMarkAllCompliant(catId, answers) {
+    const plan = planMarkAllCompliant(catId, answers);
+    if (!plan) return null;
+    const next = Object.assign({}, answers || {});
+    plan.fillKeys.forEach(k => { next[k] = 'ok'; });
+    return { answers: next, filled: plan.fillCount, preserved: plan.preservedCount,
+      preservedNo: plan.preservedNo, preservedNa: plan.preservedNa, plan };
+  }
+
   const RISK = {
     ar: [
       { level: 'غير مصنف', advice: 'لم يتم تقييم أي بند بعد.' },
@@ -394,6 +443,19 @@
     for (const g of Object.keys(groups)) groups[g].sort((x, y) => x.dueMs - y.dueMs);
     return { groups, overdueCount: groups.overdue.length,
       total: groups.overdue.length + groups.soon.length + groups.open.length + groups.closed.length };
+  }
+
+  /* مرحلة ٣: بطاقة «يحتاج انتباهك» في الشاشة الأولى — المتأخرة أولًا ثم المستحقة اليوم/غدًا
+     (مجموعة soon = مخالفة فورية أو استحقاق خلال ٤٨ ساعة)، أخطر ٣ بنود افتراضيًا.
+     من بيانات الجهاز فقط — لا خادم ولا إشعارات. */
+  function attentionItems(records, answers, actions, nowISO, limit) {
+    const res = groupActions(records, answers, actions, nowISO);
+    const tagged = res.groups.overdue.map(it => Object.assign({ attention: 'overdue' }, it))
+      .concat(res.groups.soon.map(it => Object.assign({ attention: 'soon' }, it)));
+    const n = limit == null ? 3 : limit;
+    return { items: tagged.slice(0, n), overdueCount: res.groups.overdue.length,
+      soonCount: res.groups.soon.length, totalAttention: tagged.length,
+      openCount: res.groups.open.length, closedCount: res.groups.closed.length };
   }
 
   const SEV_FROM_EN = { high: 'عالية', medium: 'متوسطة', moderate: 'متوسطة', low: 'منخفضة' };
@@ -782,8 +844,21 @@
       progress_text: '{a} / {t} بندًا تم تقييمه', saved_local: 'تم الحفظ تلقائيًا على جهازك ✓',
       ov_disclaimer: 'أداة مساعدة للتوثيق والتدريب — لا تحل محل نظام صاحب العمل ولا اعتماد مهندس سلامة مختص. بياناتك وصورك تُحفظ في جهازك فقط، وتعمل دون اتصال بعد أول فتح (تحليل الذكاء الاصطناعي يحتاج اتصالًا ومفتاحًا خاصًا بك).',
       btn_start_inspect: 'ابدأ الفحص', btn_go_camera: 'الكاميرا والرصد',
+      today_title: 'اليوم في الموقع', ctx_no_site: 'لم يُدخل الموقع بعد — اضغط لإدخال بيانات التفتيش',
+      attn_title: 'يحتاج انتباهك', attn_overdue_n: '{n} متأخرة', attn_soon_n: '{n} مستحقة قريبًا',
+      attn_empty: 'لا شيء متأخر أو مستحق قريبًا — الموقع تحت السيطرة.',
+      attn_all: 'عرض كل الإجراءات', attn_due: 'المهلة', attn_owner: 'المسؤول',
+      attn_immediate: 'خطر فوري — بلا مهلة',
+      btn_camera_tour: 'جولة كاميرا', btn_checklist: 'فحص القائمة',
+      sum_open: 'مفتوحة', sum_overdue: 'متأخرة', sum_closed: 'مغلقة',
       rec_summary: 'رصد الكاميرا: {o} ملاحظة و{v} مخالفة{esc} — التفاصيل في شاشة «الإجراءات».', rec_summary_esc: ' (منها {n} مصعّدة لتأخر التصحيح)',
       ans_ok: 'مطابق', ans_no: 'غير مطابق', ans_na: 'لا ينطبق',
+      cat_index_label: 'فهرس مجالات الفحص', chip_completion: '{a} من {t} بندًا مقيّمًا',
+      all_ok_btn: 'الكل مطابق', all_ok_title: 'تأكيد: الكل مطابق — {cat}',
+      all_ok_body: 'سيُقيَّم {n} بندًا غير مقيّم في هذا المجال «مطابق».',
+      all_ok_preserve: 'تقييماتك القائمة ({m}) لن تُمسّ — ومنها {k} «غير مطابق» و{j} «لا ينطبق» تبقى كما هي. من صحّحتَه بنفسك غيّره من البند نفسه.',
+      all_ok_confirm: 'تأكيد التطبيق', all_ok_cancel: 'إلغاء',
+      empty_frames_btn: 'التقط صورة', empty_sugg_btn: 'حلّل كل اللقطات', act_clear_search: 'مسح البحث',
       insp_action_required: 'الإجراء التصحيحي المطلوب', insp_action_ph: 'ماذا سيتم لتصحيح هذا البند؟',
       f_priority: 'الأولوية', f_owner: 'المسؤول عن التنفيذ', f_due: 'تاريخ الاستحقاق', opt_none: '—',
       warn_incomplete: 'التفتيش غير مكتمل: باقي {n} بندًا بلا تقييم.', warn_missing_actions: '{n} بند غير مطابق بلا إجراء تصحيحي موثق.',
@@ -791,13 +866,13 @@
       cam_intro: 'كل لقطة تُختم مرئيًا بالتاريخ والوقت (محلي الجهاز) والموقع الجغرافي عند الالتقاط، وتُحسب لها بصمة SHA-256، وتُحفظ في جهازك (IndexedDB). لو تعذّر تحديد الموقع يُسجَّل «غير متاح» بصراحة ولا يُمنع التوثيق. إشعار: صوّر بيئة العمل والمخاطر فقط، وتجنّب تصوير وجوه العمال ما أمكن.',
       btn_photo: 'صورة واحدة', btn_live: 'جولة فيديو مباشرة', btn_live_stop: 'إيقاف الجولة واستخراج اللقطات', btn_video_upload: 'رفع فيديو مسجل', hint_video_upload: 'لأفضل توافق، صوّر الجولة مباشرة من داخل التطبيق',
       frames_title: 'اللقطات الموثقة', btn_analyze_all: 'حلّل كل اللقطات بالذكاء الاصطناعي', frames_empty: 'لا لقطات بعد — التقط صورة أو سجّل جولة فيديو لبدء الرصد.',
-      sugg_title: 'نتائج مقترحة بانتظار مراجعة المهندس', sugg_intro: 'اقتراحات الذكاء الاصطناعي ليست سجلات رسمية. لا تصبح ملاحظة/مخالفة إلا باعتمادك أنت — ويمكنك تعديلها أو رفضها.', sugg_empty: 'لا اقتراحات معلّقة.',
+      sugg_title: 'نتائج مقترحة بانتظار مراجعة المهندس', sugg_intro: 'اقتراحات الذكاء الاصطناعي ليست سجلات رسمية. لا تصبح ملاحظة/مخالفة إلا باعتمادك أنت — ويمكنك تعديلها أو رفضها.', sugg_empty: 'لا اقتراحات معلّقة — حلّل لقطاتك وستظهر النتائج المقترحة هنا لمراجعتك واعتمادك.',
       obs_title: 'قائمة الملاحظات', obs_note: 'مهلة التصحيح حسب الخطورة: عالية 24 ساعة · متوسطة 3 أيام · منخفضة 7 أيام. تجاوز المهلة دون إغلاق يحوّل الملاحظة تلقائيًا إلى «مخالفة (متأخرة)».',
       vio_title: 'قائمة المخالفات', vio_note: 'مخالفة = خطر مباشر فوري بلا مهلة. الإغلاق في القائمتين يتطلب صورة «بعد» موثقة بنفس طريقة التوثيق.',
       obs_empty: 'لا ملاحظات.', vio_empty: 'لا مخالفات.',
       corr_title: 'خطة التصحيح (بنود الفحص)', corr_intro: 'كل بند «غير مطابق» في قائمة الفحص يظهر هنا. اضغط أي بند ناقص للانتقال إليه وتوثيق إجرائه داخل البند نفسه في شاشة الفحص.',
       corr_none: 'لا بنود غير مطابقة حتى الآن. أي بند تقيّمه «غير مطابق» هيظهر هنا بخطة تصحيحه.', corr_undocumented: 'الإجراء التصحيحي غير موثق بعد — اضغط للتوثيق', corr_count: '— {n} بند غير مطابق',
-      act_title: 'الإجراءات', act_intro: 'قائمة موحدة من بيانات هذا الجهاز: الملاحظات والمخالفات وخطة تصحيح بنود الفحص، المتأخر أولًا. مهلة الملاحظة حسب الخطورة (عالية 24 ساعة · متوسطة 3 أيام · منخفضة 7 أيام)، والمخالفة خطر فوري بلا مهلة، والإغلاق بصورة «بعد» موثقة.', act_search_ph: 'ابحث في الإجراءات…', grp_overdue: 'متأخرة', grp_soon: 'مستحقة قريبًا', grp_open: 'مفتوحة', grp_closed: 'مغلقة', act_empty: 'لا إجراءات بعد. صوّر جولة بالكاميرا أو قيّم بندًا «غير مطابق» وسيظهر هنا بمهلته ومسؤوله.', act_go_camera: 'ابدأ جولة كاميرا', act_no_match: 'لا نتائج مطابقة لبحثك.', act_overdue_badge: 'إجراءات متأخرة',
+      act_title: 'الإجراءات', act_intro: 'قائمة موحدة من بيانات هذا الجهاز: الملاحظات والمخالفات وخطة تصحيح بنود الفحص، المتأخر أولًا. مهلة الملاحظة حسب الخطورة (عالية 24 ساعة · متوسطة 3 أيام · منخفضة 7 أيام)، والمخالفة خطر فوري بلا مهلة، والإغلاق بصورة «بعد» موثقة.', act_search_ph: 'ابحث في الإجراءات…', grp_overdue: 'متأخرة', grp_soon: 'مستحقة قريبًا', grp_open: 'مفتوحة', grp_closed: 'مغلقة', act_empty: 'لا إجراءات بعد. صوّر جولة بالكاميرا أو قيّم بندًا «غير مطابق» وسيظهر هنا بمهلته ومسؤوله.', act_go_camera: 'ابدأ جولة كاميرا', act_no_match: 'لا نتائج مطابقة لبحثك — جرّب كلمة أخرى أو امسح البحث لعرض الكل.', act_overdue_badge: 'إجراءات متأخرة',
       notes_title: 'ملاحظات المفتش', notes_ph: 'ملاحظات عامة...',
       ai_title: 'إعدادات الذكاء الاصطناعي (Gemini Vision)',
       ai_intro: 'التحليل اختياري ويعمل بمفتاحك أنت: أدخل مفتاح Google Gemini API الخاص بك — يُحفظ في هذا الجهاز فقط (localStorage) ولا يُرسل لأي جهة إلا Google عند التحليل، ولا يدخل في أي تقرير. بدون مفتاح أو اتصال، تبقى اللقطات الموثقة قابلة لإضافة النتائج يدويًا.',
@@ -889,8 +964,21 @@
       progress_text: '{a} / {t} items assessed', saved_local: 'Saved automatically on your device ✓',
       ov_disclaimer: 'An assistive tool for documentation and training — it does not replace the employer\u2019s safety system or the approval of a competent safety engineer. Your data and photos stay on your device only, and it works offline after the first open (AI analysis needs a connection and your own key).',
       btn_start_inspect: 'Start inspection', btn_go_camera: 'Camera & Monitoring',
+      today_title: 'Today on site', ctx_no_site: 'No site entered yet — tap to add inspection details',
+      attn_title: 'Needs your attention', attn_overdue_n: '{n} overdue', attn_soon_n: '{n} due soon',
+      attn_empty: 'Nothing overdue or due soon — the site is under control.',
+      attn_all: 'View all actions', attn_due: 'Due', attn_owner: 'Owner',
+      attn_immediate: 'Immediate danger — no deadline',
+      btn_camera_tour: 'Camera tour', btn_checklist: 'Checklist inspection',
+      sum_open: 'Open', sum_overdue: 'Overdue', sum_closed: 'Closed',
       rec_summary: 'Camera monitoring: {o} observations and {v} violations{esc} — details on the “Actions” screen.', rec_summary_esc: ' ({n} escalated for overdue correction)',
       ans_ok: 'Compliant', ans_no: 'Non-compliant', ans_na: 'N/A',
+      cat_index_label: 'Inspection category index', chip_completion: '{a} of {t} items assessed',
+      all_ok_btn: 'All compliant', all_ok_title: 'Confirm: all compliant — {cat}',
+      all_ok_body: '{n} unassessed item(s) in this category will be marked “Compliant”.',
+      all_ok_preserve: 'Your existing assessments ({m}) will not be touched — including {k} “Non-compliant” and {j} “N/A”, which stay as they are. Change a corrected item on the item itself.',
+      all_ok_confirm: 'Confirm and apply', all_ok_cancel: 'Cancel',
+      empty_frames_btn: 'Take a photo', empty_sugg_btn: 'Analyze all frames', act_clear_search: 'Clear search',
       insp_action_required: 'Required corrective action', insp_action_ph: 'What will be done to correct this item?',
       f_priority: 'Priority', f_owner: 'Responsible person', f_due: 'Due date', opt_none: '—',
       warn_incomplete: 'Incomplete inspection: {n} items are still unassessed.', warn_missing_actions: '{n} non-compliant items have no documented corrective action.',
@@ -898,13 +986,13 @@
       cam_intro: 'Every frame is visibly stamped with the date & time (device local time) and the GPS location at capture, given a SHA-256 fingerprint, and stored on your device (IndexedDB). If location cannot be determined it is honestly recorded as “Unavailable” and documentation is not blocked. Notice: photograph the work environment and hazards only, and avoid workers\u2019 faces where possible.',
       btn_photo: 'Single photo', btn_live: 'Live video tour', btn_live_stop: 'Stop tour & extract frames', btn_video_upload: 'Upload recorded video', hint_video_upload: 'For best compatibility, record the tour inside the app',
       frames_title: 'Documented frames', btn_analyze_all: 'Analyze all frames with AI', frames_empty: 'No frames yet — take a photo or record a video tour to start monitoring.',
-      sugg_title: 'Suggested findings awaiting engineer review', sugg_intro: 'AI suggestions are not official records. Nothing becomes an observation/violation until you approve it — you can edit or reject any suggestion.', sugg_empty: 'No pending suggestions.',
+      sugg_title: 'Suggested findings awaiting engineer review', sugg_intro: 'AI suggestions are not official records. Nothing becomes an observation/violation until you approve it — you can edit or reject any suggestion.', sugg_empty: 'No pending suggestions — analyze your frames and the suggested findings will appear here for your review and approval.',
       obs_title: 'Observations list', obs_note: 'Correction deadline by severity: High 24 hours · Medium 3 days · Low 7 days. Exceeding the deadline without closure automatically escalates the observation to a “Violation (Overdue)”.',
       vio_title: 'Violations list', vio_note: 'A violation is an immediate direct danger with no deadline. Closing items in either list requires a documented “after” photo stamped the same way.',
       obs_empty: 'No observations.', vio_empty: 'No violations.',
       corr_title: 'Corrective action plan (checklist items)', corr_intro: 'Every “Non-compliant” checklist item appears here. Tap an undocumented item to jump to it and record its action inside the item on the Inspection screen.',
       corr_none: 'No non-compliant items yet. Any item you mark “Non-compliant” will appear here with its corrective plan.', corr_undocumented: 'Corrective action not documented yet — tap to document', corr_count: '— {n} non-compliant items',
-      act_title: 'Actions', act_intro: 'One unified list from this device: observations, violations and the checklist corrective plan, overdue first. Observation deadlines by severity (high 24 hours, medium 3 days, low 7 days); a violation is an immediate danger with no deadline; closing requires a documented “after” photo.', act_search_ph: 'Search actions…', grp_overdue: 'Overdue', grp_soon: 'Due soon', grp_open: 'Open', grp_closed: 'Closed', act_empty: 'No actions yet. Capture a camera tour or mark an item “Non-compliant” and it will appear here with its deadline and owner.', act_go_camera: 'Start a camera tour', act_no_match: 'No actions match your search.', act_overdue_badge: 'Overdue actions',
+      act_title: 'Actions', act_intro: 'One unified list from this device: observations, violations and the checklist corrective plan, overdue first. Observation deadlines by severity (high 24 hours, medium 3 days, low 7 days); a violation is an immediate danger with no deadline; closing requires a documented “after” photo.', act_search_ph: 'Search actions…', grp_overdue: 'Overdue', grp_soon: 'Due soon', grp_open: 'Open', grp_closed: 'Closed', act_empty: 'No actions yet. Capture a camera tour or mark an item “Non-compliant” and it will appear here with its deadline and owner.', act_go_camera: 'Start a camera tour', act_no_match: 'No actions match your search — try another word or clear the search to show everything.', act_overdue_badge: 'Overdue actions',
       notes_title: 'Inspector notes', notes_ph: 'General notes...',
       ai_title: 'AI settings (Gemini Vision)',
       ai_intro: 'Analysis is optional and runs with your own key: enter your Google Gemini API key — it is stored on this device only (localStorage), sent to no one except Google during analysis, and never appears in any report. Without a key or connection, documented frames can still receive manual findings.',
@@ -988,9 +1076,9 @@
     }
   };
 
-  return { CATEGORIES, TOTAL_ITEMS, PRIORITIES, PRIORITY_EN, computeScore, computeCategoryScores, riskLevel, riskBand, missingActions, buildReport,
+  return { CATEGORIES, TOTAL_ITEMS, PRIORITIES, PRIORITY_EN, computeScore, computeCategoryScores, categoryCompletion, planMarkAllCompliant, applyMarkAllCompliant, riskLevel, riskBand, missingActions, buildReport,
     SEVERITIES, SEVERITY_EN, DEADLINE_HOURS, RECORD_STATUSES, STATUS_EN, allItems, itemByKey, deadlineFor, createRecordFromFinding,
-    refreshRecord, refreshRecords, setRecordStatus, closeRecord, summarizeRecords, groupActions, parseAiFindings, buildObservationReport,
+    refreshRecord, refreshRecords, setRecordStatus, closeRecord, summarizeRecords, groupActions, attentionItems, parseAiFindings, buildObservationReport,
     catName, itemText, priorityLabel, severityLabel, statusLabel, recordTypeLabel, I18N,
     LICENCE_PUBLIC_JWK, LICENCE_TIERS, DEMO_RECORD_LIMIT, parseLicenceCode, verifyLicenceCode, activateLicence, licenceStatus, tierFeatures, tierLabel, PIN_MIN_LEN, PIN_MAX_LEN, PIN_TIMEOUTS_MIN, PIN_PBKDF2_ITERATIONS, PIN_ALGO, validPinFormat, derivePinHash, pinHashEquals, verifyPinHash, pinLockDelayMs, pinRecordLooksValid, registerPinFailure, registerPinSuccess, pinWaitRemainingMs, pinShouldRelock };
 });
