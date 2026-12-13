@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f69d12">
+<meta name="robots" content="noindex, nofollow">
 <title>عين السلامة | HSEye</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -124,37 +124,29 @@
   }
   .row button svg{width:20px;height:20px;flex-shrink:0}
   .meta svg{width:15px;height:15px;vertical-align:-2px}
-  @media print{header,nav.tabs,.no-print,.action-box,.more-menu,.lang-toggle{display:none!important}.panel{display:block!important}.card{box-shadow:none}}
 
-  /* قفل PIN — لا يظهر أي محتوى تفتيش قبل فتح القفل */
-  body.locked header,body.locked nav.tabs,body.locked main{visibility:hidden}
-  #pinOverlay{position:fixed;inset:0;z-index:200;background:linear-gradient(160deg,var(--navy2),var(--navy));display:none;align-items:center;justify-content:center;padding:20px}
-  body.locked #pinOverlay{display:flex}
-  .pin-card{background:#fff;border-radius:18px;padding:26px 22px;max-width:340px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35)}
-  .pin-card img{height:54px;width:auto;margin-bottom:6px}
-  .pin-card h2{margin:4px 0 2px;font-size:19px;color:var(--navy)}
-  .pin-card p{margin:0 0 14px;color:var(--muted);font-size:13.5px}
-  .pin-card input{width:100%;text-align:center;font-size:24px;letter-spacing:8px;padding:12px;border:2px solid var(--line);border-radius:12px;direction:ltr}
-  .pin-card input:focus{outline:none;border-color:var(--amber)}
-  .pin-card button{width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;background:var(--green);color:#fff;font-size:16px;font-weight:800;cursor:pointer}
-  .pin-card button:disabled{opacity:.55;cursor:wait}
-  .pin-err{min-height:20px;margin-top:10px;color:var(--red);font-size:13.5px;font-weight:700}
-  .pin-note{margin-top:12px;font-size:13px;color:var(--muted)}
-  @media print{#pinOverlay{display:none!important}}
+  /* قفل PIN الاختياري */
+  #pinOverlay{position:fixed;inset:0;z-index:100;background:linear-gradient(180deg,#fff 0%,#e4f4ed 100%);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px;overflow-y:auto}
+  #pinOverlay.show{display:flex}
+  #pinOverlay .pin-logo{height:64px;width:auto;background:#fff;border-radius:14px;padding:4px 10px;box-shadow:var(--shadow)}
+  #pinOverlay h2{margin:14px 0 2px;font-size:20px;color:var(--navy2)}
+  #pinOverlay .pin-sub{margin:0 0 6px;font-size:14.5px;color:var(--muted);text-align:center}
+  .pin-dots{display:flex;gap:12px;margin:14px 0 6px;direction:ltr}
+  .pin-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--green-d);background:#fff}
+  .pin-dots i.on{background:var(--green-d)}
+  .pin-msg{min-height:28px;font-size:14.5px;font-weight:700;color:var(--red);text-align:center;margin:4px 0}
+  .pin-pad{display:grid;grid-template-columns:repeat(3,76px);gap:10px;direction:ltr;margin-top:6px}
+  .pin-pad button{min-height:60px;min-width:48px;border:1px solid var(--line);background:#fff;border-radius:14px;font:inherit;font-size:22px;font-weight:800;color:var(--navy2);cursor:pointer;box-shadow:var(--shadow)}
+  .pin-pad button:active{background:var(--mint)}
+  .pin-pad button:disabled{opacity:.45;cursor:default}
+  .pin-pad button.pin-act{font-size:14px;font-weight:700;color:var(--muted)}
+  #pinOverlay .lang-toggle{margin-top:16px;background:#fff;border-color:var(--line)}
+  body.pin-locked header,body.pin-locked nav.tabs,body.pin-locked main{visibility:hidden}
+  .pin-warn-box{background:#fef3c7;border:1px solid var(--amber);border-radius:10px;padding:12px;font-size:14.5px;line-height:1.9;margin-top:10px}
+  @media print{#pinOverlay,header,nav.tabs,.no-print,.action-box,.more-menu,.lang-toggle{display:none!important}.panel{display:block!important}.card{box-shadow:none}}
 </style>
 </head>
-<body class="locked">
-<div id="pinOverlay" role="dialog" aria-modal="true">
-  <div class="pin-card">
-    <img src="logo-mark-source.png" alt="" aria-hidden="true">
-    <h2 id="pinTitle"></h2>
-    <p id="pinSub"></p>
-    <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="PIN">
-    <button type="button" id="pinBtn"></button>
-    <div class="pin-err" id="pinErr"></div>
-    <div class="pin-note" id="pinNote"></div>
-  </div>
-</div>
+<body>
 <header>
   <div class="logo">
     <img class="brand-mark" src="logo-mark-source.png" alt="" aria-hidden="true">
@@ -169,11 +161,11 @@
   <div class="more-menu" id="moreMenu">
     <button type="button" id="mReportBtn" data-i18n="m_report">التقرير</button>
     <button type="button" id="mAiBtn" data-i18n="m_ai_settings">إعدادات الذكاء الاصطناعي</button>
+    <button type="button" id="mPinBtn" data-i18n="m_pin">قفل PIN</button>
     <button type="button" id="licBtn" data-i18n="m_licence">الترخيص والتفعيل</button>
     <button type="button" id="demoBtn" data-i18n="m_demo">تعبئة تجريبية للمعاينة</button>
     <button type="button" id="printBtn2" data-i18n="m_print">طباعة / حفظ PDF</button>
     <button type="button" id="txtBtn2" data-i18n="m_download">تنزيل التقرير .txt</button>
-    <button type="button" id="pinMenuBtn"></button>
     <button type="button" id="clearBtn" class="danger" data-i18n="m_clear">مسح الكل والبدء من جديد</button>
   </div>
 </header>
@@ -334,7 +326,63 @@
       <div class="warn" id="brandStatus"></div>
     </div>
   </section>
+
+  <section class="panel" data-panel="pinsettings">
+    <div class="card">
+      <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span data-i18n="pin_title">قفل PIN الاختياري</span></h2>
+      <p class="note" data-i18n="pin_intro"></p>
+      <div class="pin-warn-box" data-i18n="pin_warn_forget"></div>
+      <div class="warn" id="pinStatus"></div>
+      <div id="pinEnableBox">
+        <label data-i18n="pin_new">رمز PIN جديد (4–6 أرقام)</label>
+        <input id="pinNew" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6">
+        <label data-i18n="pin_confirm">تأكيد رمز PIN</label>
+        <input id="pinConfirm" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6">
+        <label data-i18n="pin_timeout">القفل بعد العودة من الخلفية</label>
+        <select id="pinTimeoutSel">
+          <option value="0" data-i18n="pin_timeout_now">فورًا</option>
+          <option value="1" data-i18n="pin_timeout_1">بعد دقيقة</option>
+          <option value="5" selected data-i18n="pin_timeout_5">بعد 5 دقائق</option>
+          <option value="15" data-i18n="pin_timeout_15">بعد 15 دقيقة</option>
+        </select>
+        <div class="row no-print"><button type="button" id="pinEnableBtn" data-i18n="pin_enable_btn">تفعيل القفل</button></div>
+      </div>
+      <div id="pinManageBox" style="display:none">
+        <label data-i18n="pin_current">رمز PIN الحالي</label>
+        <input id="pinCurrent" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6">
+        <label data-i18n="pin_new">رمز PIN جديد (4–6 أرقام)</label>
+        <input id="pinNew2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6">
+        <label data-i18n="pin_confirm">تأكيد رمز PIN</label>
+        <input id="pinConfirm2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6">
+        <label data-i18n="pin_timeout">القفل بعد العودة من الخلفية</label>
+        <select id="pinTimeoutSel2">
+          <option value="0" data-i18n="pin_timeout_now">فورًا</option>
+          <option value="1" data-i18n="pin_timeout_1">بعد دقيقة</option>
+          <option value="5" data-i18n="pin_timeout_5">بعد 5 دقائق</option>
+          <option value="15" data-i18n="pin_timeout_15">بعد 15 دقيقة</option>
+        </select>
+        <div class="row no-print">
+          <button type="button" id="pinChangeBtn" data-i18n="pin_change_btn">تغيير الرمز</button>
+          <button type="button" id="pinLockNowBtn" class="alt" data-i18n="pin_lock_now_btn">اقفل الآن للتجربة</button>
+          <button type="button" id="pinDisableBtn" class="danger2" data-i18n="pin_disable_btn">إلغاء القفل</button>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
+
+<div id="pinOverlay" role="dialog" aria-modal="true">
+  <img class="pin-logo" src="logo-mark-source.png" alt="" aria-hidden="true">
+  <h2 data-i18n="pin_lock_title">أدخل رمز PIN</h2>
+  <p class="pin-sub" data-i18n="pin_lock_sub"></p>
+  <div class="pin-dots" id="pinDots"></div>
+  <div class="pin-msg" id="pinMsg"></div>
+  <div class="pin-pad" id="pinPad"></div>
+  <div class="lang-toggle" role="group" aria-label="Language">
+    <button type="button" id="pinLangAr">عربي</button>
+    <button type="button" id="pinLangEn">EN</button>
+  </div>
+</div>
 <script src="inspection-logic.js"></script>
 <script>
   const LS_KEY='safety-inspection-v2';
@@ -432,7 +480,8 @@
     setCamStatus(''); setAiStatus('');
     const licSt=$('licStatus'); if(licSt) delete licSt.dataset.sticky;
     const brSt=$('brandStatus'); if(brSt){ brSt.textContent=''; brSt.className='warn'; }
-    renderLicence();
+    renderLicence(); renderPinSettings();
+    const pla=$('pinLangAr'); if(pla){ pla.textContent=lang==='ar'?'عربي':'Arabic'; pla.classList.toggle('active',lang==='ar'); $('pinLangEn').classList.toggle('active',lang==='en'); }
     const rp=$('report'); if(rp&&rp.textContent.trim()) genReport();
   }
   function swapDemoData(newLang){
@@ -1046,121 +1095,146 @@
     for(const k in actions){ const box=actionRefs[k]; if(box) box.querySelectorAll('[data-f]').forEach(el=>{ el.value=actions[k][el.getAttribute('data-f')]||''; }); }
     $('notes').value=T.demo_notes; save(); updateScore(); validateWarn(); renderActions(); showPanel('report'); });
 
+
+  /* ---------- قفل PIN اختياري: PBKDF2 ‏150,000 جولة + ملح عشوائي، بلا نص صريح، بلا استرجاع سحابي ---------- */
+  const PIN_LS='hseye-pin-lock';
+  let pinRecord=null, pinEntry='', pinHiddenAt=0, pinWaitTimer=null;
+  function loadPinRecord(){ try{ const r=JSON.parse(localStorage.getItem(PIN_LS)||'null'); pinRecord=L.pinRecordLooksValid(r)?r:null; }catch(e){ pinRecord=null; } }
+  function savePinRecord(){ try{ if(pinRecord) localStorage.setItem(PIN_LS,JSON.stringify(pinRecord)); else localStorage.removeItem(PIN_LS); }catch(e){} }
+  function pinSalt(){ const a=new Uint8Array(16); if(window.crypto&&crypto.getRandomValues) crypto.getRandomValues(a); else a.forEach((_,i)=>a[i]=Math.floor(Math.random()*256));
+    return Array.from(a).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+  async function pinHash(salt,pin){
+    return L.derivePinHash(pin,salt,L.PIN_PBKDF2_ITERATIONS);
+  }
+  async function pinMatches(pin){
+    return L.verifyPinHash(pin,pinRecord);
+  }
+  function setPinStatus(msg,kind){ const w=$('pinStatus'); if(!w) return; w.textContent=msg||''; w.className='warn'+(msg?' show':'')+(kind==='err'?' err':kind==='ok'?' ok':''); }
+  function renderPinSettings(){
+    const on=!!pinRecord;
+    const eb=$('pinEnableBox'), mb=$('pinManageBox'); if(!eb||!mb) return;
+    eb.style.display=on?'none':''; mb.style.display=on?'':'none';
+    if(on) $('pinTimeoutSel2').value=String(pinRecord.timeoutMin);
+    const w=$('pinStatus');
+    if(w&&!w.dataset.sticky){ w.textContent=on?T.pin_status_on:T.pin_status_off; w.className='warn show'+(on?' ok':''); }
+  }
+  function pinStatusSticky(msg,kind){ const w=$('pinStatus'); if(w) w.dataset.sticky='1'; setPinStatus(msg,kind);
+    setTimeout(()=>{ if(w) delete w.dataset.sticky; renderPinSettings(); },6000); }
+  async function makePinRecord(pin,timeoutMin){
+    const salt=pinSalt(); const hash=await pinHash(salt,pin);
+    if(!hash) return null;
+    return {v:2,algo:L.PIN_ALGO,iter:L.PIN_PBKDF2_ITERATIONS,salt,hash,len:pin.length,timeoutMin,failures:0,lockedUntil:0,createdAt:new Date().toISOString()};
+  }
+  $('mPinBtn').addEventListener('click',()=>{ $('moreMenu').classList.remove('show'); showPanel('pinsettings'); renderPinSettings(); });
+  $('pinEnableBtn').addEventListener('click',async ()=>{
+    const pin=$('pinNew').value.trim(), conf=$('pinConfirm').value.trim();
+    if(!L.validPinFormat(pin)){ pinStatusSticky(T.pin_err_format,'err'); return; }
+    if(pin!==conf){ pinStatusSticky(T.pin_err_mismatch,'err'); return; }
+    const rec=await makePinRecord(pin,Number($('pinTimeoutSel').value));
+    if(!rec){ pinStatusSticky(T.pin_err_format,'err'); return; }
+    pinRecord=rec; savePinRecord();
+    $('pinNew').value=''; $('pinConfirm').value='';
+    renderPinSettings(); pinStatusSticky(T.pin_ok_enabled,'ok');
+  });
+  $('pinChangeBtn').addEventListener('click',async ()=>{
+    if(!pinRecord) return;
+    if(!(await pinMatches($('pinCurrent').value.trim()))){ pinStatusSticky(T.pin_err_current,'err'); return; }
+    const pin=$('pinNew2').value.trim(), conf=$('pinConfirm2').value.trim();
+    if(!L.validPinFormat(pin)){ pinStatusSticky(T.pin_err_format,'err'); return; }
+    if(pin!==conf){ pinStatusSticky(T.pin_err_mismatch,'err'); return; }
+    const rec=await makePinRecord(pin,Number($('pinTimeoutSel2').value));
+    if(!rec){ pinStatusSticky(T.pin_err_format,'err'); return; }
+    pinRecord=rec; savePinRecord();
+    $('pinCurrent').value=''; $('pinNew2').value=''; $('pinConfirm2').value='';
+    renderPinSettings(); pinStatusSticky(T.pin_ok_changed,'ok');
+  });
+  $('pinDisableBtn').addEventListener('click',async ()=>{
+    if(!pinRecord) return;
+    if(!(await pinMatches($('pinCurrent').value.trim()))){ pinStatusSticky(T.pin_err_current,'err'); return; }
+    pinRecord=null; savePinRecord(); $('pinCurrent').value='';
+    renderPinSettings(); pinStatusSticky(T.pin_ok_disabled,'ok');
+  });
+  $('pinLockNowBtn').addEventListener('click',()=>{ if(pinRecord) showPinLock(); });
+  /* شاشة القفل */
+  function buildPinPad(){
+    const pad=$('pinPad'); pad.innerHTML='';
+    ['1','2','3','4','5','6','7','8','9','clear','0','back'].forEach(k=>{
+      const b=document.createElement('button'); b.type='button'; b.dataset.k=k;
+      if(k==='clear'){ b.className='pin-act'; b.textContent=T.pin_clear; }
+      else if(k==='back'){ b.className='pin-act'; b.textContent=T.pin_back; }
+      else b.textContent=k;
+      b.addEventListener('click',()=>pinKey(k));
+      pad.appendChild(b);
+    });
+  }
+  function paintPinDots(){
+    const d=$('pinDots'); d.innerHTML='';
+    const n=pinRecord?pinRecord.len:4;
+    for(let i=0;i<n;i++){ const dot=document.createElement('i'); if(i<pinEntry.length) dot.className='on'; d.appendChild(dot); }
+  }
+  function pinPadEnabled(on){ document.querySelectorAll('#pinPad button').forEach(b=>b.disabled=!on); }
+  function showPinLock(){
+    if(!pinRecord) return;
+    pinEntry=''; buildPinPad(); paintPinDots();
+    $('pinMsg').textContent='';
+    document.body.classList.add('pin-locked');
+    $('pinOverlay').classList.add('show');
+    pinWaitTick();
+  }
+  function hidePinLock(){
+    pinEntry='';
+    if(pinWaitTimer){ clearInterval(pinWaitTimer); pinWaitTimer=null; }
+    $('pinOverlay').classList.remove('show');
+    document.body.classList.remove('pin-locked');
+  }
+  function pinWaitTick(){
+    if(pinWaitTimer){ clearInterval(pinWaitTimer); pinWaitTimer=null; }
+    const tick=()=>{
+      if(!pinRecord) return;
+      const remain=L.pinWaitRemainingMs(pinRecord,Date.now());
+      if(remain>0){ pinPadEnabled(false); $('pinMsg').textContent=fill(T.pin_wait,{n:Math.ceil(remain/1000)}); }
+      else { pinPadEnabled(true); if($('pinMsg').dataset.wait){ $('pinMsg').textContent=''; delete $('pinMsg').dataset.wait; }
+        if(pinWaitTimer){ clearInterval(pinWaitTimer); pinWaitTimer=null; } }
+      if(remain>0) $('pinMsg').dataset.wait='1';
+    };
+    tick();
+    if(pinRecord&&L.pinWaitRemainingMs(pinRecord,Date.now())>0) pinWaitTimer=setInterval(tick,500);
+  }
+  async function pinKey(k){
+    if(!pinRecord||L.pinWaitRemainingMs(pinRecord,Date.now())>0) return;
+    if(k==='clear') pinEntry='';
+    else if(k==='back') pinEntry=pinEntry.slice(0,-1);
+    else if(pinEntry.length<pinRecord.len) pinEntry+=k;
+    paintPinDots();
+    if(pinEntry.length===pinRecord.len){
+      const attempt=pinEntry; pinEntry='';
+      if(await pinMatches(attempt)){
+        pinRecord=L.registerPinSuccess(pinRecord); savePinRecord();
+        hidePinLock();
+      }else{
+        pinRecord=L.registerPinFailure(pinRecord,Date.now()); savePinRecord();
+        paintPinDots();
+        $('pinMsg').textContent=T.pin_wrong;
+        pinWaitTick();
+      }
+    }
+  }
+  $('pinLangAr').addEventListener('click',()=>{ applyLang('ar'); if(pinRecord&&$('pinOverlay').classList.contains('show')){ buildPinPad(); paintPinDots(); pinWaitTick(); } });
+  $('pinLangEn').addEventListener('click',()=>{ applyLang('en'); if(pinRecord&&$('pinOverlay').classList.contains('show')){ buildPinPad(); paintPinDots(); pinWaitTick(); } });
+  document.addEventListener('visibilitychange',()=>{
+    if(!pinRecord) return;
+    if(document.visibilityState==='hidden'){ pinHiddenAt=Date.now(); if(pinRecord.timeoutMin===0) showPinLock(); }
+    else if(L.pinShouldRelock(pinRecord,pinHiddenAt,Date.now())) showPinLock();
+  });
+  window.addEventListener('pagehide',()=>{ if(pinRecord) pinHiddenAt=Date.now(); });
+
   /* ---------- بدء التشغيل ---------- */
-  restore(); loadGeminiSettings(); loadFramesMeta(); loadLicence();
+  restore(); loadGeminiSettings(); loadFramesMeta(); loadLicence(); loadPinRecord();
   applyLang(lang,true);
   computeDeviceFp().then(fp=>{ deviceFp=fp; refreshLicenceState(); });
   updateScore(); validateWarn(); renderActions(); renderFrames(); renderSuggestions(); renderRecords();
+  if(pinRecord) showPinLock();
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
-</script>
-
-<script>
-/* ===== قفل PIN (2026-12-11 بأمر المالك) =====
-   الرقم لا يُحفظ صريحًا أبدًا: PBKDF2-SHA256 بملح عشوائي، تخزين محلي فقط.
-   قفل تلقائي بعد 5 دقائق خمول، وتأخير متصاعد عند المحاولات الخاطئة. */
-(function(){
-  var PIN_LS='hseye-pin-v1', IDLE_MS=5*60*1000, ITER=150000;
-  var STR={
-    ar:{title:'عين السلامة مقفلة',sub:'أدخل الرقم السري لفتح التطبيق',btn:'فتح القفل',
-        setTitle:'ضع رقمًا سريًا',setSub:'أول مرة: اختر رقمًا سريًا من 4 إلى 8 أرقام لحماية سجلات التفتيش والصور على هذا الجهاز',
-        setBtn:'حفظ الرقم وفتح التطبيق',confirmSub:'أعد إدخال الرقم نفسه للتأكيد',confirmBtn:'تأكيد',
-        changeTitle:'تغيير الرقم السري',changeSub:'أدخل الرقم الحالي أولًا',newSub:'أدخل الرقم الجديد (4 إلى 8 أرقام)',
-        menu:'قفل التطبيق / تغيير الرقم السري',note:'يُقفل تلقائيًا بعد 5 دقائق من عدم الاستخدام. الرقم محفوظ مجزّأ على جهازك فقط ولا يغادره.',
-        errWrong:'رقم غير صحيح',errShort:'الرقم من 4 إلى 8 أرقام',errMismatch:'الرقمان غير متطابقين، حاول من جديد',
-        errWait:function(n){return 'محاولات كثيرة خاطئة — انتظر '+n+' ثانية';},done:'تم تغيير الرقم السري ✓'},
-    en:{title:'HSEye is locked',sub:'Enter your PIN to open the app',btn:'Unlock',
-        setTitle:'Set a PIN',setSub:'First time: choose a 4 to 8 digit PIN to protect inspection records and photos on this device',
-        setBtn:'Save PIN and open the app',confirmSub:'Re-enter the same PIN to confirm',confirmBtn:'Confirm',
-        changeTitle:'Change PIN',changeSub:'Enter your current PIN first',newSub:'Enter the new PIN (4 to 8 digits)',
-        menu:'Lock app / change PIN',note:'Locks automatically after 5 minutes idle. Your PIN is stored hashed on this device only and never leaves it.',
-        errWrong:'Incorrect PIN',errShort:'PIN must be 4 to 8 digits',errMismatch:'PINs do not match, try again',
-        errWait:function(n){return 'Too many wrong attempts — wait '+n+' seconds';},done:'PIN changed ✓'}
-  };
-  function lang(){ try{ return localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar'; }catch(e){ return 'ar'; } }
-  function T(){ return STR[lang()]; }
-  var mode='unlock', pendingPin=null, idleTimer=null;
-  function $(id){ return document.getElementById(id); }
-  function load(){ try{ return JSON.parse(localStorage.getItem(PIN_LS)||'null'); }catch(e){ return null; } }
-  function save(rec){ try{ localStorage.setItem(PIN_LS,JSON.stringify(rec)); }catch(e){} }
-  function b64(buf){ var b=new Uint8Array(buf),s=''; for(var i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s); }
-  function unb64(s){ var bin=atob(s),b=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i); return b; }
-  function derive(pin,saltB64,iter){
-    return crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits'])
-      .then(function(k){ return crypto.subtle.deriveBits({name:'PBKDF2',salt:unb64(saltB64),iterations:iter,hash:'SHA-256'},k,256); })
-      .then(b64);
-  }
-  function newRecord(pin){
-    var salt=new Uint8Array(16); crypto.getRandomValues(salt);
-    var saltB64=b64(salt.buffer);
-    return derive(pin,saltB64,ITER).then(function(hash){
-      return {v:1,salt:saltB64,hash:hash,iter:ITER,fails:0,lockUntil:0};
-    });
-  }
-  function render(){
-    var t=T(), rec=load();
-    document.documentElement.lang=lang();
-    $('pinMenuBtn').textContent=t.menu;
-    var title,sub,btn;
-    if(mode==='set'){ title=t.setTitle; sub=t.setSub; btn=t.setBtn; }
-    else if(mode==='confirm'){ title=t.setTitle; sub=t.confirmSub; btn=t.confirmBtn; }
-    else if(mode==='change-current'){ title=t.changeTitle; sub=t.changeSub; btn=t.btn; }
-    else if(mode==='change-new'){ title=t.changeTitle; sub=t.newSub; btn=t.setBtn; }
-    else if(mode==='change-confirm'){ title=t.changeTitle; sub=t.confirmSub; btn=t.confirmBtn; }
-    else { title=t.title; sub=t.sub; btn=t.btn; }
-    $('pinTitle').textContent=title; $('pinSub').textContent=sub; $('pinBtn').textContent=btn;
-    $('pinNote').textContent=t.note; $('pinInput').value='';
-    var wait=rec&&rec.lockUntil?Math.ceil((rec.lockUntil-Date.now())/1000):0;
-    if(wait>0){ $('pinErr').textContent=t.errWait(wait); $('pinBtn').disabled=true;
-      setTimeout(render,Math.min(wait,5)*1000+60); }
-    else { $('pinBtn').disabled=false; }
-    setTimeout(function(){ try{$('pinInput').focus();}catch(e){} },60);
-  }
-  function lock(m){ mode=m||(load()?'unlock':'set'); pendingPin=null;
-    document.body.classList.add('locked'); $('pinErr').textContent=''; render(); }
-  function unlock(){ document.body.classList.remove('locked'); mode='unlock'; armIdle(); }
-  function armIdle(){ clearTimeout(idleTimer);
-    idleTimer=setTimeout(function(){ if(!document.body.classList.contains('locked')) lock('unlock'); },IDLE_MS); }
-  ['pointerdown','keydown','touchstart'].forEach(function(ev){
-    document.addEventListener(ev,function(){ if(!document.body.classList.contains('locked')) armIdle(); },{passive:true});
-  });
-  function fail(rec){
-    rec.fails=(rec.fails||0)+1;
-    if(rec.fails>=3){ var delay=Math.min(300,15*Math.pow(2,rec.fails-3)); rec.lockUntil=Date.now()+delay*1000; }
-    save(rec); $('pinErr').textContent=T().errWrong; render();
-  }
-  function submit(){
-    var pin=$('pinInput').value.trim(), t=T(), rec=load();
-    if(!/^\d{4,8}$/.test(pin)){ $('pinErr').textContent=t.errShort; return; }
-    $('pinBtn').disabled=true;
-    if(mode==='set'||mode==='change-new'){ pendingPin=pin; mode=(mode==='set'?'confirm':'change-confirm'); render(); return; }
-    if(mode==='confirm'||mode==='change-confirm'){
-      if(pin!==pendingPin){ pendingPin=null; mode=(mode==='confirm'?'set':'change-new');
-        render(); $('pinErr').textContent=t.errMismatch; return; }
-      newRecord(pin).then(function(r){ save(r); pendingPin=null; unlock();
-        if(mode==='change-confirm'){} });
-      return;
-    }
-    /* unlock / change-current */
-    if(!rec){ lock('set'); return; }
-    if(rec.lockUntil&&Date.now()<rec.lockUntil){ render(); return; }
-    derive(pin,rec.salt,rec.iter).then(function(hash){
-      if(hash===rec.hash){ rec.fails=0; rec.lockUntil=0; save(rec);
-        if(mode==='change-current'){ mode='change-new'; render(); }
-        else unlock();
-      } else fail(rec);
-    }).catch(function(){ $('pinBtn').disabled=false; });
-  }
-  $('pinBtn').addEventListener('click',submit);
-  $('pinInput').addEventListener('keydown',function(e){ if(e.key==='Enter') submit(); });
-  $('pinMenuBtn').addEventListener('click',function(){
-    var m=document.getElementById('moreMenu'); if(m) m.classList.remove('show');
-    lock(load()?'change-current':'set');
-  });
-  /* مزامنة لغة شاشة القفل مع مبدّل اللغة */
-  ['langAr','langEn'].forEach(function(id){ var b=$(id);
-    if(b) b.addEventListener('click',function(){ setTimeout(render,30); }); });
-  lock(load()?'unlock':'set');
-})();
 </script>
 </body>
 </html>

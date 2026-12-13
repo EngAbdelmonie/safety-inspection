@@ -694,6 +694,82 @@
     return out.join('\n') + '\n';
   }
 
+
+  /* ============ قفل PIN اختياري (2026-12-12، ترقية PBKDF2 ‏2026-12-13) — منطق نقي قابل للاختبار ============
+     الاشتقاق PBKDF2-HMAC-SHA-256 ‏150,000 جولة + ملح عشوائي 16 بايت (WebCrypto)؛ لا يُحفظ النص الصريح أبدًا.
+     بلا ترحيل: القفل لم يُنشر قط قبل هذه الترقية، فلا بصمة قديمة (SHA-256×500) لدى أي مستخدم؛
+     أي سجل v1 تجريبي محلي يُرفض كغير صالح ويبدأ القفل من جديد.
+     لا خادم ولا استرجاع سحابي: نسيان PIN يعني فقدان الوصول للسجلات المحلية. */
+  const PIN_MIN_LEN = 4, PIN_MAX_LEN = 6;
+  const PIN_TIMEOUTS_MIN = [0, 1, 5, 15];
+  const PIN_PBKDF2_ITERATIONS = 150000;
+  const PIN_ALGO = 'PBKDF2-SHA256';
+  function pinHexToBytes(hex) {
+    const out = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+    return out;
+  }
+  function pinBytesToHex(bytes) {
+    return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  /* اشتقاق PBKDF2 — saltHex ملح عشوائي بصيغة hex (32 حرفًا = 16 بايت) */
+  async function derivePinHash(pin, saltHex, iterations) {
+    const subtle = globalThis.crypto && globalThis.crypto.subtle;
+    if (!subtle || typeof pin !== 'string' || !/^[0-9a-f]{32}$/.test(saltHex || '')) return null;
+    const iter = Math.floor(Number(iterations)) || PIN_PBKDF2_ITERATIONS;
+    if (iter < PIN_PBKDF2_ITERATIONS) return null;
+    const key = await subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+    const bits = await subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt: pinHexToBytes(saltHex), iterations: iter }, key, 256);
+    return pinBytesToHex(new Uint8Array(bits));
+  }
+  /* مقارنة ثابتة الزمن لبصمتين hex */
+  function pinHashEquals(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length || !a.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+  async function verifyPinHash(pin, rec) {
+    if (!pinRecordLooksValid(rec) || !validPinFormat(pin) || pin.length !== rec.len) return false;
+    const h = await derivePinHash(pin, rec.salt, rec.iter);
+    return !!h && pinHashEquals(h, rec.hash);
+  }
+  function validPinFormat(pin) {
+    return typeof pin === 'string' && pin.length >= PIN_MIN_LEN && pin.length <= PIN_MAX_LEN && /^[0-9]+$/.test(pin);
+  }
+  /* تصعيد التأخير بعد المحاولات الخاطئة — بلا حذف بيانات أبدًا */
+  function pinLockDelayMs(failures) {
+    const f = Math.max(0, Math.floor(Number(failures) || 0));
+    if (f < 3) return 0;
+    return Math.min(300000, 5000 * Math.pow(2, f - 3));
+  }
+  function pinRecordLooksValid(rec) {
+    return !!(rec && rec.v === 2 && rec.algo === PIN_ALGO
+      && Number(rec.iter) >= PIN_PBKDF2_ITERATIONS
+      && typeof rec.salt === 'string' && /^[0-9a-f]{32}$/.test(rec.salt)
+      && typeof rec.hash === 'string' && /^[0-9a-f]{64}$/.test(rec.hash)
+      && rec.len >= PIN_MIN_LEN && rec.len <= PIN_MAX_LEN
+      && PIN_TIMEOUTS_MIN.indexOf(rec.timeoutMin) >= 0);
+  }
+  function registerPinFailure(rec, nowMs) {
+    const failures = Math.max(0, Math.floor(Number(rec && rec.failures) || 0)) + 1;
+    const delay = pinLockDelayMs(failures);
+    return Object.assign({}, rec, { failures, lockedUntil: delay ? nowMs + delay : 0 });
+  }
+  function registerPinSuccess(rec) {
+    return Object.assign({}, rec, { failures: 0, lockedUntil: 0 });
+  }
+  function pinWaitRemainingMs(rec, nowMs) {
+    const until = Number(rec && rec.lockedUntil) || 0;
+    return Math.max(0, until - nowMs);
+  }
+  /* هل يجب القفل عند العودة من الخلفية؟ timeoutMin=0 يعني فورًا */
+  function pinShouldRelock(rec, hiddenAtMs, nowMs) {
+    if (!pinRecordLooksValid(rec) || !hiddenAtMs) return false;
+    return (nowMs - hiddenAtMs) >= rec.timeoutMin * 60000;
+  }
+
   /* ============ قاموس واجهة المستخدم (i18n) — مفاتيح متماثلة في اللغتين ============ */
   const I18N = {
     ar: {
@@ -756,12 +832,31 @@
       st_key_saved: 'تم حفظ المفتاح على هذا الجهاز فقط ✓', st_key_removed: 'تمت إزالة المفتاح من الجهاز.',
       st_after_documenting: 'جارٍ توثيق صورة «بعد»…', st_closed_ok: 'تم إغلاق السجل بصورة «بعد» موثقة ✓', st_close_fail: 'تعذّر الإغلاق: {e}',
       confirm_delete_frame: 'حذف هذه اللقطة الموثقة نهائيًا؟', confirm_delete_record: 'حذف هذا السجل نهائيًا؟',
-      confirm_clear: 'مسح كل بيانات التفتيش واللقطات والسجلات والبدء من جديد؟ (مفتاح الذكاء الاصطناعي يبقى محفوظًا ويمكن إزالته من الإعدادات)',
+      confirm_clear: 'مسح كل بيانات التفتيش واللقطات والسجلات والبدء من جديد؟ (مفتاح الذكاء الاصطناعي وقفل PIN يبقيان كما هما)',
       stamp_brand: 'توثيق عين السلامة HSEye', stamp_location: 'الموقع', stamp_location_na: 'الموقع: غير متاح', stamp_video: 'لقطة فيديو عند الثانية {n}',
       demo_site: 'موقع تجريبي — برج سكني (بيانات وهمية)', demo_inspector: 'مفتش تجريبي',
       demo_action_1: 'تحديث بطاقة فحص السقالة وتعليق البطاقة الخضراء بعد إعادة الفحص', demo_owner_1: 'مشرف السقالات',
       demo_action_2: 'تطبيق أقفال وبطاقات العزل على جميع مصادر الطاقة قبل الصيانة القادمة', demo_owner_2: 'فني الكهرباء المسؤول',
       demo_notes: 'ملاحظة تجريبية: متابعة إغلاق الإجراءين التصحيحيين في مواعيدهما.',
+      m_pin: 'قفل PIN',
+      pin_title: 'قفل PIN الاختياري',
+      pin_intro: 'قفل اختياري يحمي سجلات التفتيش والصور على هذا الجهاز: عند تفعيله يُطلب رمز PIN عند فتح التطبيق وبعد العودة من الخلفية. يُحفظ الرمز مجزّأً بملح على جهازك فقط — لا يُحفظ نصه الصريح أبدًا ولا يغادر الجهاز.',
+      pin_warn_forget: 'تحذير مهم: لا يوجد خادم ولا استرجاع سحابي. إذا نسيت رمز PIN فلن تستطيع فتح سجلاتك المحلية ولا نستطيع نحن استرجاعه لك. احفظ الرمز في مكان آمن، وصدّر تقريرك (طباعة / حفظ PDF أو تنزيل .txt) قبل التفعيل إن أردت نسخة احتياطية.',
+      pin_status_off: 'الحالة: القفل غير مفعّل — من يفتح هذا الجهاز يرى سجلات التفتيش والصور.',
+      pin_status_on: 'الحالة: القفل مفعّل على هذا الجهاز.',
+      pin_new: 'رمز PIN جديد (4–6 أرقام)', pin_confirm: 'تأكيد رمز PIN', pin_current: 'رمز PIN الحالي',
+      pin_timeout: 'القفل بعد العودة من الخلفية', pin_timeout_now: 'فورًا', pin_timeout_1: 'بعد دقيقة', pin_timeout_5: 'بعد 5 دقائق', pin_timeout_15: 'بعد 15 دقيقة',
+      pin_enable_btn: 'تفعيل القفل', pin_change_btn: 'تغيير الرمز', pin_disable_btn: 'إلغاء القفل',
+      pin_lock_now_btn: 'اقفل الآن للتجربة',
+      pin_err_format: 'رمز PIN يجب أن يكون من 4 إلى 6 أرقام فقط.',
+      pin_err_mismatch: 'الرمزان غير متطابقين — أعد الإدخال.',
+      pin_err_current: 'رمز PIN الحالي غير صحيح.',
+      pin_ok_enabled: 'تم تفعيل قفل PIN ✓ سيُطلب الرمز عند فتح التطبيق.',
+      pin_ok_changed: 'تم تغيير رمز PIN ✓',
+      pin_ok_disabled: 'تم إلغاء قفل PIN.',
+      pin_lock_title: 'أدخل رمز PIN', pin_lock_sub: 'سجلات التفتيش محمية على هذا الجهاز.',
+      pin_wrong: 'رمز غير صحيح — حاول مرة أخرى.', pin_wait: 'محاولات خاطئة متكررة — انتظر {n} ثانية ثم حاول.',
+      pin_clear: 'مسح', pin_back: 'حذف',
       lic_title: 'الترخيص والتفعيل — HSEye',
       lic_status_demo: 'الحالة الحالية: النسخة التجريبية (Demo) — كل الفحص يعمل، لكن التقرير يحمل ختم «نسخة تجريبية» بارزًا، وسجلات رصد الكاميرا محدودة بـ 10 سجلات.',
       lic_status_active: 'الحالة الحالية: فئة {tier} — مفعّلة على هذا الجهاز حتى {date}.',
@@ -844,12 +939,31 @@
       st_key_saved: 'Key saved on this device only ✓', st_key_removed: 'Key removed from this device.',
       st_after_documenting: 'Documenting the “after” photo…', st_closed_ok: 'Record closed with a documented “after” photo ✓', st_close_fail: 'Could not close: {e}',
       confirm_delete_frame: 'Permanently delete this documented frame?', confirm_delete_record: 'Permanently delete this record?',
-      confirm_clear: 'Clear all inspection data, frames and records and start over? (The AI key stays saved and can be removed from Settings)',
+      confirm_clear: 'Clear all inspection data, frames and records and start over? (The AI key and PIN lock stay as they are)',
       stamp_brand: 'HSEye — documented capture', stamp_location: 'Location', stamp_location_na: 'Location: Unavailable', stamp_video: 'Video frame at second {n}',
       demo_site: 'Demo site — Residential tower (fictitious data)', demo_inspector: 'Demo inspector',
       demo_action_1: 'Update the scaffold inspection tag and hang the green tag after re-inspection', demo_owner_1: 'Scaffold supervisor',
       demo_action_2: 'Apply locks and tags on all energy sources before the next maintenance', demo_owner_2: 'Responsible electrician',
       demo_notes: 'Demo note: follow up closing both corrective actions by their due dates.',
+      m_pin: 'PIN lock',
+      pin_title: 'Optional PIN lock',
+      pin_intro: 'An optional lock that protects inspection records and photos on this device: once enabled, a PIN is required when the app opens and after returning from the background. The PIN is stored only as a salted hash on your device — its plain text is never stored and never leaves the device.',
+      pin_warn_forget: 'Important warning: there is no server and no cloud recovery. If you forget your PIN you will not be able to open your local records, and we cannot recover it for you. Keep the PIN somewhere safe, and export your report (Print / Save PDF or download .txt) before enabling if you want a backup copy.',
+      pin_status_off: 'Status: lock is off — anyone who opens this device can see the inspection records and photos.',
+      pin_status_on: 'Status: lock is enabled on this device.',
+      pin_new: 'New PIN (4-6 digits)', pin_confirm: 'Confirm PIN', pin_current: 'Current PIN',
+      pin_timeout: 'Lock after returning from background', pin_timeout_now: 'Immediately', pin_timeout_1: 'After 1 minute', pin_timeout_5: 'After 5 minutes', pin_timeout_15: 'After 15 minutes',
+      pin_enable_btn: 'Enable lock', pin_change_btn: 'Change PIN', pin_disable_btn: 'Disable lock',
+      pin_lock_now_btn: 'Lock now to try it',
+      pin_err_format: 'The PIN must be 4 to 6 digits only.',
+      pin_err_mismatch: 'The two PINs do not match — enter them again.',
+      pin_err_current: 'The current PIN is incorrect.',
+      pin_ok_enabled: 'PIN lock enabled \u2713 The PIN will be required when the app opens.',
+      pin_ok_changed: 'PIN changed \u2713',
+      pin_ok_disabled: 'PIN lock disabled.',
+      pin_lock_title: 'Enter your PIN', pin_lock_sub: 'Inspection records are protected on this device.',
+      pin_wrong: 'Incorrect PIN — try again.', pin_wait: 'Repeated wrong attempts — wait {n} seconds, then try again.',
+      pin_clear: 'Clear', pin_back: 'Delete',
       lic_title: 'Licence & activation — HSEye',
       lic_status_demo: 'Current status: Demo version — the full checklist works, but reports carry a prominent “Demo” stamp and camera monitoring records are limited to 10 records.',
       lic_status_active: 'Current status: {tier} plan — active on this device until {date}.',
@@ -878,5 +992,5 @@
     SEVERITIES, SEVERITY_EN, DEADLINE_HOURS, RECORD_STATUSES, STATUS_EN, allItems, itemByKey, deadlineFor, createRecordFromFinding,
     refreshRecord, refreshRecords, setRecordStatus, closeRecord, summarizeRecords, groupActions, parseAiFindings, buildObservationReport,
     catName, itemText, priorityLabel, severityLabel, statusLabel, recordTypeLabel, I18N,
-    LICENCE_PUBLIC_JWK, LICENCE_TIERS, DEMO_RECORD_LIMIT, parseLicenceCode, verifyLicenceCode, activateLicence, licenceStatus, tierFeatures, tierLabel };
+    LICENCE_PUBLIC_JWK, LICENCE_TIERS, DEMO_RECORD_LIMIT, parseLicenceCode, verifyLicenceCode, activateLicence, licenceStatus, tierFeatures, tierLabel, PIN_MIN_LEN, PIN_MAX_LEN, PIN_TIMEOUTS_MIN, PIN_PBKDF2_ITERATIONS, PIN_ALGO, validPinFormat, derivePinHash, pinHashEquals, verifyPinHash, pinLockDelayMs, pinRecordLooksValid, registerPinFailure, registerPinSuccess, pinWaitRemainingMs, pinShouldRelock };
 });
