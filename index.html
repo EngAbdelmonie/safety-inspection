@@ -1204,6 +1204,7 @@
   let licenceRecord=null, deviceFp=null, licenceState={active:false,tier:'demo',reason:'none'};
   let brand={name:'',logo:''};
   function currentTier(){ return licenceState&&licenceState.tier?licenceState.tier:'demo'; }
+  window.HSEyeCurrentTier=function(){ return currentTier(); };
   function recordLimitReached(){ const f=L.tierFeatures(currentTier()); return f.recordLimit!=null&&records.length>=f.recordLimit; }
   function fmtDateOnly(iso){ return iso?fmtDT(iso).slice(0,10):'—'; }
   async function computeDeviceFp(){

@@ -10,6 +10,13 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const t=(ar,en)=>lang==='en'?en:ar;
 function saveStore(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
+/* Demo protection mirrors the main app: demo reports are stamped and saved
+   module/document entries are capped; every paid tier gets the modules clean. */
+const DEMO_ENTRY_LIMIT=10;
+function isDemo(){try{const tier=window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo';return ['basic','pro','consultant'].indexOf(tier)<0;}catch(e){return true;}}
+function savedEntryCount(){return Object.keys(store).filter(k=>k.indexOf('module:')===0||k.indexOf('doc:')===0).reduce((n,k)=>n+(Array.isArray(store[k])?store[k].length:0),0);}
+function demoLimitReached(){return isDemo()&&savedEntryCount()>=DEMO_ENTRY_LIMIT;}
+function demoStampText(){return isDemo()?'\n\n'+t('نسخة تجريبية — HSEye Demo','Demo version — HSEye Demo'):'';}
 
 function projects(){return store.projects||[];}
 function activeProject(){return projects().find(p=>p.id===store.activeProjectId)||projects()[0]||null;}
@@ -93,7 +100,7 @@ function reportActionsHTML(){return '<div class="row"><button type="button" id="
  '<button type="button" class="small alt" id="modShare">'+t('مشاركة / نسخ','Share / copy')+'</button>'+
  '<button type="button" class="small alt" id="modDownload">'+t('تنزيل .txt','Download .txt')+'</button></div>';}
 function wireReport(getReport,getActions){
- const show=()=>{const r=getReport();const pre=$('modReport');pre.textContent=r;pre.style.display='block';$('modReportBtns').style.display='flex';return r;};
+ const show=()=>{const r=getReport()+demoStampText();const pre=$('modReport');pre.textContent=r;pre.style.display='block';$('modReportBtns').style.display='flex';return r;};
  $('modReportBtn').onclick=show;
  $('modPrint').onclick=()=>{show();window.print();};
  $('modShare').onclick=async()=>{const r=show();
@@ -181,7 +188,7 @@ function renderHome(){
   document.querySelectorAll('[data-proj]').forEach(el=>el.value='');
   const sel=$('projSelect');if(sel)sel.value='';
   $('projMsg').textContent=t('اكتب بيانات المشروع الجديد واضغط حفظ.','Enter the new project details and save.');};
- $('projGenerate').onclick=()=>{const o=collectProj();
+ $('projGenerate').onclick=()=>{if(demoLimitReached()){$('projMsg').textContent=t('وصلت لحد النسخة التجريبية (10 محفوظات). فعّل اشتراكك للتوليد بلا حد.','Demo limit reached (10 saved entries). Activate a subscription for unlimited generation.');return;}const o=collectProj();
   if(o.name){let list=projects();let cur=list.find(p=>p.name===o.name);
    if(!cur){cur=Object.assign({id:'proj-'+Date.now()},o);list.push(cur);}else Object.assign(cur,o);
    store.projects=list;store.activeProjectId=cur.id;saveStore();}
@@ -205,7 +212,7 @@ function renderForm(kind,id,data){
  $('modBack').onclick=renderHome;wireAddRows(def);
  const collect=()=>collectForm(def,$('modForm'));
  const titleOf=d=>d[def.fields[0].id]||def.title[lang];
- $('modSave').onclick=()=>{const d=collect();
+ $('modSave').onclick=()=>{if(demoLimitReached()){$('modMsg').textContent=t('وصلت لحد النسخة التجريبية (10 محفوظات). فعّل اشتراكك للحفظ بلا حد وبلا ختم تجريبي.','Demo limit reached (10 saved entries). Activate a subscription for unlimited clean saving.');return;}const d=collect();
   if(kind==='module'){const v=M.validateEntry(id,d);
    if(!v.ok){$('modMsg').textContent=t('اكتب أول حقل على الأقل قبل الحفظ.','Fill at least the first field before saving.');return;}}
   const list=entries(key);list.unshift({title:titleOf(d),savedAt:new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG'),data:d});
