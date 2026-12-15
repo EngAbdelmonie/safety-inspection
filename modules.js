@@ -36,31 +36,12 @@ function autofill(def,data){data=Object.assign({},data||{});const p=activeProjec
 function instantGenerate(){
  const p=activeProject();if(!p||!p.name)return 0;let n=0;
  const stamp=new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG');
- const put=(key,title,data)=>{const list=entries(key);list.unshift({title,savedAt:stamp,data});store[key]=list.slice(0,50);n++;};
- put('module:safetyplan',t('خطة سلامة ','Safety plan ')+p.name,
-  {site:p.name,policy:t('سلامة كل عامل قبل أي عمل. لا عمل بلا تقييم مخاطر وتصريح عند اللزوم، وحق إيقاف العمل الخطر للجميع.',
-   'Every worker safety before any work. No work without risk assessment and permit where required; everyone may stop unsafe work.'),
-   responsibilities:t('مدير المشروع: ','Project manager: ')+(p.pm||'—')+'\n'+t('مدير السلامة: ','Safety manager: ')+(p.safetyManager||'—'),
-   training:t('توعية بداية المشروع واجتماع سلامة أسبوعي وToolbox Talk قبل الأعمال الخطرة.','Project induction, weekly safety meeting and toolbox talks before high-risk work.'),
-   inspection:t('فحص يومي للموقع وفحص أسبوعي موثق ومتابعة إغلاق الملاحظات.','Daily site inspection, documented weekly inspection and closure follow-up.'),
-   rules:t('خوذة وحذاء سلامة دائمًا، لا عمل على ارتفاع بلا حماية، لا دخول أماكن مغلقة بلا تصريح وقياس غاز.',
-   'Helmet and safety shoes always; no work at height without protection; no confined-space entry without permit and gas test.'),
-   kpis:[{kpi:t('حوادث مضيعة للوقت','Lost-time incidents'),target:'0',actual:'',owner:p.safetyManager||''},
-         {kpi:t('إغلاق الملاحظات في الموعد','On-time closure'),target:'95%',actual:'',owner:p.safetyManager||''}]});
- put('module:emergency',t('خطة طوارئ ','Emergency plan ')+p.name,
-  {site:p.name,coordinator:p.safetyManager||'',contacts:p.emergency||'',
-   resources:t('طفايات حريق، صندوق إسعافات، نقطة تجمع، وسيلة نقل للمصابين.','Fire extinguishers, first-aid box, assembly point, casualty transport.'),
-   scenarios:[{scenario:t('حريق','Fire'),response:t('إنذار، إخلاء، إطفاء إن كان آمنًا، عدّ أفراد عند نقطة التجمع.','Alarm, evacuate, extinguish if safe, headcount at assembly point.'),roles:p.safetyManager||''},
-    {scenario:t('إصابة','Injury'),response:t('إسعاف أولي، اتصال طوارئ، نقل، حفظ مكان الحادث للتحقيق.','First aid, emergency call, transport, preserve scene for investigation.'),roles:p.safetyManager||''},
-    {scenario:t('تسرب','Spill'),response:t('عزل المنطقة، إيقاف المصدر إن كان آمنًا، احتواء وتنظيف بمهمات وقاية.','Isolate area, stop source if safe, contain and clean with PPE.'),roles:p.safetyManager||''}]});
- put('module:evacuation',t('خطة إخلاء ','Evacuation plan ')+p.name,
-  {site:p.name,alarm:t('صفارة إنذار متصلة','Continuous alarm siren'),wardens:p.safetyManager||'',
-   specialNeeds:'',headcount:t('عدّ بالاسم عند نقطة التجمع ومقارنة بكشف الحضور.','Name headcount at assembly point against attendance.'),
-   routes:[{exit:t('المخرج الرئيسي','Main exit'),assembly:t('نقطة التجمع الرئيسية','Main assembly point'),warden:p.safetyManager||''}],drills:[]});
- put('doc:E1',t('سياسة السلامة ','Safety policy ')+p.name,
-  {title:p.name,site:p.location||p.name,date:new Date().toISOString().slice(0,10),responsible:p.safetyManager||'',
-   body:t('تلتزم إدارة المشروع بحماية العمال والمقاولين والزوار، وتوفير بيئة عمل آمنة، والامتثال للأنظمة، والتحسين المستمر. السلامة مسؤولية الجميع وحق إيقاف العمل الخطر مكفول.',
-   'Project management is committed to protecting workers, contractors and visitors, providing a safe workplace, legal compliance and continuous improvement. Safety is everyone responsibility and unsafe work may be stopped.'),rows:[]});
+ M.generateAll(p,lang).forEach(g=>{
+  if(demoLimitReached())return;
+  const def=g.kind==='module'?M.moduleById(g.id):M.docById(g.id);
+  const key=g.kind+':'+g.id;const list=entries(key);
+  list.unshift({title:def.title[lang]+' — '+p.name,savedAt:stamp,data:g.data});
+  store[key]=list.slice(0,50);n++;});
  saveStore();return n;}
 
 function entries(key){return store[key]||[];}
@@ -159,7 +140,7 @@ function renderHome(){
  h+='<div class="row"><button type="button" id="projSave">'+t('حفظ بيانات المشروع','Save project details')+'</button>'+
   '<button type="button" class="alt" id="projNew">'+t('مشروع جديد','New project')+'</button>'+
   '<button type="button" class="alt" id="projGenerate">'+t('توليد فوري للمستندات','Instantly generate documents')+'</button></div>'+
-  '<p class="note" id="projMsg">'+t('ادخل اسم المشروع على الأقل، وتتعبى البيانات تلقائيًا في كل المستندات والتقارير.',
+  '<p class="note" id="projMsg">'+t('ادخل البيانات الرئيسية بس: اسم المشروع ونوعه ومدير السلامة، واضغط توليد فوري فيطلع لك 10 مستندات كاملة جاهزة للمراجعة والتعديل.',
    'Enter at least the project name; details auto-fill every document and report.')+'</p></div>';
  h+='<div class="card"><h2>'+t('فحص منفصل لكل مجال','Separate inspection per field')+'</h2><div class="mod-grid">';
  h+='<button type="button" class="mod-tile" data-insp="all"><strong>'+t('فحص شامل','Full inspection')+'</strong><span>60 '+t('بندًا','items')+'</span></button>';
@@ -206,10 +187,16 @@ function renderForm(kind,id,data){
  view={kind,id};const def=kind==='module'?M.moduleById(id):M.docById(id);
  const root=$('modulesRoot');const key=kind+':'+id;
  root.innerHTML='<div class="card"><div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="modBack">← '+t('رجوع','Back')+'</button></div>'+
-  '<h2>'+esc((kind==='doc'?id+' — ':'')+def.title[lang])+'</h2>'+(def.desc?'<p class="tagline">'+esc(def.desc[lang])+'</p>':'')+(def.refs?'<p class="note">'+esc(def.refs[lang])+'</p>':'')+
+  '<h2>'+esc((kind==='doc'?id+' — ':'')+def.title[lang])+'</h2>'+
+  '<div class="row"><button type="button" id="modGenerate">✨ '+t('ولّد المستند كاملًا من بياناتي','Generate the full document from my data')+'</button></div>'+
+  '<p class="note">'+t('ادخل البيانات الرئيسية بس واضغط التوليد: البرنامج يكتب المستند كاملًا حسب نوع مشروعك، وكل نص قابل للتعديل قبل الحفظ. ما عليه علامة ⚠ افتراضي يحتاج تأكيدك الميداني.','Enter only the master data and tap generate: the app drafts the full document for your project type; every text is editable before saving. Items marked as default need your on-site confirmation.')+'</p>'+(def.desc?'<p class="tagline">'+esc(def.desc[lang])+'</p>':'')+(def.refs?'<p class="note">'+esc(def.refs[lang])+'</p>':'')+
   '<form id="modForm">'+formHTML(def,autofill(def,data))+'</form>'+reportActionsHTML()+
   '<div id="modSaved">'+savedListHTML(key)+'</div></div>';
  $('modBack').onclick=renderHome;wireAddRows(def);
+ $('modGenerate').onclick=()=>{const cur=collectForm(def,$('modForm'));
+  const gen=kind==='module'?M.generateModuleData(id,activeProject()||{},cur,lang):M.generateDocData(id,activeProject()||{},cur,lang);
+  renderForm(kind,id,gen);
+  const msg=$('modMsg');if(msg)msg.textContent=t('اتولد المستند كاملًا من بياناتك — راجع وعدّل ثم احفظ.','Full document generated from your data — review, edit, then save.');};
  const collect=()=>collectForm(def,$('modForm'));
  const titleOf=d=>d[def.fields[0].id]||def.title[lang];
  $('modSave').onclick=()=>{if(demoLimitReached()){$('modMsg').textContent=t('وصلت لحد النسخة التجريبية (10 محفوظات). فعّل اشتراكك للحفظ بلا حد وبلا ختم تجريبي.','Demo limit reached (10 saved entries). Activate a subscription for unlimited clean saving.');return;}const d=collect();
