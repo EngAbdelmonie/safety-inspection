@@ -200,6 +200,10 @@
   .modal-actions .m-confirm{border:0;background:var(--green-d);color:#fff}
   .modal-actions .m-cancel{border:1px solid #b7cdc4;background:#fff;color:var(--navy2)}
   @media print{header,nav.tabs,.no-print,.action-box,.more-menu,.lang-toggle,.cat-index,.all-ok-btn,.modal-overlay{display:none!important}.panel{display:block!important}.card{box-shadow:none}}
+.mod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.mod-tile{text-align:start;background:#f0f7f3;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;cursor:pointer;min-height:64px;color:var(--navy2)}
+.mod-tile strong{display:block;font-size:15px;line-height:1.5}.mod-tile span{display:block;font-size:13px;color:var(--muted);line-height:1.6;margin-top:3px}
+.mod-row{margin-top:8px}
 </style>
 </head>
 <body>
@@ -215,6 +219,7 @@
   </div>
   <button class="more-btn" id="moreBtn" aria-label="More">⋯</button>
   <div class="more-menu" id="moreMenu">
+    <button type="button" id="mModulesBtn">الوحدات والمستندات</button>
     <button type="button" id="mReportBtn" data-i18n="m_report">التقرير</button>
     <button type="button" id="mAiBtn" data-i18n="m_ai_settings">إعدادات الذكاء الاصطناعي</button>
     <button type="button" id="mPinBtn" data-i18n="m_pin">قفل PIN</button>
@@ -347,6 +352,7 @@
     </div>
   </section>
 
+  <section class="panel" data-panel="modules"><div id="modulesRoot"></div></section>
   <section class="panel" data-panel="report">
     <div class="card">
       <h2 data-i18n="rep_title">التقرير</h2>
@@ -470,6 +476,7 @@
   </div>
 </div>
 <script src="inspection-logic.js"></script>
+<script src="modules-logic.js"></script>
 <script>
   const LS_KEY='safety-inspection-v2';
   const GEMINI_LS='safety-inspection-gemini';
@@ -1420,5 +1427,6 @@
   if(pinRecord) showPinLock();
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 </script>
+<script src="modules.js"></script>
 </body>
 </html>
