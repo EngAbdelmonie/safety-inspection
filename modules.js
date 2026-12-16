@@ -81,7 +81,7 @@ function reportActionsHTML(){return '<div class="row"><button type="button" id="
  '<button type="button" class="small alt" id="modShare">'+t('مشاركة / نسخ','Share / copy')+'</button>'+
  '<button type="button" class="small alt" id="modDownload">'+t('تنزيل .txt','Download .txt')+'</button></div>';}
 function wireReport(getReport,getActions){
- const show=()=>{const r=getReport()+demoStampText();const pre=$('modReport');pre.textContent=r;pre.style.display='block';$('modReportBtns').style.display='flex';return r;};
+ const show=()=>{const r=getReport()+(window.HSEyeAttachments?window.HSEyeAttachments.indexText(lang):'')+demoStampText();const pre=$('modReport');pre.textContent=r;pre.style.display='block';$('modReportBtns').style.display='flex';return r;};
  $('modReportBtn').onclick=show;
  $('modPrint').onclick=()=>{show();window.print();};
  $('modShare').onclick=async()=>{const r=show();
