@@ -149,6 +149,7 @@ function renderHome(){
  h+='<div class="card"><h2>'+t('الوحدات','Modules')+'</h2><div class="mod-grid">';
  M.sortRelevant(M.MODULES,ptype,'mod').forEach(m=>{const rel=ptype&&M.projectTypeById(ptype).modules.includes(m.id);h+='<button type="button" class="mod-tile" data-mod="'+m.id+'"><strong>'+m.icon+' '+esc(m.title[lang])+(rel?' ★':'')+'</strong><span>'+esc(m.desc[lang])+(rel?' · '+relBadge:'')+'</span></button>';});
  h+='</div></div>';
+ h+='<div id="extrasHome"></div>';
  h+='<div class="card"><h2>'+t('مكتبة مستندات قسم السلامة','Safety documents library')+'</h2>';
  M.DOC_GROUPS.forEach(g=>{h+='<h3>'+esc(g.label[lang])+'</h3><div class="mod-grid">';
   M.sortRelevant(M.DOCUMENTS.filter(d=>d.group===g.id),ptype,'doc').forEach(d=>{const rel=ptype&&M.projectTypeById(ptype).docs.includes(d.id);h+='<button type="button" class="mod-tile" data-doc="'+d.id+'"><strong>'+d.id+' — '+esc(d.title[lang])+(rel?' ★':'')+'</strong>'+(rel?'<span>'+relBadge+'</span>':'')+'</button>';});
@@ -177,6 +178,7 @@ function renderHome(){
   $('projMsg').textContent=n?t('اتولدت '+n+' مستندات جاهزة للطباعة والمشاركة ومحفوظة في وحداتها ومكتبة المستندات.',
    n+' documents generated, ready to print/share and saved in their modules/library.')
    :t('اكتب اسم المشروع أولًا.','Enter the project name first.');};
+ if(window.HSEyeExtras)window.HSEyeExtras.mountHome($('extrasHome'));
  root.querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>renderForm('module',b.dataset.mod));
  root.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>renderForm('doc',b.dataset.doc));
  root.querySelectorAll('[data-insp]').forEach(b=>b.onclick=()=>{
@@ -193,6 +195,7 @@ function renderForm(kind,id,data){
   '<form id="modForm">'+formHTML(def,autofill(def,data))+'</form>'+reportActionsHTML()+
   '<div id="modSaved">'+savedListHTML(key)+'</div></div>';
  $('modBack').onclick=renderHome;wireAddRows(def);
+ if(kind==='module'&&id==='ptw'&&window.HSEyeExtras){const g=document.createElement('div');$('modForm').appendChild(g);window.HSEyeExtras.mountPtwGate(g);}
  $('modGenerate').onclick=()=>{const cur=collectForm(def,$('modForm'));
   const gen=kind==='module'?M.generateModuleData(id,activeProject()||{},cur,lang):M.generateDocData(id,activeProject()||{},cur,lang);
   renderForm(kind,id,gen);
@@ -274,4 +277,5 @@ document.addEventListener('DOMContentLoaded',()=>{
  ['langAr','langEn'].forEach(id=>{const el=$(id);if(el)el.addEventListener('click',()=>setTimeout(refresh,50));});
  refresh();
 });
+window.HSEyeModulesUI={renderHome};
 })();
