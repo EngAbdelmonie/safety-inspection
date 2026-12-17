@@ -340,7 +340,7 @@
 
   <section id="pricing">
     <h2 class="sec" data-i18n="price_title">أسعار ثابتة لشركتك — لا لكل مستخدم</h2>
-    <p class="sec-sub" data-i18n="price_sub">اشتراك سنوي واحد يغطي شركتك. اختر سوقك لعرض الأسعار بعملته:</p>
+    <p class="sec-sub" data-i18n="price_sub">سعر إطلاق لأول 10 عملاء. اشتراك سنوي واحد يغطي شركتك. اختر سوقك لعرض الأسعار بعملته:</p>
     <div class="markets" id="markets">
       <button type="button" data-market="sar" class="active" data-i18n="mk_sar">الخليج (ر.س)</button>
       <button type="button" data-market="egp" data-i18n="mk_egp">مصر (ج.م)</button>
@@ -350,7 +350,7 @@
       <div class="plan">
         <h3 data-i18n="p1t">الأساسية</h3>
         <p class="for" data-i18n="p1f">لشركة صغيرة أو موقع واحد</p>
-        <div class="price"><span data-price="basic">449</span> <small data-cur>ر.س / سنة</small></div>
+        <div class="price"><span data-price="basic">249</span> <small data-cur>ر.س / سنة</small></div>
         <ul>
           <li data-i18n="p1a">60 بند فحص في 12 مجالًا</li>
           <li data-i18n="p1b">تقارير عربية وإنجليزية نظيفة بلا ختم تجريبي</li>
@@ -365,7 +365,7 @@
         <span class="pop" data-i18n="pop">الأكثر طلبًا</span>
         <h3 data-i18n="p2t">الاحترافية</h3>
         <p class="for" data-i18n="p2f">لشركة متوسطة أو مواقع متعددة</p>
-        <div class="price"><span data-price="pro">1,199</span> <small data-cur>ر.س / سنة</small></div>
+        <div class="price"><span data-price="pro">599</span> <small data-cur>ر.س / سنة</small></div>
         <ul>
           <li data-i18n="p2a">كل مزايا الأساسية</li>
           <li data-i18n="p2b">كاميرا موثقة بالوقت والموقع والبصمة الرقمية</li>
@@ -378,7 +378,7 @@
       <div class="plan">
         <h3 data-i18n="p3t">الاستشارية</h3>
         <p class="for" data-i18n="p3f">لمكاتب استشارات السلامة والشركات الكبيرة</p>
-        <div class="price"><span data-price="consultant">2,849</span> <small data-cur>ر.س / سنة</small></div>
+        <div class="price"><span data-price="consultant">1,399</span> <small data-cur>ر.س / سنة</small></div>
         <ul>
           <li data-i18n="p3a">كل مزايا الاحترافية</li>
           <li data-i18n="p3b">اسم وشعار شركتك على تقاريرك</li>
@@ -424,9 +424,9 @@
 </main>
 <script>
   const PRICES = {
-    sar: { cur: { ar: 'ر.س / سنة', en: 'SAR / year' }, sym: '', basic: '449', pro: '1,199', consultant: '2,849', label: { ar: 'الخليج (SAR)', en: 'Gulf (SAR)' } },
-    egp: { cur: { ar: 'ج.م / سنة', en: 'EGP / year' }, sym: '', basic: '3,000', pro: '7,900', consultant: '19,900', label: { ar: 'مصر (EGP)', en: 'Egypt (EGP)' } },
-    usd: { cur: { ar: 'دولار / سنة', en: 'USD / year' }, sym: '$', basic: '124', pro: '324', consultant: '799', label: { ar: 'العالم (USD)', en: 'World (USD)' } }
+    sar: { cur: { ar: 'ر.س / سنة', en: 'SAR / year' }, sym: '', basic: '249', pro: '599', consultant: '1,399', label: { ar: 'الخليج (SAR)', en: 'Gulf (SAR)' } },
+    egp: { cur: { ar: 'ج.م / سنة', en: 'EGP / year' }, sym: '', basic: '1,499', pro: '3,900', consultant: '8,900', label: { ar: 'مصر (EGP)', en: 'Egypt (EGP)' } },
+    usd: { cur: { ar: 'دولار / سنة', en: 'USD / year' }, sym: '$', basic: '69', pro: '169', consultant: '399', label: { ar: 'العالم (USD)', en: 'World (USD)' } }
   };
   const TIER_NAMES = { basic: { ar: 'الأساسية', en: 'Basic' }, pro: { ar: 'الاحترافية', en: 'Professional' }, consultant: { ar: 'الاستشارية', en: 'Consultant' } };
   const WA_NUMBER = '201156307605';
@@ -471,7 +471,7 @@
       db_t1: 'امتثال المجالات — آخر جولة', db_t2: 'متابعة المخالفات والإجراءات',
       db_c1: 'السقالات', db_c2: 'الكهرباء والعزل (LOTO)', db_c3: 'العمل على ارتفاعات', db_c4: 'معدات الوقاية الشخصية',
       db_open: 'مفتوحة', db_closed: 'مغلقة', db_over: 'متأخرة', db_prog_l: 'نسبة الإغلاق في الموعد',
-      price_title: 'أسعار ثابتة لشركتك — لا لكل مستخدم', price_sub: 'اشتراك سنوي واحد يغطي شركتك. اختر سوقك لعرض الأسعار بعملته:',
+      price_title: 'أسعار ثابتة لشركتك — لا لكل مستخدم', price_sub: 'سعر إطلاق لأول 10 عملاء. اشتراك سنوي واحد يغطي شركتك. اختر سوقك لعرض الأسعار بعملته:',
       mk_sar: 'الخليج (ر.س)', mk_egp: 'مصر (ج.م)', mk_usd: 'العالم (USD)',
       p1t: 'الأساسية', p1f: 'لشركة صغيرة أو موقع واحد', p1a: '60 بند فحص في 12 مجالًا', p1b: 'تقارير عربية وإنجليزية نظيفة بلا ختم تجريبي', p1c: 'خطط تصحيح موثقة لكل بند غير مطابق', p1d: 'حتى 3 أجهزة مفعّلة لشركتك', p1e: 'عمل كامل دون اتصال', p1x: 'تحليل الذكاء الاصطناعي للصور والفيديو',
       p2t: 'الاحترافية', p2f: 'لشركة متوسطة أو مواقع متعددة', p2a: 'كل مزايا الأساسية', p2b: 'كاميرا موثقة بالوقت والموقع والبصمة الرقمية', p2c: 'تحليل Gemini للصور وجولات الفيديو', p2d: 'دورة ملاحظة ← مخالفة كاملة مع التصعيد التلقائي', p2e: 'حتى 10 أجهزة مفعّلة ومواقع غير محدودة',
@@ -525,7 +525,7 @@
       db_t1: 'Field compliance — latest tour', db_t2: 'Violation & action follow-up',
       db_c1: 'Scaffolding', db_c2: 'Electrical & LOTO', db_c3: 'Working at Height', db_c4: 'Personal Protective Equipment (PPE)',
       db_open: 'Open', db_closed: 'Closed', db_over: 'Overdue', db_prog_l: 'On-time closure rate',
-      price_title: 'Fixed prices for your company — not per user', price_sub: 'One yearly subscription covers your company. Choose your market to see prices in its currency:',
+      price_title: 'Fixed prices for your company — not per user', price_sub: 'Launch price for the first 10 customers. One yearly subscription covers your company. Choose your market to see prices in its currency:',
       mk_sar: 'Gulf (SAR)', mk_egp: 'Egypt (EGP)', mk_usd: 'World (USD)',
       p1t: 'Basic', p1f: 'For a small company or a single site', p1a: '60 checklist items in 12 fields', p1b: 'Clean Arabic & English reports — no demo stamp', p1c: 'Documented corrective plans for non-compliant items', p1d: 'Up to 3 activated devices for your company', p1e: 'Full offline operation', p1x: 'AI analysis of photos & video',
       p2t: 'Professional', p2f: 'For a mid-size company or multiple sites', p2a: 'Everything in Basic', p2b: 'Documented camera with time, location & fingerprint', p2c: 'Gemini analysis of photos & video tours', p2d: 'Full observation → violation lifecycle with auto-escalation', p2e: 'Up to 10 activated devices, unlimited sites',
