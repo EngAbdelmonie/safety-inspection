@@ -75,6 +75,14 @@ function wireGate(prefix){let lastText='';
   const ids=[...document.querySelectorAll('[data-gw]:checked')].map(c=>c.dataset.gw);
   const workers=store.workers.filter(w=>ids.includes(w.id));
   const r=X.checkPermit(workers,type,today(),lang);
+  /* Fitness-documentation hard gate (v12): undocumented/expired blocks too. */
+  if(window.HSEyeFitnessReadinessUI){
+   const fg=window.HSEyeFitnessReadinessUI.gateForNames(workers.map(w=>w.name));
+   if(fg&&!fg.issuable){r.issuable=false;
+    r.decision=t('⛔ محظور — لا يُصدر التصريح','BLOCKED — permit must not be issued');
+    fg.results.forEach(x=>{if(x.allowed)return;
+     const row=r.results.find(y=>y.worker===x.worker||y.worker===nm(workers.find(w=>w.name===x.worker)||{}));
+     if(row){row.allowed=false;x.reasons.forEach(s2=>row.reasons.push(s2));}});}}
   store.audit.unshift({at:new Date().toISOString(),type,workers:ids,issuable:r.issuable,decision:r.decision});
   store.audit=store.audit.slice(0,100);save();
   const lines=[t('عين السلامة HSEye — قرار بوابة التصريح','HSEye — Permit gate decision'),
