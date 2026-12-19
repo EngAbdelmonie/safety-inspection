@@ -161,6 +161,8 @@
     .card{box-shadow:none;border:0;padding:0;margin:0}
     /* التقرير يملأ الصفحة: نص كامل العرض بلا إطار داخلي ضيق */
     .panel[data-panel="report"] pre{border:0;background:#fff;padding:0;margin:10px 0 0;font-size:13.5px;line-height:1.85;width:100%}
+    .panel[data-panel="report"] #report{display:none!important}
+    .panel[data-panel="report"] #reportStyled{display:block!important;width:100%}
     .panel[data-panel="report"] .card>h2{display:none!important} /* الشعار أول ما يظهر */
     #reportBrand{margin-top:0!important}
     #attLogos{margin-top:0}
@@ -258,6 +260,43 @@
 .att-mark label{margin-top:0}
 .att-mark-img{max-height:60px;max-width:100%;object-fit:contain;display:block;margin-bottom:6px}
 @media print{.att-item,.att-sign,.att-logo{break-inside:avoid}.att-grid{grid-template-columns:repeat(3,1fr)}}
+
+  /* تقرير مصمم v2 QC-2026-269: خط مميز للعناوين، شعار فوق، مؤشرات وبطاقات ملاحظات */
+  #reportStyled{margin-top:12px}
+  .rpt{color:var(--navy2);font-size:14.5px;line-height:1.75}
+  .rpt h2,.rpt h3,.rpt h4,.rpt-brand{font-family:"Noto Kufi Arabic","Segoe UI",Tahoma,sans-serif}
+  .rpt-head{display:flex;align-items:center;gap:12px;border-bottom:4px solid var(--amber,#F69D12);padding-bottom:8px;flex-wrap:wrap}
+  .rpt-logo{height:56px;width:auto}
+  .rpt-brandwrap{flex:1;min-width:160px}
+  .rpt-brand{font-size:20px;font-weight:900;color:var(--green-d,#0E6B52)}
+  .rpt-tag{color:var(--muted);font-size:13px}
+  .rpt-stamp{border:2px solid var(--red,#c0392b);color:var(--red,#c0392b);border-radius:8px;padding:2px 10px;font-weight:900;transform:rotate(-2deg);white-space:nowrap}
+  .rpt-title{font-size:22px;margin:12px 0 2px}
+  .rpt-sub{color:var(--muted);margin:0 0 8px;font-size:13px}
+  .rpt-demo{color:var(--red,#c0392b);font-weight:800}
+  .rpt-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+  .rpt-meta div,.rpt-kpi div{background:#eef7f3;border:1px solid #cdebe3;border-radius:8px;padding:6px 9px;min-width:0;overflow-wrap:anywhere}
+  .rpt-meta b{display:block;color:var(--green-d,#0E6B52);font-size:13px}
+  .rpt-h{background:linear-gradient(90deg,#0E6B52,#1B9475);color:#fff;border-radius:8px;padding:4px 11px;font-size:15px;margin:14px 0 7px;break-after:avoid}
+  .rpt-cat{margin:10px 0 4px;font-size:14px;color:var(--green-d,#0E6B52);break-after:avoid}
+  .rpt-p{margin:4px 0;overflow-wrap:anywhere}
+  .rpt-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:8px 0}
+  .rpt-kpi strong{display:block;font-size:22px;line-height:1.25}
+  .rpt-kpi span{font-size:13px;color:var(--muted);font-weight:700}
+  .rpt-k-red strong{color:#c0392b}.rpt-k-amber strong{color:#b45309}.rpt-k-green strong{color:#0E6B52}
+  .rpt-table{width:100%;border-collapse:collapse;margin:6px 0;font-size:13.5px}
+  .rpt-table th{background:var(--navy2,#0A1E42);color:#fff;padding:5px 7px;text-align:start}
+  .rpt-table td{border-bottom:1px solid #d8e6df;padding:5px 7px;vertical-align:top;overflow-wrap:anywhere}
+  .rpt-sig td{height:40px}
+  .rpt-pill{border-radius:99px;padding:0 8px;font-weight:800;white-space:nowrap;font-size:13px}
+  .rpt-bad{background:#fde8e5;color:#c0392b}.rpt-warn{background:#fef3c7;color:#92580a}
+  .rpt-ok{background:#dcf2e7;color:#0E6B52}.rpt-info{background:#e3ecfb;color:#0A1E42}
+  .rpt-finding{border:1px solid #d8e6df;border-inline-start:5px solid #c0392b;border-radius:10px;padding:8px 11px;margin:7px 0;break-inside:avoid}
+  .rpt-finding p{margin:3px 0;overflow-wrap:anywhere}
+  .rpt-obs{font-weight:900;color:#c0392b;direction:ltr;unicode-bidi:embed}
+  .rpt-obs-pre{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #d8e6df;border-radius:10px;padding:10px;background:#f7fbf9;font:inherit;font-size:13.5px}
+  .rpt-note{border-inline-start:4px solid var(--amber,#F69D12);background:#fff8ec;border-radius:7px;padding:7px 10px}
+  @media (max-width:480px){.rpt-meta{grid-template-columns:repeat(2,1fr)}.rpt-kpi{grid-template-columns:repeat(2,1fr)}.rpt-title{font-size:19px}}
   .offline-card{padding:12px 16px}.offline-status{font-weight:700;margin:4px 0}.offline-status.ok{color:var(--green,#0E6B52)}.offline-status.warn{color:#b45309}.offline-persist{font-size:14px;color:var(--muted,#5b6b66);margin:2px 0}
 </style>
 </head>
@@ -428,7 +467,8 @@
         <div id="reportBrandName" style="font-weight:800;color:var(--navy2);font-size:16px;margin-top:4px"></div>
       </div>
       <div id="attLogos"></div>
-      <pre id="report" style="margin-top:12px"></pre>
+      <div id="reportStyled"></div>
+      <pre id="report" style="display:none"></pre>
       <div id="attachmentsRoot"></div>
     </div>
   </section>
@@ -796,8 +836,10 @@
   }
   function genReport(){ const feat=L.tierFeatures(currentTier());
     const companyName=(feat.whiteLabel&&brand&&brand.name)?brand.name:'';
-    $('report').textContent=L.buildReport({site:$('site').value,date:$('date').value,inspector:$('inspector').value},answers,$('notes').value,actions,records,new Date().toISOString(),lang,{demo:feat.demoStamp,companyName})
+    const rptInfo={site:$('site').value,date:$('date').value,inspector:$('inspector').value};
+    $('report').textContent=L.buildReport(rptInfo,answers,$('notes').value,actions,records,new Date().toISOString(),lang,{demo:feat.demoStamp,companyName})
       +(window.HSEyeAttachments?window.HSEyeAttachments.indexText(lang):'');
+    $('reportStyled').innerHTML=L.buildReportHtml(rptInfo,answers,$('notes').value,actions,records,new Date().toISOString(),lang,{demo:feat.demoStamp,companyName});
     if(window.HSEyeAttachments)window.HSEyeAttachments.refresh();
     const rb=$('reportBrand');
     if(feat.whiteLabel&&(brand.name||brand.logo)){ rb.style.display=''; $('reportBrandName').textContent=brand.name||''; const li=$('reportLogo'); if(brand.logo){ li.src=brand.logo; li.style.display=''; } else li.style.display='none'; }

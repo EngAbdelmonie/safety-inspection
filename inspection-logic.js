@@ -756,6 +756,162 @@
     return out.join('\n') + '\n';
   }
 
+  /* ============ التقرير المصمم v2 (QC-2026-269 معتمد من المالك 2026-12-19) ============
+     بنية تقارير الشركات المعتمدة مطبقة أصلًا: ضبط مستند، هدف/نطاق/معايير، مؤشرات،
+     استنتاج، ملاحظات OBS بصيغة متطلب/دليل/فجوة/إجراء/مسؤول/موعد/تحقق، نتائج فئات،
+     تفاصيل، سلسلة اعتماد، توزيع وسرية. الشعار أعلى، ختم التجريبي في الديمو،
+     والمرفقات تبقى آخر صفحة خارج هذا الجزء. كل مدخلات المستخدم مهربة. */
+  function escHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function buildReportHtml(info, answers, notes, actions, records, nowISO, lang, opts) {
+    const en = lang2(lang) === 'en';
+    opts = opts || {}; actions = actions || {}; info = info || {}; answers = answers || {};
+    const s = computeScore(answers);
+    const risk = riskLevel(s.percent, s.nonCompliant, en ? 'en' : 'ar');
+    const cats = computeCategoryScores(answers);
+    const t = en ? {
+      brand: 'HSEye', tag: 'The safety engineer\u2019s eye on site — capture it, document it, close it.',
+      stamp: 'DEMO — HSEye Demo', title: 'Site Safety Inspection Report',
+      sub: 'Assistive tool — does not replace the employer\u2019s safety system or competent-engineer approval.',
+      site: 'Site / Project', date: 'Inspection date', inspector: 'Inspector', rev: 'Revision',
+      status: 'Status', complete: 'Complete inspection', incomplete: 'Incomplete inspection',
+      type: 'Report type', typeVal: 'Safety inspection', company: 'Company',
+      objective: 'Objective, scope & criteria',
+      objectiveVal: 'Verify site safety controls against the inspection checklist criteria, record evidence-based findings, and agree corrective actions with owners and due dates. Scope: the assessed checklist sections below; unassessed items are shown as such and are not claimed compliant.',
+      kScore: 'Compliance score', kOk: 'Compliant', kBad: 'Non-compliant', kOpen: 'Assessed items',
+      conclusion: 'Conclusion', rating: 'Overall rating (indicative)',
+      cats: 'Section results', section: 'Section', result: 'Result', counts: 'Compliant / applicable',
+      findings: 'Findings & corrective action plan', none: 'No non-compliant items recorded.',
+      requirement: 'Requirement', evidence: 'Evidence', gap: 'Gap',
+      evidenceVal: 'Item assessed non-compliant during this inspection.',
+      action: 'Corrective action', actionMissing: 'Not documented yet — must be documented before closing this report.',
+      priority: 'Priority', owner: 'Responsible', due: 'Due date',
+      verification: 'Verification method', verificationVal: 'Field re-inspection / after-photo at closure.',
+      details: 'Details by section', item: 'Item', verdict: 'Verdict',
+      ok: 'Compliant', no: 'Non-compliant', na: 'Not applicable', un: 'Not assessed',
+      notes: 'Inspector notes', observations: 'Observation records',
+      approval: 'Approval chain', role: 'Role', name: 'Name', sign: 'Signature / date',
+      roles: ['Prepared by — Safety Engineer', 'Reviewed by — HSE Manager',
+        'Acknowledged — Project / Site Manager', 'Follow-up approved — Consultant HSE Engineer',
+        'Seen by — Client Representative (when required)'],
+      distribution: 'Distribution & confidentiality',
+      distributionVal: 'Distribution: project management, HSE department and the parties named in the approval chain. This report documents the inspection at its date and location; statutory incident notifications, where required, remain a separate duty and are not replaced by this report.',
+      demoNote: '*** DEMO — HSEye Demo: this report was produced with the demo version — not an official record ***',
+      disclaimer: 'Disclaimer: This tool is an aid for documentation and training. It does not replace the approval of a competent safety engineer, the employer\u2019s safety management system, or the requirements of the competent authorities.'
+    } : {
+      brand: 'عين السلامة | HSEye', tag: 'عين مهندس السلامة في الموقع: صوّر، وثّق، وتابع حتى الإغلاق',
+      stamp: 'نسخة تجريبية — HSEye Demo', title: 'تقرير تفتيش سلامة موقع',
+      sub: 'أداة مساعدة — لا تحل محل نظام صاحب العمل ولا اعتماد مهندس سلامة مختص.',
+      site: 'الموقع / المشروع', date: 'تاريخ التفتيش', inspector: 'المفتش', rev: 'المراجعة',
+      status: 'الحالة', complete: 'تفتيش مكتمل', incomplete: 'تفتيش غير مكتمل',
+      type: 'نوع التقرير', typeVal: 'تفتيش سلامة', company: 'الشركة',
+      objective: 'الهدف والنطاق والمعايير',
+      objectiveVal: 'التحقق من ضوابط السلامة في الموقع مقابل معايير قائمة التفتيش، وتسجيل الملاحظات بالأدلة، والاتفاق على إجراءات تصحيحية بمسؤول وموعد إغلاق. النطاق: أقسام القائمة المقيمة أدناه؛ والبنود غير المقيمة تظهر كما هي ولا تُدعى مطابقتها.',
+      kScore: 'نسبة المطابقة', kOk: 'بنود مطابقة', kBad: 'غير مطابقة', kOpen: 'بنود مقيمة',
+      conclusion: 'الاستنتاج', rating: 'تصنيف الحالة (إرشادي)',
+      cats: 'نتائج الأقسام', section: 'القسم', result: 'النتيجة', counts: 'مطابق / منطبق',
+      findings: 'الملاحظات وخطة الإجراءات التصحيحية', none: 'لا بنود غير مطابقة مسجلة.',
+      requirement: 'المتطلب', evidence: 'الدليل', gap: 'الفجوة',
+      evidenceVal: 'بند قُيّم غير مطابق أثناء هذا التفتيش.',
+      action: 'الإجراء التصحيحي', actionMissing: 'غير موثق بعد — يجب توثيقه قبل إغلاق هذا التقرير.',
+      priority: 'الأولوية', owner: 'المسؤول', due: 'موعد الإغلاق',
+      verification: 'طريقة التحقق', verificationVal: 'إعادة فحص ميداني / صورة بعد عند الإغلاق.',
+      details: 'التفاصيل حسب القسم', item: 'البند', verdict: 'الحكم',
+      ok: 'مطابق', no: 'غير مطابق', na: 'لا ينطبق', un: 'غير مقيم',
+      notes: 'ملاحظات المفتش', observations: 'سجلات الملاحظات',
+      approval: 'سلسلة الاعتماد', role: 'الدور', name: 'الاسم', sign: 'التوقيع / التاريخ',
+      roles: ['أعدّه — مهندس السلامة', 'راجعه — مدير السلامة',
+        'استلمه وأقرّ بالإجراءات — مدير المشروع / الموقع', 'راجع واعتمد المتابعة — مهندس سلامة الاستشاري',
+        'اطّلع عليه — ممثل المالك عند الحاجة'],
+      distribution: 'التوزيع والسرية',
+      distributionVal: 'التوزيع: إدارة المشروع وقسم السلامة والأطراف المذكورة في سلسلة الاعتماد. يوثق هذا التقرير التفتيش في تاريخه وموقعه؛ والإخطارات القانونية عن الحوادث عند وجوبها واجب منفصل لا يحل هذا التقرير محله.',
+      demoNote: '*** نسخة تجريبية — HSEye Demo: هذا التقرير صادر من النسخة التجريبية — ليس سجلًا رسميًا ***',
+      disclaimer: 'تنبيه: هذه الأداة مساعدة للتوثيق والتدريب، ولا تغني عن اعتماد مهندس سلامة مختص ولا عن أنظمة صاحب العمل واشتراطات الجهات المختصة.'
+    };
+    const dash = '—';
+    const meta = [
+      [t.site, info.site || dash], [t.date, info.date || dash],
+      [t.inspector, info.inspector || dash], [t.type, t.typeVal],
+      [t.status, s.complete ? t.complete : t.incomplete], [t.rev, '1']
+    ];
+    if (opts.companyName) meta.unshift([t.company, opts.companyName]);
+    let h = '<div class="rpt" dir="' + (en ? 'ltr' : 'rtl') + '">';
+    h += '<div class="rpt-head"><img class="rpt-logo" src="logo-full.png" alt="">' +
+      '<div class="rpt-brandwrap"><div class="rpt-brand">' + escHtml(t.brand) + '</div>' +
+      '<div class="rpt-tag">' + escHtml(t.tag) + '</div></div>' +
+      (opts.demo ? '<span class="rpt-stamp">' + escHtml(t.stamp) + '</span>' : '') + '</div>';
+    h += '<h2 class="rpt-title">' + escHtml(t.title) + '</h2><p class="rpt-sub">' + escHtml(t.sub) + '</p>';
+    if (opts.demo) h += '<p class="rpt-demo">' + escHtml(t.demoNote) + '</p>';
+    h += '<div class="rpt-meta">' + meta.map(m =>
+      '<div><b>' + escHtml(m[0]) + '</b><span>' + escHtml(m[1]) + '</span></div>').join('') + '</div>';
+    h += '<h3 class="rpt-h">' + escHtml(t.objective) + '</h3><p class="rpt-p">' + escHtml(t.objectiveVal) + '</p>';
+    h += '<div class="rpt-kpi">' +
+      '<div class="rpt-k-green"><strong>' + (s.percent === null ? dash : s.percent + '%') + '</strong><span>' + escHtml(t.kScore) + '</span></div>' +
+      '<div class="rpt-k-green"><strong>' + s.compliant + '</strong><span>' + escHtml(t.kOk) + '</span></div>' +
+      '<div class="rpt-k-red"><strong>' + s.nonCompliant + '</strong><span>' + escHtml(t.kBad) + '</span></div>' +
+      '<div class="rpt-k-amber"><strong>' + s.answered + '/' + s.total + '</strong><span>' + escHtml(t.kOpen) + '</span></div></div>';
+    h += '<h3 class="rpt-h">' + escHtml(t.conclusion) + '</h3><p class="rpt-p"><b>' + escHtml(t.rating) +
+      ':</b> ' + escHtml(risk.level) + ' — ' + escHtml(risk.advice) + '</p>';
+    h += '<h3 class="rpt-h">' + escHtml(t.cats) + '</h3><table class="rpt-table"><thead><tr><th>' +
+      escHtml(t.section) + '</th><th>' + escHtml(t.result) + '</th><th>' + escHtml(t.counts) +
+      '</th></tr></thead><tbody>' + cats.map(c =>
+        '<tr><td>' + escHtml(en ? c.nameEn : c.name) + '</td><td>' +
+        (c.percent === null ? dash : c.percent + '%') + '</td><td>' + c.compliant + '/' + c.applicable +
+        '</td></tr>').join('') + '</tbody></table>';
+    h += '<h3 class="rpt-h">' + escHtml(t.findings) + '</h3>';
+    let obs = 0;
+    for (const cat of CATEGORIES) {
+      for (let i = 0; i < cat.items.length; i++) {
+        const k = cat.id + ':' + i;
+        if (answers[k] !== 'no') continue;
+        obs++;
+        const a = actions[k] || {};
+        const hasAction = !!(a.action || a.priority || a.due || a.owner);
+        h += '<div class="rpt-finding"><p class="rpt-fhead"><span class="rpt-obs">OBS-' +
+          String(obs).padStart(3, '0') + '</span> <span class="rpt-pill rpt-bad">' + escHtml(t.no) +
+          '</span> <b>' + escHtml(en ? cat.nameEn : cat.name) + '</b></p>' +
+          '<p><b>' + escHtml(t.requirement) + ':</b> ' + escHtml(en ? cat.itemsEn[i] : cat.items[i]) + '</p>' +
+          '<p><b>' + escHtml(t.evidence) + ':</b> ' + escHtml(t.evidenceVal) + '</p>' +
+          '<p><b>' + escHtml(t.gap) + ':</b> ' + escHtml(en ? cat.itemsEn[i] : cat.items[i]) + '</p>' +
+          '<p><b>' + escHtml(t.action) + ':</b> ' + escHtml(hasAction ? (a.action || dash) : t.actionMissing) + '</p>' +
+          '<p><b>' + escHtml(t.priority) + ':</b> ' + escHtml(priorityLabel(a.priority, en ? 'en' : 'ar') || a.priority || dash) +
+          ' &nbsp;|&nbsp; <b>' + escHtml(t.owner) + ':</b> ' + escHtml(a.owner || dash) +
+          ' &nbsp;|&nbsp; <b>' + escHtml(t.due) + ':</b> ' + escHtml(a.due || dash) + '</p>' +
+          '<p><b>' + escHtml(t.verification) + ':</b> ' + escHtml(t.verificationVal) + '</p></div>';
+      }
+    }
+    if (!obs) h += '<p class="rpt-p">' + escHtml(t.none) + '</p>';
+    h += '<h3 class="rpt-h">' + escHtml(t.details) + '</h3>';
+    for (const cat of CATEGORIES) {
+      h += '<h4 class="rpt-cat">' + escHtml(en ? cat.nameEn : cat.name) + '</h4>' +
+        '<table class="rpt-table"><thead><tr><th>' + escHtml(t.item) + '</th><th>' + escHtml(t.verdict) +
+        '</th></tr></thead><tbody>';
+      for (let i = 0; i < cat.items.length; i++) {
+        const v = answers[cat.id + ':' + i];
+        const label = v === 'ok' ? t.ok : v === 'no' ? t.no : v === 'na' ? t.na : t.un;
+        const cls = v === 'ok' ? 'rpt-ok' : v === 'no' ? 'rpt-bad' : v === 'na' ? 'rpt-info' : 'rpt-warn';
+        h += '<tr><td>' + escHtml(en ? cat.itemsEn[i] : cat.items[i]) +
+          '</td><td><span class="rpt-pill ' + cls + '">' + escHtml(label) + '</span></td></tr>';
+      }
+      h += '</tbody></table>';
+    }
+    if (notes && String(notes).trim())
+      h += '<h3 class="rpt-h">' + escHtml(t.notes) + '</h3><p class="rpt-p">' + escHtml(String(notes).trim()) + '</p>';
+    if (records && records.length)
+      h += '<h3 class="rpt-h">' + escHtml(t.observations) + '</h3><pre class="rpt-obs-pre">' +
+        escHtml(buildObservationReport(records, nowISO, en ? 'en' : 'ar')) + '</pre>';
+    h += '<h3 class="rpt-h">' + escHtml(t.approval) + '</h3><table class="rpt-table rpt-sig"><thead><tr><th>' +
+      escHtml(t.role) + '</th><th>' + escHtml(t.name) + '</th><th>' + escHtml(t.sign) + '</th></tr></thead><tbody>' +
+      t.roles.map((r, idx) => '<tr><td>' + escHtml(r) + '</td><td>' +
+        (idx === 0 ? escHtml(info.inspector || '') : '') + '</td><td></td></tr>').join('') + '</tbody></table>';
+    h += '<h3 class="rpt-h">' + escHtml(t.distribution) + '</h3><p class="rpt-p">' + escHtml(t.distributionVal) + '</p>';
+    if (opts.demo) h += '<p class="rpt-demo">' + escHtml(t.demoNote) + '</p>';
+    h += '<p class="rpt-note">' + escHtml(t.disclaimer) + '</p></div>';
+    return h;
+  }
+
 
   /* ============ قفل PIN اختياري (2026-12-12، ترقية PBKDF2 ‏2026-12-13) — منطق نقي قابل للاختبار ============
      الاشتقاق PBKDF2-HMAC-SHA-256 ‏150,000 جولة + ملح عشوائي 16 بايت (WebCrypto)؛ لا يُحفظ النص الصريح أبدًا.
@@ -1076,7 +1232,7 @@
     }
   };
 
-  return { CATEGORIES, TOTAL_ITEMS, PRIORITIES, PRIORITY_EN, computeScore, computeCategoryScores, categoryCompletion, planMarkAllCompliant, applyMarkAllCompliant, riskLevel, riskBand, missingActions, buildReport,
+  return { CATEGORIES, TOTAL_ITEMS, PRIORITIES, PRIORITY_EN, computeScore, computeCategoryScores, categoryCompletion, planMarkAllCompliant, applyMarkAllCompliant, riskLevel, riskBand, missingActions, buildReport, buildReportHtml,
     SEVERITIES, SEVERITY_EN, DEADLINE_HOURS, RECORD_STATUSES, STATUS_EN, allItems, itemByKey, deadlineFor, createRecordFromFinding,
     refreshRecord, refreshRecords, setRecordStatus, closeRecord, summarizeRecords, groupActions, attentionItems, parseAiFindings, buildObservationReport,
     catName, itemText, priorityLabel, severityLabel, statusLabel, recordTypeLabel, I18N,
