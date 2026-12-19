@@ -1,5 +1,69 @@
-const CACHE='safety-inspection-v12-fitness-readiness';
-const ASSETS=['./','./index.html','./inspection-logic.js','./modules-logic.js','./modules.js','./extras-logic.js','./extras.js','./attachments-logic.js','./attachments.js','./consultant-logic.js','./consultant.js','./critical-controls-logic.js','./critical-controls.js','./fitness-readiness-logic.js','./fitness-readiness.js','./manifest.json','./icon.svg','./logo-mark-source.png','./logo-full.png','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});
+/* HSEye offline-resilience service worker — owner-approved 2026-12-19.
+   Navigation network-first, versioned cache-first assets, update only
+   when the engineer presses the update button. */
+const CACHE = 'safety-inspection-v13-offline-resilience';
+const ASSETS = ['./','./index.html','./inspection-logic.js','./modules-logic.js','./modules.js','./extras-logic.js','./extras.js','./attachments-logic.js','./attachments.js','./consultant-logic.js','./consultant.js','./critical-controls-logic.js','./critical-controls.js','./fitness-readiness-logic.js','./fitness-readiness.js','./offline-readiness-logic.js','./offline.js','./manifest.json','./icon.svg','./logo-mark-source.png','./logo-full.png','./icon-192.png','./icon-512.png'];
+
+self.addEventListener('install', (e) => {
+  /* Precache the whole shell. Do NOT skipWaiting automatically: the page
+     asks the engineer first, so an open inspection is never swapped
+     mid-work to a mixed version. */
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    if (self.registration && self.registration.navigationPreload) {
+      try { await self.registration.navigationPreload.enable(); } catch (_) {}
+    }
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;                       /* never touch POST (AI etc.) */
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;        /* never cache cross-origin */
+
+  if (req.mode === 'navigate') {
+    /* Fresh HTML when online; cached shell when offline. */
+    e.respondWith((async () => {
+      try {
+        const preload = e.preloadResponse ? await e.preloadResponse : null;
+        const fresh = preload || await fetch(req);
+        if (fresh && fresh.ok) {
+          const copy = fresh.clone();
+          caches.open(CACHE).then((c) => c.put('./index.html', copy)).catch(() => {});
+        }
+        return fresh;
+      } catch (_) {
+        const shell = await caches.match('./index.html', { ignoreSearch: true });
+        if (shell) return shell;
+        return new Response('HSEye: open the app once while online so it can work offline. افتح التطبيق مرة واحدة أثناء الاتصال ليعمل دون اتصال.',
+          { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      }
+    })());
+    return;
+  }
+
+  /* Same-origin static assets: cache-first (versioned precache),
+     runtime-cache a successful miss so a newly referenced file
+     becomes available offline after one online open. */
+  e.respondWith((async () => {
+    const hit = await caches.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    const fresh = await fetch(req);
+    if (fresh && fresh.ok) {
+      const copy = fresh.clone();
+      caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+    }
+    return fresh;
+  })());
+});

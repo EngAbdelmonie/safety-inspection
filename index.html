@@ -233,6 +233,7 @@
 .att-mark label{margin-top:0}
 .att-mark-img{max-height:60px;max-width:100%;object-fit:contain;display:block;margin-bottom:6px}
 @media print{.att-item,.att-sign,.att-logo{break-inside:avoid}.att-grid{grid-template-columns:repeat(3,1fr)}}
+  .offline-card{padding:12px 16px}.offline-status{font-weight:700;margin:4px 0}.offline-status.ok{color:var(--green,#0E6B52)}.offline-status.warn{color:#b45309}.offline-persist{font-size:14px;color:var(--muted,#5b6b66);margin:2px 0}
 </style>
 </head>
 <body>
@@ -272,6 +273,12 @@
       <span class="ctx-site" id="ctxSite"></span>
       <span class="ctx-date" id="ctxDate"></span>
     </button>
+    <div class="card offline-card no-print" id="offlineCard">
+      <h2 id="offlineTitle">العمل دون اتصال</h2>
+      <p class="offline-status warn" id="offlineStatus">…</p>
+      <p class="offline-persist" id="offlinePersist"></p>
+      <div class="row"><button type="button" id="offlineUpdateBtn" class="small" style="display:none"></button></div>
+    </div>
     <div class="card attn-card" id="attnCard">
       <div class="attn-head">
         <h2 data-i18n="attn_title">يحتاج انتباهك</h2>
@@ -513,6 +520,7 @@
 <script src="consultant-logic.js"></script>
 <script src="critical-controls-logic.js"></script>
 <script src="fitness-readiness-logic.js"></script>
+<script src="offline-readiness-logic.js"></script>
 <script>
   const LS_KEY='safety-inspection-v2';
   const GEMINI_LS='safety-inspection-gemini';
@@ -667,7 +675,7 @@
     setCamStatus(''); setAiStatus('');
     const licSt=$('licStatus'); if(licSt) delete licSt.dataset.sticky;
     const brSt=$('brandStatus'); if(brSt){ brSt.textContent=''; brSt.className='warn'; }
-    renderLicence(); renderPinSettings();
+    renderLicence(); renderPinSettings(); if(window.HSEyeOfflineUI) HSEyeOfflineUI.render();
     const pla=$('pinLangAr'); if(pla){ pla.textContent=lang==='ar'?'عربي':'Arabic'; pla.classList.toggle('active',lang==='ar'); $('pinLangEn').classList.toggle('active',lang==='en'); }
     const rp=$('report'); if(rp&&rp.textContent.trim()) genReport();
   }
@@ -768,7 +776,7 @@
     if(feat.whiteLabel&&(brand.name||brand.logo)){ rb.style.display=''; $('reportBrandName').textContent=brand.name||''; const li=$('reportLogo'); if(brand.logo){ li.src=brand.logo; li.style.display=''; } else li.style.display='none'; }
     else rb.style.display='none';
   }
-  function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify({site:$('site').value,date:$('date').value,inspector:$('inspector').value,notes:$('notes').value,answers,actions,records,suggestions})); const sm=$('savedMsg'); if(sm) sm.textContent=T.saved_local; }catch(e){} }
+  function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify({site:$('site').value,date:$('date').value,inspector:$('inspector').value,notes:$('notes').value,answers,actions,records,suggestions})); const sm=$('savedMsg'); if(sm) sm.textContent=T.saved_local; if(window.HSEyeOfflineUI) HSEyeOfflineUI.requestPersistOnce(); }catch(e){} }
   function restore(){ try{ const raw=localStorage.getItem(LS_KEY); if(!raw) return; const d=JSON.parse(raw);
     $('site').value=d.site||''; $('date').value=d.date||''; $('inspector').value=d.inspector||''; $('notes').value=d.notes||''; actions=d.actions||{};
     records=Array.isArray(d.records)?d.records:[]; suggestions=Array.isArray(d.suggestions)?d.suggestions:[];
@@ -1472,5 +1480,6 @@
 <script src="consultant.js"></script>
 <script src="critical-controls.js"></script>
 <script src="fitness-readiness.js"></script>
+<script src="offline.js"></script>
 </body>
 </html>
