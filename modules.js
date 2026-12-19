@@ -83,7 +83,8 @@ function reportActionsHTML(){return '<div class="row"><button type="button" id="
 function wireReport(getReport,getActions){
  const show=()=>{const r=getReport()+(window.HSEyeAttachments?window.HSEyeAttachments.indexText(lang):'')+demoStampText();const pre=$('modReport');pre.textContent=r;pre.style.display='block';$('modReportBtns').style.display='flex';return r;};
  $('modReportBtn').onclick=show;
- $('modPrint').onclick=()=>{show();window.print();};
+ $('modPrint').onclick=()=>{show();document.body.classList.remove('print-report');
+  document.body.classList.add('print-module');window.print();};
  $('modShare').onclick=async()=>{const r=show();
   if(navigator.share){try{await navigator.share({text:r});return;}catch(e){}}
   try{await navigator.clipboard.writeText(r);$('modMsg').textContent=t('اتنسخ التقرير.','Report copied.');}catch(e){}};
@@ -126,6 +127,7 @@ function renderHome(){
   '<p class="tagline">'+t('كل شغل قسم السلامة في مكان واحد: فحص منفصل لكل مجال، تقييم مخاطر، تصاريح، خطط، ومكتبة مستندات. الحفظ على جهازك.',
    'All safety-department work in one place: separate inspection per field, risk, permits, plans and a documents library. Saved on your device.')+'</p></div>';
 
+ h+='<div id="ownFormHome"></div>';
  h+='<div class="card"><h2>'+t('بيانات المشروع','Project details')+'</h2>';
  const ap=activeProject();
  if(projects().length){h+='<label>'+t('المشروع الحالي','Current project')+'</label><select id="projSelect">'+
@@ -182,7 +184,7 @@ function renderHome(){
  if(window.HSEyeConsultantUI)window.HSEyeConsultantUI.mountHome($('extrasHome'));
  if(window.HSEyeCriticalControlsUI)window.HSEyeCriticalControlsUI.mountHome($('extrasHome'));
  if(window.HSEyeFitnessReadinessUI)window.HSEyeFitnessReadinessUI.mountHome($('extrasHome'));
- if(window.HSEyeOwnFormUI)window.HSEyeOwnFormUI.mountHome($('extrasHome'));
+ if(window.HSEyeOwnFormUI)window.HSEyeOwnFormUI.mountHome($('ownFormHome'));
  root.querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>renderForm('module',b.dataset.mod));
  root.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>renderForm('doc',b.dataset.doc));
  root.querySelectorAll('[data-insp]').forEach(b=>b.onclick=()=>{

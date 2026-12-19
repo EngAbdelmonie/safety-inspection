@@ -165,4 +165,14 @@ function mountHome(el){if(!el)return;lang=localStorage.getItem('safety-inspectio
  el.appendChild(div);
  div.querySelector('#ofTile').onclick=render;}
 window.HSEyeOwnFormUI={mountHome,render};
+/* مدخل مباشر من قائمة ⋯ حتى لا تضيع الميزة داخل الوحدات */
+(function(){const btn=document.getElementById('mOwnFormBtn');if(!btn)return;
+ const label=()=>{lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
+  btn.textContent='📄 '+t('نموذجك أنت — ارفع فورمك واملأه','Your own form — upload and fill it');};
+ label();
+ ['langAr','langEn'].forEach(id=>{const el=document.getElementById(id);
+  if(el)el.addEventListener('click',()=>setTimeout(label,60));});
+ btn.addEventListener('click',()=>{const m=document.getElementById('moreMenu');
+  if(m)m.classList.remove('show');
+  if(window.showPanel)window.showPanel('modules');render();});})();
 })();

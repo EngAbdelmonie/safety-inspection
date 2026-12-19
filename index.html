@@ -145,7 +145,32 @@
   #pinOverlay .lang-toggle{margin-top:16px;background:#fff;border-color:var(--line)}
   body.pin-locked header,body.pin-locked nav.tabs,body.pin-locked main{visibility:hidden}
   .pin-warn-box{background:#fef3c7;border:1px solid var(--amber);border-radius:10px;padding:12px;font-size:14.5px;line-height:1.9;margin-top:10px}
-  @media print{#pinOverlay,header,nav.tabs,.no-print,.action-box,.more-menu,.lang-toggle{display:none!important}.panel{display:block!important}.card{box-shadow:none}}
+  /* طباعة: التقرير/المستند النشط فقط — لا إعدادات ولا أزرار ولا حقول أبدًا.
+     الشعار أعلى التقرير، المرفقات في النهاية تمامًا ولا شيء بعدها. */
+  @media print{
+    @page{margin:12mm}
+    html,body{overflow:visible!important;background:#fff}
+    body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    header,nav.tabs,#pinOverlay,.no-print,.action-box,.more-menu,.lang-toggle,.cat-index,.all-ok-btn,.modal-overlay,.big-actions,.ctx-line,video.preview{display:none!important}
+    main{max-width:none;margin:0;padding:0}
+    .panel{display:none!important}
+    body.print-report .panel[data-panel="report"]{display:block!important}
+    body.print-module .panel[data-panel="modules"]{display:block!important}
+    body:not(.print-report):not(.print-module) .panel.active:not([data-panel="aisettings"]):not([data-panel="licence"]):not([data-panel="pinsettings"]){display:block!important}
+    button,input,textarea,select,label,.row,.empty-state{display:none!important}
+    .card{box-shadow:none;border:0;padding:0;margin:0}
+    /* التقرير يملأ الصفحة: نص كامل العرض بلا إطار داخلي ضيق */
+    .panel[data-panel="report"] pre{border:0;background:#fff;padding:0;margin:10px 0 0;font-size:13.5px;line-height:1.85;width:100%}
+    .panel[data-panel="report"] .card>h2{display:none!important} /* الشعار أول ما يظهر */
+    #reportBrand{margin-top:0!important}
+    #attLogos{margin-top:0}
+    /* المرفقات آخر شيء في المطبوع: محرر المرفقات مخفي أصلًا بـno-print */
+    #attachmentsRoot{margin-top:0}
+    .att-annex{break-before:page}
+    /* مستند الوحدة: نص المستند فقط، لا نموذج ولا محفوظات */
+    .panel[data-panel="modules"] #modulesRoot .card>*:not(#modReport){display:none!important}
+    .panel[data-panel="modules"] #modReport{display:block!important;border:0;background:#fff;padding:0;margin:0;font-size:13.5px;line-height:1.85;width:100%}
+  }
   /* مرحلة ٣: شاشة أولى «اليوم في الموقع» — سياق، بطاقة انتباه، زرّا فعل كبيران، ملخص مضغوط */
   .ctx-line{display:flex;align-items:center;gap:8px;width:100%;text-align:start;background:#f0f7f3;border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;margin-bottom:12px;font:inherit;font-size:14px;font-weight:700;color:var(--navy2);cursor:pointer;min-height:48px;box-shadow:var(--shadow)}
   .ctx-line .ctx-site{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -199,7 +224,7 @@
   .modal-actions button{flex:1;border-radius:9px;padding:12px;font:inherit;font-size:15.5px;font-weight:800;cursor:pointer;min-height:48px;min-width:48px}
   .modal-actions .m-confirm{border:0;background:var(--green-d);color:#fff}
   .modal-actions .m-cancel{border:1px solid #b7cdc4;background:#fff;color:var(--navy2)}
-  @media print{header,nav.tabs,.no-print,.action-box,.more-menu,.lang-toggle,.cat-index,.all-ok-btn,.modal-overlay{display:none!important}.panel{display:block!important}.card{box-shadow:none}}
+  /* قواعد الطباعة موحدة أعلى (print-report/print-module) */
 .mod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
 .mod-tile{text-align:start;background:#f0f7f3;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;cursor:pointer;min-height:64px;color:var(--navy2)}
 .mod-tile strong{display:block;font-size:15px;line-height:1.5}.mod-tile span{display:block;font-size:13px;color:var(--muted);line-height:1.6;margin-top:3px}
@@ -250,6 +275,7 @@
   <button class="more-btn" id="moreBtn" aria-label="More">⋯</button>
   <div class="more-menu" id="moreMenu">
     <button type="button" id="mModulesBtn">الوحدات والمستندات</button>
+    <button type="button" id="mOwnFormBtn">📄 نموذجك أنت — ارفع فورمك واملأه</button>
     <button type="button" id="mReportBtn" data-i18n="m_report">التقرير</button>
     <button type="button" id="mAiBtn" data-i18n="m_ai_settings">إعدادات الذكاء الاصطناعي</button>
     <button type="button" id="mPinBtn" data-i18n="m_pin">قفل PIN</button>
@@ -1322,7 +1348,10 @@
 
   /* ---------- التقرير والأزرار العامة ---------- */
   $('reportBtn').addEventListener('click',genReport);
-  function doPrint(){ showPanel('report'); genReport(); window.print(); }
+  function doPrint(){ showPanel('report'); genReport();
+    document.body.classList.remove('print-module'); document.body.classList.add('print-report');
+    window.print(); }
+  window.addEventListener('afterprint',()=>document.body.classList.remove('print-report','print-module'));
   function doTxt(){ genReport(); const blob=new Blob([$('report').textContent],{type:'text/plain;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='safety-inspection-report.txt'; a.click(); URL.revokeObjectURL(a.href); }
   $('printBtn').addEventListener('click',doPrint); $('printBtn2').addEventListener('click',doPrint);
   $('txtBtn').addEventListener('click',doTxt); $('txtBtn2').addEventListener('click',doTxt);
