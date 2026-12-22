@@ -598,7 +598,9 @@
   const GEMINI_LS='safety-inspection-gemini';
   const LANG_LS='safety-inspection-lang';
   const L=InspectionLogic;
-  let lang=(function(){ try{ return localStorage.getItem(LANG_LS)==='en'?'en':'ar'; }catch(e){ return 'ar'; } })();
+  let lang=(function(){ try{ const q=new URLSearchParams(location.search).get('lang'); if(q==='en'||q==='ar') return q;
+    const saved=localStorage.getItem(LANG_LS); if(saved==='en'||saved==='ar') return saved;
+    return (navigator.language||'ar').toLowerCase().startsWith('ar')?'ar':'en'; }catch(e){ return 'ar'; } })();
   let T=L.I18N[lang];
   let answers={}, actions={}, records=[], suggestions=[];
   let frames=[];

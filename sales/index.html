@@ -13,6 +13,10 @@
 <meta property="og:url" content="https://engabdelmonie.github.io/safety-inspection/sales/">
 <meta property="og:site_name" content="HSEye">
 <meta property="og:locale" content="ar_AR">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="alternate" hreflang="ar" href="https://engabdelmonie.github.io/safety-inspection/sales/?lang=ar">
+<link rel="alternate" hreflang="en" href="https://engabdelmonie.github.io/safety-inspection/sales/?lang=en">
+<link rel="alternate" hreflang="x-default" href="https://engabdelmonie.github.io/safety-inspection/sales/?lang=en">
 <meta property="og:image" content="https://engabdelmonie.github.io/safety-inspection/sales/og-card-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -567,7 +571,10 @@
       wa_msg: 'I came from the HSEye sales page. Hello, I would like to subscribe to HSEye — plan: {tier}, market: {market}, listed price: {price}. Please send me the payment & activation steps.'
     }
   };
-  let lang = 'ar', market = 'sar';
+  const _qs = new URLSearchParams(location.search);
+  let lang = _qs.get('lang') === 'en' ? 'en' : _qs.get('lang') === 'ar' ? 'ar'
+    : (localStorage.getItem('hseye-sales-lang') || ((navigator.language || 'ar').toLowerCase().startsWith('ar') ? 'ar' : 'en'));
+  let market = lang === 'en' ? 'usd' : 'sar';
   const $ = id => document.getElementById(id);
   function fmtPrice(mk, tier) { const p = PRICES[mk]; return (p.sym ? p.sym : '') + p[tier]; }
   function renderPrices() {
@@ -592,10 +599,10 @@
     document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if (T[k] != null) el.textContent = T[k]; });
     renderPrices();
   }
-  $('langAr').addEventListener('click', () => applyLang('ar'));
-  $('langEn').addEventListener('click', () => applyLang('en'));
+  $('langAr').addEventListener('click', () => { localStorage.setItem('hseye-sales-lang','ar'); applyLang('ar'); });
+  $('langEn').addEventListener('click', () => { localStorage.setItem('hseye-sales-lang','en'); applyLang('en'); });
   document.querySelectorAll('#markets button').forEach(b => b.addEventListener('click', () => { market = b.getAttribute('data-market'); renderPrices(); }));
-  applyLang('ar');
+  applyLang(lang);
 </script>
 </body>
 </html>

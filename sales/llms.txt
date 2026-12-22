@@ -1,7 +1,14 @@
-# عين السلامة | HSEye
+# HSEye — Professional Safety Inspection Tool
 
-> عين مهندس السلامة في الموقع: صوّر، وثّق، وتابع حتى الإغلاق. أداة تفتيش سلامة بالعربية والإنجليزية تعمل دون اتصال، بجواز سلامة وسجل كيماويات وقارئ QR — مصر والخليج والعالم.
+> The safety engineer's eye on site: capture it, document it, close it. An Arabic/English safety inspection tool that works fully offline — photo evidence with time/location stamp and SHA-256 fingerprint, 60-item checklist, risk assessment, JSA, permits, safety passport, chemical register, QR reader, competency practice log and safe-hours indicators. Your data stays on your device. Egypt, the Gulf and worldwide.
 
-## الصفحات
+## Pages
 
-- [صفحة عين السلامة HSEye](https://engabdelmonie.github.io/safety-inspection/sales/): تعريف بالأداة ومزاياها والأسئلة الشائعة وطريقة الطلب.
+- [HSEye sales page (English)](https://engabdelmonie.github.io/safety-inspection/sales/?lang=en): features, plans, FAQ and how to order.
+- [Try the demo](https://engabdelmonie.github.io/safety-inspection/?lang=en): full checklist with a Demo stamp on reports.
+
+## عين السلامة | HSEye
+
+> عين مهندس السلامة في الموقع: صوّر، وثّق، وتابع حتى الإغلاق. أداة تفتيش سلامة بالعربية والإنجليزية تعمل دون اتصال — مصر والخليج والعالم.
+
+- [صفحة عين السلامة HSEye](https://engabdelmonie.github.io/safety-inspection/sales/?lang=ar): تعريف بالأداة ومزاياها والأسئلة الشائعة وطريقة الطلب.
