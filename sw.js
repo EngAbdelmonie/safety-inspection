@@ -1,8 +1,8 @@
 /* HSEye offline-resilience service worker — owner-approved 2026-12-19.
    Navigation network-first, versioned cache-first assets, update only
    when the engineer presses the update button. */
-const CACHE = 'safety-inspection-v20-safe-hours';
-const ASSETS = ['./','./index.html','./inspection-logic.js','./modules-logic.js','./modules.js','./extras-logic.js','./extras.js','./attachments-logic.js','./attachments.js','./consultant-logic.js','./consultant.js','./critical-controls-logic.js','./critical-controls.js','./fitness-readiness-logic.js','./fitness-readiness.js','./own-form-logic.js','./own-form.js','./offline-readiness-logic.js','./offline.js','./excel-export-logic.js','./excel-export.js','./company-manual-logic.js','./company-manual.js','./saudi-obligations-logic.js','./saudi-obligations.js','./safe-hours-logic.js','./safe-hours.js','./manifest.json','./icon.svg','./logo-mark-source.png','./logo-full.png','./icon-192.png','./icon-512.png'];
+const CACHE = 'safety-inspection-v21-competency';
+const ASSETS = ['./','./index.html','./inspection-logic.js','./modules-logic.js','./modules.js','./extras-logic.js','./extras.js','./attachments-logic.js','./attachments.js','./consultant-logic.js','./consultant.js','./critical-controls-logic.js','./critical-controls.js','./fitness-readiness-logic.js','./fitness-readiness.js','./own-form-logic.js','./own-form.js','./offline-readiness-logic.js','./offline.js','./excel-export-logic.js','./excel-export.js','./company-manual-logic.js','./company-manual.js','./saudi-obligations-logic.js','./saudi-obligations.js','./safe-hours-logic.js','./safe-hours.js','./competency-logic.js','./competency.js','./manifest.json','./icon.svg','./logo-mark-source.png','./logo-full.png','./icon-192.png','./icon-512.png'];
 
 self.addEventListener('install', (e) => {
   /* Precache the whole shell. Do NOT skipWaiting automatically: the page

@@ -188,6 +188,7 @@ function renderHome(){
  if(window.HSEyeCompanyManualUI)window.HSEyeCompanyManualUI.mountHome($('extrasHome'));
  if(window.HSEyeSaudiObligationsUI)window.HSEyeSaudiObligationsUI.mountHome($('extrasHome'));
  if(window.HSEyeSafeHoursUI)window.HSEyeSafeHoursUI.mountHome($('extrasHome'));
+ if(window.HSEyeCompetencyUI)window.HSEyeCompetencyUI.mountHome($('extrasHome'));
  root.querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>renderForm('module',b.dataset.mod));
  root.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>renderForm('doc',b.dataset.doc));
  root.querySelectorAll('[data-insp]').forEach(b=>b.onclick=()=>{
