@@ -193,6 +193,7 @@ function renderHome(){
  if(window.HSEyeWellnessUI)window.HSEyeWellnessUI.mountHome($('extrasHome'));
  if(window.HSEyeHazardReferenceUI)window.HSEyeHazardReferenceUI.mountHome($('extrasHome'));
  if(window.HSEyeHelmetPPEUI)window.HSEyeHelmetPPEUI.mountHome($('extrasHome'));
+ if(window.HSEyePhotoDraftUI)window.HSEyePhotoDraftUI.mountHome($('extrasHome'));
  root.querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>renderForm('module',b.dataset.mod));
  root.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>renderForm('doc',b.dataset.doc));
  root.querySelectorAll('[data-insp]').forEach(b=>b.onclick=()=>{
