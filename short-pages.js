@@ -1,0 +1,387 @@
+/* HSEye short-pages layer — owner order 2026-12-26.
+   Splits long landing-like screens into small independent pages with
+   direct hash links, back/forward, and a page index. Zero deletion:
+   every existing node stays in the DOM; only visibility changes.
+   Works for the app (panels) and the sales page (sections). */
+(function (root) {
+  'use strict';
+  var L = {
+    ar: { back: 'رجوع', fwd: 'تقدم', prev: 'السابق', next: 'التالي', home: 'الرئيسية', page: 'صفحة', of: 'من', pages: 'صفحات هذا القسم',
+      today: 'اليوم في الموقع', score: 'النتيجة والعدادات', data: 'بيانات المشروع', tools: 'الأدوات', ownform: 'نموذجك',
+      inspect: 'الفحص', camera: 'الكاميرا', actions: 'الإجراءات', modules: 'الأدوات والوحدات', report: 'التقرير',
+      features: 'المميزات', how: 'كيف يعمل', dash: 'لوحة المتابعة', pricing: 'الأسعار', faq: 'أسئلة وأقسام', overview: 'الرئيسية',
+      aisettings: 'إعدادات الذكاء', licence: 'الترخيص', pinsettings: 'قفل PIN', dataPage: 'البيانات', saved: 'المحفوظ', stats: 'أرقام سريعة', attachments: 'المرفقات', items: 'البنود' },
+    en: { back: 'Back', fwd: 'Forward', prev: 'Previous', next: 'Next', home: 'Home', page: 'Page', of: 'of', pages: 'Pages in this section',
+      today: 'Today on site', score: 'Score and counters', data: 'Project data', tools: 'Tools', ownform: 'Your form',
+      inspect: 'Inspection', camera: 'Camera', actions: 'Actions', modules: 'Tools and modules', report: 'Report',
+      features: 'Features', how: 'How it works', dash: 'Dashboard', pricing: 'Pricing', faq: 'Questions and sections', overview: 'Home',
+      aisettings: 'AI settings', licence: 'Licence', pinsettings: 'PIN lock', dataPage: 'Data', saved: 'Saved', stats: 'Quick numbers', attachments: 'Attachments', items: 'Items' }
+  };
+  function lang() { return (document.documentElement.lang || 'ar').indexOf('en') === 0 ? 'en' : 'ar'; }
+  function t(k) { return L[lang()][k] || k; }
+  function parseRoute(hash) {
+    var m = /^#\/([a-z]+)(?:\/(\d+))?/.exec(hash || '');
+    return m ? { section: m[1], page: parseInt(m[2] || '0', 10) } : null;
+  }
+  function chunk(n, size) { var out = []; for (var i = 0; i < n; i += size) out.push([i, Math.min(n, i + size)]); return out; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { parseRoute: parseRoute, chunk: chunk, L: L }; return; }
+
+  var style = document.createElement('style');
+  style.textContent =
+    '.sp-hide{display:none!important}' +
+    '.sp-bar{position:sticky;top:52px;z-index:18;background:#fff;border-bottom:1px solid #d9e7e1;padding:6px 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}' +
+    '.sp-bar button{min-height:48px;min-width:48px;border:1px solid #b7cdc4;background:#f0f7f3;color:#071630;border-radius:9px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;padding:6px 10px}' +
+    '.sp-bar button:disabled{opacity:.4;cursor:default}' +
+    '.sp-title{font-weight:900;color:#071630;font-size:15px;flex:1;min-width:110px}' +
+    '.sp-index{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;background:#f7fbf9;border-bottom:1px solid #d9e7e1;scrollbar-width:none}' +
+    '.sp-index::-webkit-scrollbar{display:none}' +
+    '.sp-index button{flex:0 0 auto;min-height:48px;border:1px solid #b7cdc4;background:#fff;color:#071630;border-radius:99px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;padding:6px 12px}' +
+    '.sp-index button.on{background:#0e6b52;color:#fff;border-color:#0e6b52}' +
+    '.sp-hub{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}' +
+    '.sp-hub a{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #d9e7e1;border-radius:14px;padding:14px;font-weight:900;color:#071630;text-decoration:none;min-height:56px;box-shadow:0 1px 2px rgba(10,30,66,.05)}' +
+    '@media(max-width:640px){.sp-bar{top:52px}.sp-title{order:-1;flex-basis:100%}.hero{padding-top:12px}.full-logo{max-height:128px;width:auto}.hero h1{font-size:26px;line-height:1.35}}' +
+    '@media print{.sp-bar,.sp-index,.sp-hub{display:none!important}}';
+  document.head.appendChild(style);
+
+  var isSales = !!document.getElementById('features');
+  var bar = document.createElement('div'); bar.className = 'sp-bar no-print'; bar.id = 'spBar';
+  var index = document.createElement('nav'); index.className = 'sp-index no-print'; index.id = 'spIndex';
+  var header = document.querySelector('header');
+  if (header && header.parentNode) { header.parentNode.insertBefore(index, header.nextSibling); header.parentNode.insertBefore(bar, header.nextSibling); }
+  var state = { section: isSales ? 'home' : 'overview', page: 0, pages: [] };
+
+  function titleOf(el, fallback) {
+    if (!el) return fallback;
+    var h = el.querySelector('h2,h3'); var txt = h ? h.textContent.trim().replace(/\s+/g, ' ') : '';
+    return txt ? txt.slice(0, 60) : fallback;
+  }
+  /* ---------- page maps ---------- */
+
+  /* ---- internal splitting: modules home/tool/report (QC-2026-1838) ---- */
+  function kids(el) { return el ? Array.prototype.slice.call(el.children) : []; }
+  function modulePages() {
+    var root = document.getElementById('modulesRoot');
+    if (!root || !root.children.length) return [{ title: t('modules'), els: [] }];
+    var pages = [];
+    var form = root.querySelector('#modForm');
+    var card = root.querySelector(':scope > .card');
+    if (!form && card && root.children.length === 1 && card.querySelector('.item')) {
+      /* separate-inspection view: header + 2 items per page + score/actions */
+      var head = [], items = [], tail = [];
+      kids(card).forEach(function (c) {
+        if (c.classList.contains('item')) items.push(c);
+        else if (!items.length) head.push(c); else tail.push(c);
+      });
+      chunk(items.length, 2).forEach(function (r, i) {
+        pages.push({ title: t('items') + ' ' + (i + 1), els: head.concat(items.slice(r[0], r[1])) });
+      });
+      if (tail.length) pages.push({ title: t('report'), els: head.concat(tail) });
+      return pages.length ? pages : [{ title: t('modules'), els: [] }];
+    }
+    if (form && card) {
+      /* tool/document form: header always, 6 fields/page, group/page, report, saved */
+      var header = [], after = [];
+      kids(card).forEach(function (c) {
+        if (c === form) return;
+        if (!after.length && c.id !== 'modSaved' && !c.querySelector('#modSave,#modReportBtn')) header.push(c);
+        else after.push(c);
+      });
+      var pairs = [], cur = [];
+      kids(form).forEach(function (c) {
+        if (c.tagName === 'H3' || c.hasAttribute('data-group') || c.querySelector('[data-addrow]')) {
+          if (cur.length) { pairs.push(cur); cur = []; }
+          pairs.push([c]);
+        } else { cur.push(c); if (c.tagName !== 'LABEL' && cur.length >= 12) { pairs.push(cur); cur = []; } }
+      });
+      if (cur.length) pairs.push(cur);
+      var dn = 0;
+      pairs.forEach(function (p) {
+        var isGroup = p.length === 1 && (p[0].tagName === 'H3' || p[0].hasAttribute('data-group') || p[0].querySelector('[data-addrow]'));
+        pages.push({ title: isGroup ? titleOf(p[0].parentNode, t('dataPage')) && (p[0].tagName === 'H3' ? p[0].textContent.trim().slice(0, 40) : t('dataPage')) : t('dataPage') + ' ' + (++dn), els: header.concat(p) });
+      });
+      var saved = after.filter(function (c) { return c.id === 'modSaved'; });
+      var acts = after.filter(function (c) { return c.id !== 'modSaved'; });
+      if (acts.length) pages.push({ title: t('report'), els: header.concat(acts) });
+      if (saved.length && saved[0].children.length) pages.push({ title: t('saved'), els: header.concat(saved) });
+      return pages.length ? pages : [{ title: t('modules'), els: [] }];
+    }
+    /* modules home: every card / mounted tool is its own page */
+    kids(root).forEach(function (c) {
+      if (c.id === 'extrasHome' || c.id === 'ownFormHome') {
+        kids(c).forEach(function (k) { if (k.children.length || k.textContent.trim()) pages.push({ title: titleOf(k, t('tools')), els: [k] }); });
+      } else if (c.querySelectorAll(':scope > h3').length > 1) {
+        /* documents library: one page per group (h3 + its grid), header always */
+        var head2 = [], grp = null;
+        kids(c).forEach(function (k) {
+          if (k.tagName === 'H3') { grp = { title: k.textContent.trim().slice(0, 40), els: [c].concat(head2, [k]) }; pages.push(grp); }
+          else if (grp) grp.els.push(k); else head2.push(k);
+        });
+        pages.forEach(function (p) { if (p.els.indexOf(c) < 0 && head2.length && p.els[0] !== head2[0]) p.els = head2.concat(p.els); });
+      } else if (c.children.length || c.textContent.trim()) {
+        pages.push({ title: titleOf(c, t('modules')), els: [c] });
+      }
+    });
+    return pages.length ? pages : [{ title: t('modules'), els: [] }];
+  }
+  function reportPages(panel) {
+    var card = panel.querySelector(':scope > .card');
+    if (!card) return [{ title: t('report'), els: [] }];
+    var styled = document.getElementById('reportStyled');
+    var att = document.getElementById('attachmentsRoot');
+    var head = kids(card).filter(function (c) { return c !== styled && c !== att && c.id !== 'report'; });
+    var pages = [{ title: t('report'), els: head }];
+    var secs = kids(styled);
+    if (secs.length === 1 && secs[0].children.length > 3) secs = kids(secs[0]);
+    if (secs.length) chunk(secs.length, 3).forEach(function (r, i) {
+      pages.push({ title: t('report') + ' ' + (i + 1), els: head.concat(secs.slice(r[0], r[1])) });
+    });
+    if (att && att.children.length) {
+      kids(att).forEach(function (part) {
+        if (part.children.length > 4) chunk(part.children.length, 4).forEach(function (r, i) {
+          pages.push({ title: t('attachments') + ' ' + (pages.length + 1), els: head.concat([att, part], kids(part).slice(r[0], r[1])) });
+        });
+        else pages.push({ title: t('attachments') + ' ' + (pages.length + 1), els: head.concat([att, part]) });
+      });
+    }
+    return pages;
+  }
+  function appPages(panelName) {
+    var panel = document.querySelector('.panel[data-panel="' + panelName + '"]');
+    if (!panel) return [];
+    if (panelName === 'modules') return modulePages();
+    if (panelName === 'report') return reportPages(panel);
+    var pages = [];
+    if (panelName === 'overview') {
+      var today = ['ctxLine', 'offlineCard', 'attnCard'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+      var big = panel.querySelector('.big-actions'); if (big) today.push(big);
+      var hub = document.getElementById('spHub'); if (hub) today.push(hub);
+      pages.push({ title: t('today'), els: today });
+      panel.querySelectorAll(':scope > .card').forEach(function (c) {
+        if (today.indexOf(c) >= 0) return;
+        pages.push({ title: c.id === 'dataCard' ? t('data') : titleOf(c, t('score')), els: [c] });
+      });
+      ['extrasHome', 'ownFormHome'].forEach(function (id) {
+        var el = panel.querySelector('#' + id); if (el && el.children.length) pages.push({ title: id === 'extrasHome' ? t('tools') : t('ownform'), els: [el] });
+      });
+      return pages;
+    }
+    if (panelName === 'inspect') {
+      var cats = panel.querySelectorAll('#cats > .cat-card');
+      cats.forEach(function (c) { pages.push({ title: titleOf(c, t('inspect')), els: [c] }); });
+      return pages.length ? pages : [{ title: t('inspect'), els: [] }];
+    }
+    if (panelName === 'actions') {
+      var recs = panel.querySelectorAll('#actList > .rec-card');
+      if (recs.length > 5) {
+        chunk(recs.length, 5).forEach(function (r, i) {
+          pages.push({ title: t('actions') + ' ' + (i + 1), els: Array.prototype.slice.call(recs, r[0], r[1]), listOnly: true });
+        });
+        return pages;
+      }
+      return [{ title: t('actions'), els: [] }];
+    }
+    panel.querySelectorAll(':scope > .card').forEach(function (c) { pages.push({ title: titleOf(c, t(panelName)), els: [c] }); });
+    return pages.length ? pages : [{ title: t(panelName), els: [] }];
+  }
+  function salesPages() {
+    var main = document.getElementById('main'); var pages = [];
+    var hero = main.querySelector('.hero'), stats = main.querySelector('.stats'), hub = document.getElementById('spHub');
+    var heroTxt = hero ? hero.querySelector('.hero-txt') : null;
+    var heroVis = hero ? hero.querySelector('.hero-vis') : null;
+    if (heroTxt && heroVis) {
+      pages.push({ section: 'home', title: t('home'), els: [hero, heroTxt, hub].filter(Boolean) });
+      pages.push({ section: 'home', title: t('stats'), els: [hero, heroVis, stats].filter(Boolean) });
+    } else {
+      pages.push({ section: 'home', title: t('home'), els: [hero].filter(Boolean) });
+      pages.push({ section: 'home', title: t('stats'), els: [hub, stats].filter(Boolean) });
+    }
+    var feats = document.querySelectorAll('#features .feat');
+    chunk(feats.length, 4).forEach(function (r, i) {
+      pages.push({ section: 'features', title: t('features') + ' ' + (i + 1), els: Array.prototype.slice.call(feats, r[0], r[1]), featOnly: true });
+    });
+    ['how', 'dash'].forEach(function (id) {
+      var s = document.getElementById(id); if (s) pages.push({ section: id, title: t(id), els: [s] });
+    });
+    var pricing = document.getElementById('pricing');
+    if (pricing) {
+      var pk = kids(pricing);
+      var plans = pricing.querySelector('.plans');
+      if (plans && plans.children.length) {
+        var before = pk.slice(0, pk.indexOf(plans)), after = pk.slice(pk.indexOf(plans) + 1);
+        kids(plans).forEach(function (plan, i) {
+          pages.push({ section: 'pricing', title: t('pricing') + ' ' + (i + 1),
+            els: [pricing, plans].concat(before, [plan], i === plans.children.length - 1 ? after : []) });
+        });
+      } else if (pk.length > 2) chunk(pk.length, 2).forEach(function (r, i) {
+        pages.push({ section: 'pricing', title: t('pricing') + ' ' + (i + 1), els: [pricing].concat(pk.slice(r[0], r[1])) });
+      });
+      else pages.push({ section: 'pricing', title: t('pricing'), els: [pricing] });
+    }
+    var rest = Array.prototype.filter.call(main.querySelectorAll(':scope > section'), function (s) { return !s.id; });
+    rest.forEach(function (s, i) { pages.push({ section: 'faq', title: titleOf(s, t('faq')) , els: [s] }); });
+    return pages;
+  }
+  var blocksCache = { key: '', els: [] };
+  var domVer = 0;
+  function blocksKey() {
+    var mr = document.getElementById('modulesRoot'), rs = document.getElementById('reportStyled'), al = document.getElementById('actList');
+    return [lang(), domVer, mr ? mr.childElementCount + (mr.firstElementChild ? mr.firstElementChild.className : '') : '',
+      rs ? rs.childElementCount + (rs.firstElementChild ? rs.firstElementChild.childElementCount : 0) : '',
+      al ? al.childElementCount : ''].join('|');
+  }
+  function allBlocks() {
+    var key = blocksKey();
+    if (key === blocksCache.key) return blocksCache.els;
+    var els = [];
+    if (isSales) {
+      salesPages().forEach(function (p) { p.els.forEach(function (e) { if (els.indexOf(e) < 0) els.push(e); }); });
+      ['features'].forEach(function (id) { var s = document.getElementById(id); if (s) els.push(s); });
+    } else {
+      document.querySelectorAll('.panel').forEach(function (panel) {
+        appPages(panel.getAttribute('data-panel')).forEach(function (p) { p.els.forEach(function (e) { if (els.indexOf(e) < 0) els.push(e); }); });
+      });
+    }
+    blocksCache = { key: key, els: els };
+    return els;
+  }
+  /* ---------- hub tiles (main features on first screen) ---------- */
+  function buildHub() {
+    var old = document.getElementById('spHub');
+    if (old && old.getAttribute('data-lang') === lang()) return;
+    if (old) old.remove();
+    var hub = document.createElement('div'); hub.className = 'sp-hub no-print'; hub.id = 'spHub'; hub.setAttribute('data-lang', lang());
+    var items = isSales
+      ? [['features', t('features')], ['how', t('how')], ['dash', t('dash')], ['pricing', t('pricing')], ['faq', t('faq')], ['home', t('home')]]
+      : [['inspect', t('inspect')], ['camera', t('camera')], ['actions', t('actions')], ['modules', t('modules')], ['report', t('report')], ['overview', t('overview')]];
+    items.forEach(function (it) {
+      var a = document.createElement('a'); a.href = '#/' + it[0] + '/0'; a.textContent = it[1];
+      var arrow = document.createElement('span'); arrow.textContent = document.documentElement.dir === 'rtl' ? '‹' : '›'; a.appendChild(arrow);
+      hub.appendChild(a);
+    });
+    if (isSales) { var stats = document.querySelector('#main .stats'); if (stats) stats.parentNode.insertBefore(hub, stats.nextSibling); }
+    else { var big = document.querySelector('.panel[data-panel="overview"] .big-actions'); if (big) big.parentNode.insertBefore(hub, big.nextSibling); }
+  }
+  /* ---------- render ---------- */
+  function currentPages() {
+    if (!isSales) return appPages(state.section);
+    var all = salesPages();
+    if (state.section === 'home') return all.filter(function (p) { return p.section === 'home'; });
+    return all.filter(function (p) { return p.section === state.section; });
+  }
+  function render(push) {
+    buildHub();
+    var pages = currentPages();
+    if (!pages.length) pages = [{ title: t(state.section), els: [] }];
+    state.page = Math.max(0, Math.min(state.page, pages.length - 1));
+    state.pages = pages;
+    var active = pages[state.page];
+    /* hide every managed block, then show the active page (zero deletion) */
+    allBlocks().forEach(function (e) { e.classList.add('sp-hide'); });
+    if (isSales) {
+      var featSec = document.getElementById('features');
+      if (featSec) featSec.classList.toggle('sp-hide', state.section !== 'features');
+      document.querySelectorAll('#main > section').forEach(function (s) {
+        if (s.id && s.id !== 'features') s.classList.toggle('sp-hide', !(active.els.indexOf(s) >= 0));
+        if (!s.id) s.classList.toggle('sp-hide', !(active.els.indexOf(s) >= 0));
+      });
+    }
+    active.els.forEach(function (e) { e.classList.remove('sp-hide'); });
+    if (!isSales && state.section === 'actions' && active.listOnly) {
+      var card = document.querySelector('.panel[data-panel="actions"] > .card');
+      if (card) card.classList.remove('sp-hide');
+    }
+    /* bar */
+    bar.innerHTML = '';
+    function btn(label, fn, dis) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !!dis; b.addEventListener('click', fn); bar.appendChild(b); return b; }
+    btn('‹ ' + t('back'), function () { history.back(); });
+    btn(t('fwd') + ' ›', function () { history.forward(); });
+    var title = document.createElement('span'); title.className = 'sp-title';
+    title.textContent = active.title + ' — ' + t('page') + ' ' + (state.page + 1) + ' ' + t('of') + ' ' + pages.length;
+    bar.appendChild(title);
+    btn(t('prev'), function () { go(state.section, state.page - 1); }, state.page <= 0);
+    btn(t('next'), function () { go(state.section, state.page + 1); }, state.page >= pages.length - 1);
+    btn(t('home'), function () { go(isSales ? 'home' : 'overview', 0); });
+    /* index chips */
+    index.innerHTML = ''; index.setAttribute('aria-label', t('pages'));
+    pages.forEach(function (p, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = p.title;
+      if (i === state.page) b.className = 'on';
+      b.addEventListener('click', function () { go(state.section, i); });
+      index.appendChild(b);
+    });
+    index.style.display = pages.length > 1 ? '' : 'none';
+    if (push) {
+      var h = '#/' + state.section + '/' + state.page;
+      if (location.hash !== h) history.pushState(null, '', h);
+    }
+    window.scrollTo({ top: 0 });
+  }
+  var suppressTab = false;
+  function showAppPanel(name) {
+    var cur = document.querySelector('.panel[data-panel="' + name + '"]');
+    if (cur && cur.classList.contains('active')) return; /* already there: no re-render */
+    suppressTab = true; setTimeout(function () { suppressTab = false; }, 80);
+    var tab = document.querySelector('#tabs button[data-panel="' + name + '"]');
+    if (tab) { tab.click(); return; }
+    var more = { report: 'mReportBtn', aisettings: 'mAiBtn', modules: 'mModulesBtn', licence: 'licBtn', pinsettings: 'mPinBtn' }[name];
+    var b = more && document.getElementById(more);
+    if (b) { b.click(); return; }
+    document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-panel') === name); });
+  }
+  function go(section, page) {
+    state.section = section; state.page = page || 0;
+    if (!isSales) showAppPanel(section);
+    render(true);
+  }
+  function fromHash() {
+    var r = parseRoute(location.hash);
+    if (r) { state.section = r.section; state.page = r.page; if (!isSales) showAppPanel(r.section); }
+    render(false);
+  }
+  window.addEventListener('hashchange', fromHash);
+  window.addEventListener('popstate', fromHash);
+  if (!isSales) {
+    document.querySelectorAll('#tabs button[data-panel]').forEach(function (b) {
+      b.addEventListener('click', function () { if (suppressTab) return; state.section = b.getAttribute('data-panel'); state.page = 0; setTimeout(function () { render(true); }, 30); });
+    });
+    /* category chips jump to that category page */
+    document.addEventListener('click', function (e) {
+      var chip = e.target.closest && e.target.closest('.cat-chip');
+      if (chip && state.section === 'inspect') {
+        var chips = Array.prototype.slice.call(document.querySelectorAll('.cat-chip'));
+        var i = chips.indexOf(chip); if (i >= 0) { e.preventDefault(); go('inspect', i); }
+      }
+      var ctx = e.target.closest && e.target.closest('#ctxLine');
+      if (ctx) { setTimeout(function () { go('overview', 2); var s = document.getElementById('site'); if (s) s.focus(); }, 60); }
+    }, true);
+  } else {
+    document.querySelectorAll('header nav a[href^="#"]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        var id = a.getAttribute('href').slice(1);
+        if (['features', 'how', 'dash', 'pricing'].indexOf(id) >= 0) { e.preventDefault(); go(id, 0); }
+      });
+    });
+  }
+  /* language switch re-renders labels; dynamic lists re-page */
+  new MutationObserver(function (muts) {
+    for (var i = 0; i < muts.length; i++) if (muts[i].attributeName === 'lang') { render(false); return; }
+  }).observe(document.documentElement, { attributes: true });
+  var repageTimer = null;
+  var lastModuleKind = '';
+  function repage() {
+    domVer++;
+    var mr = document.getElementById('modulesRoot');
+    var kind = mr ? (mr.querySelector('#modForm') ? 'form' : mr.querySelector('.item') ? 'insp' : 'home') : '';
+    if (kind && lastModuleKind && kind !== lastModuleKind && state.section === 'modules') { state.page = 0; try { history.replaceState(null, '', '#/modules/0'); } catch (e) {} }
+    if (kind) lastModuleKind = kind;
+    clearTimeout(repageTimer); repageTimer = setTimeout(function () { render(false); }, 250);
+  }
+  new MutationObserver(repage).observe(document.body, { childList: true, subtree: false });
+  ['modulesRoot', 'reportStyled', 'attachmentsRoot', 'actList'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) new MutationObserver(repage).observe(el, { childList: true, subtree: false });
+  });
+  buildHub();
+  fromHash();
+  root.HSEyeShortPages = { go: go, render: render, state: state };
+})(typeof window !== 'undefined' ? window : this);
