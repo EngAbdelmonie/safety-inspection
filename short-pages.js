@@ -39,6 +39,8 @@
     '.sp-index button.on{background:#0e6b52;color:#fff;border-color:#0e6b52}' +
     '.sp-hub{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}' +
     '.sp-hub a{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #d9e7e1;border-radius:14px;padding:14px;font-weight:900;color:#071630;text-decoration:none;min-height:56px;box-shadow:0 1px 2px rgba(10,30,66,.05)}' +
+    '@media(min-width:641px){.sp-bar,.sp-index{padding-inline:clamp(18px,2.5vw,40px)}.sp-hub{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;width:100%}.sp-hub a{min-height:72px}}' +
+    '@media(min-width:1200px){.sp-bar,.sp-index{padding-inline:clamp(40px,3vw,72px)}.sp-hub{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}' +
     '@media(max-width:640px){.sp-bar{top:52px}.sp-title{order:-1;flex-basis:100%}.hero{padding-top:12px}.full-logo{max-height:128px;width:auto}.hero h1{font-size:26px;line-height:1.35}}' +
     '@media print{.sp-bar,.sp-index,.sp-hub{display:none!important}}';
   document.head.appendChild(style);

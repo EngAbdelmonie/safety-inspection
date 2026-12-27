@@ -45,7 +45,7 @@
   .grp-head .cnt.soft{background:#e8eef2;color:#33475b}
   nav.tabs .cnt{background:var(--red);color:#fff;border-radius:99px;font-size:13px;padding:0 6px;line-height:1.7;position:absolute;top:-9px;inset-inline-end:-13px;min-width:20px;text-align:center}
   nav.tabs .tab-label{display:flex;align-items:center;gap:4px;position:relative}
-  main{max-width:920px;margin:0 auto;padding:12px 12px 96px}
+  main{width:100%;max-width:none;margin:0;padding:12px 12px 96px;min-height:calc(100dvh - 52px)}
   .panel{display:none}.panel.active{display:block}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
   .card h2{margin:0 0 6px;font-size:16px;color:var(--navy2);display:flex;align-items:center;gap:7px}
@@ -298,6 +298,29 @@
   .rpt-note{border-inline-start:4px solid var(--amber,#F69D12);background:#fff8ec;border-radius:7px;padding:7px 10px}
   @media (max-width:480px){.rpt-meta{grid-template-columns:repeat(2,1fr)}.rpt-kpi{grid-template-columns:repeat(2,1fr)}.rpt-title{font-size:19px}}
   .offline-card{padding:12px 16px}.offline-status{font-weight:700;margin:4px 0}.offline-status.ok{color:var(--green,#0E6B52)}.offline-status.warn{color:#b45309}.offline-persist{font-size:14px;color:var(--muted,#5b6b66);margin:2px 0}
+
+  /* قانون ملء الشاشة 2026-12-27: المحتوى يملأ العرض والارتفاع فعليًا في كل مقاس */
+  html,body{width:100%;min-height:100dvh}
+  header,nav.tabs{width:100%}
+  main>.panel,main .card{width:100%;max-width:none}
+  .empty-state p{max-width:none}
+  @media(min-width:641px){
+    main{padding:18px clamp(18px,2.5vw,40px) 104px}
+    .card{padding:20px}
+    .big-actions{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+    .counters{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+    .mod-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+    .frames,.att-grid,.att-marks{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+    .modal-box{max-width:min(760px,100%)}
+    .pin-pad{width:min(520px,100%);grid-template-columns:repeat(3,1fr)}
+    .panel.active{display:flex;flex-direction:column;min-height:calc(100dvh - 285px)}
+    .panel.active>.card{flex:1 0 auto}
+  }
+  @media(min-width:1200px){
+    main{padding-inline:clamp(32px,3vw,64px)}
+    .card{padding:24px;margin-bottom:16px}
+    .mod-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  }
 </style>
 </head>
 <body>
