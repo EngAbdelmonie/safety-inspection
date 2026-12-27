@@ -1,0 +1,30 @@
+/* HSEye sales desktop sidebar — owner order 2026-12-27.
+   Desktop >=1024px: the header becomes an always-visible side menu;
+   content fills the rest of the screen. Below 1024px: unchanged. */
+.ds-navbtns{display:none}
+@media(min-width:1024px){
+  body{padding-inline-start:272px}
+  header{position:fixed;top:0;bottom:0;inset-inline-start:0;width:272px;min-height:0;z-index:60;
+    flex-direction:column;align-items:stretch;justify-content:flex-start;gap:18px;
+    padding:22px 18px;overflow-y:auto;background:linear-gradient(180deg,#071630,#0a1e42 55%,#0e6b52);
+    border-bottom:0;box-shadow:0 0 24px rgba(7,22,48,.35)}
+  header .logo{height:64px;width:auto;align-self:flex-start;background:#fff;border-radius:12px;padding:5px 10px}
+  header nav{flex-direction:column;align-items:stretch;gap:6px;margin-inline-start:0;flex-wrap:nowrap;width:100%}
+  header nav a{display:block;color:#eef6f2;font-size:16px;padding:12px 14px;min-height:48px;border-radius:10px;
+    border-inline-start:4px solid transparent;line-height:1.45}
+  header nav a:hover{background:rgba(255,255,255,.13)}
+  header nav a[aria-current]{color:#231600;background:#f69d12;border-bottom:0;border-inline-start-color:#fff}
+  header nav a.btn{justify-content:center;text-align:center;margin-top:8px}
+  .ds-navbtns{display:flex;gap:6px;width:100%}
+  .ds-navbtns button{flex:1;min-height:44px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.10);
+    color:#fff;border-radius:9px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+  .ds-navbtns button:hover{background:rgba(255,255,255,.22)}
+  main,footer{width:100%;max-width:none}
+  .hero{min-height:100vh}
+  .sticky-cta{inset-inline-start:272px}
+}
+@media print{
+  body{padding-inline-start:0!important}
+  header{position:static;width:100%}
+  .ds-navbtns{display:none!important}
+}
