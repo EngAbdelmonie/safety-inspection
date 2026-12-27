@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#1b9475">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://api.whatsapp.com https://wa.me">
 <title>HSEye | Your Company Standards Govern the Tour — عين السلامة</title>
 <meta name="description" content="Your company standards govern the tour, and HSEye follows through to closure — in Arabic and English, fully offline, with the engineer approving every finding. An Arabic/English safety inspection tool that works fully offline — competency practice log, safe-hours indicators, safety passport, chemical register and QR reader.">
 <link rel="canonical" href="https://engabdelmonie.github.io/safety-inspection/sales/">
@@ -40,6 +41,8 @@
     --grad-green:linear-gradient(135deg,var(--green-d),var(--green));
     --shadow:0 1px 2px rgba(10,30,66,.05),0 8px 24px rgba(10,30,66,.08); --shadow-lg:0 18px 44px rgba(10,30,66,.16); --radius:16px; }
   *{box-sizing:border-box} html,body{overflow-x:hidden} html{scroll-behavior:smooth}
+  :focus-visible{outline:3px solid #b45309;outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
   body{margin:0;font-family:"Segoe UI",Tahoma,Arial,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.8}
   /* ===== الترويسة اللاصقة ===== */
   header{position:sticky;top:0;z-index:40;background:#fff;color:var(--navy);border-bottom:1px solid var(--line);min-height:60px;display:flex;align-items:center;gap:14px;padding:6px 16px;box-shadow:0 2px 12px rgba(10,30,66,.07)}
@@ -206,7 +209,7 @@
 <a class="skip-link" href="#main" data-i18n="skip_link">تخطَّ إلى المحتوى</a>
 <header>
   <div class="logo">
-    <img class="brand-mark" src="../logo-mark-source.png" width="354" height="354" alt="" aria-hidden="true">
+    <img decoding="async" class="brand-mark" src="../logo-mark-source.png" width="354" height="354" alt="" aria-hidden="true">
     <span data-i18n="brand_full">عين السلامة | HSEye</span>
   </div>
   <nav>
@@ -226,7 +229,7 @@
   <div class="hero">
     <span class="geo g1"></span><span class="geo g2"></span><span class="geo g3"></span>
     <div class="hero-txt">
-      <img class="full-logo" src="../logo-full.png" width="357" height="326" alt="" aria-hidden="true">
+      <img decoding="async" fetchpriority="high" class="full-logo" src="../logo-full.png" width="357" height="326" alt="" aria-hidden="true">
       <h1 data-i18n="tagline">معايير شركتك تحكم الجولة، وعين السلامة تتابع لحد الإغلاق</h1>
       <p class="sub" data-i18n="hero_sub">صوّر ملاحظة الخطر ووثقها بالمسؤول وموعد الإغلاق وتابعها لحد صورة بعد الإصلاح — بالعربي والإنجليزي، من غير نت، وباعتمادك انت كمهندس.</p>
       <div class="cta">
@@ -244,7 +247,7 @@
       <div class="phone" aria-hidden="true">
         <div class="scr">
           <div style="background:var(--grad-green)"><span class="notch" style="display:block"></span></div>
-          <div class="ph-head"><img src="../logo-mark-source.png" width="354" height="354" alt=""><span data-i18n="ph_app">عين السلامة — جولة تفتيش</span></div>
+          <div class="ph-head"><img loading="lazy" decoding="async" src="../logo-mark-source.png" width="354" height="354" alt=""><span data-i18n="ph_app">عين السلامة — جولة تفتيش</span></div>
           <div class="ph-body">
             <div class="ph-sec" data-i18n="ph_check">قائمة الفحص — السقالات</div>
             <div class="ph-item"><span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4"><path d="M4 13l5 5L20 7"/></svg></span><span data-i18n="ph_i1">بطاقة فحص السقالة محدثة ومعلّقة</span></div>
@@ -466,6 +469,7 @@
     <nav aria-label="HSEye"><a href="https://www.facebook.com/profile.php?id=61597254972675" rel="me noopener" target="_blank" data-i18n="foot_fb">صفحة عين السلامة HSEye على فيسبوك</a> · <a href="https://wa.me/201156307605?text=%D8%A3%D9%86%D8%A7%20%D8%AC%D8%A7%D9%8A%20%D9%85%D9%86%20%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A8%D9%8A%D8%B9%20HSEye%20%7C%20%D8%B9%D9%8A%D9%86%20%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%D8%A9" rel="noopener" target="_blank" data-i18n="foot_wa">تواصل واتساب</a></nav>
   </footer>
 </main>
+<script src="../phase-zero-logic.js"></script>
 <script>
   const PRICES = {
     sar: { cur: { ar: 'ر.س / سنة', en: 'SAR / year' }, sym: '', basic: '249', pro: '599', consultant: '1,399', label: { ar: 'الخليج (SAR)', en: 'Gulf (SAR)' } },
@@ -538,7 +542,7 @@
       terms_t: 'شروط الاستخدام — ملخص صادق', terms_d: 'الأداة وسيلة مساعدة للتوثيق والتدريب والتنظيم؛ لا تحل محل مهندس سلامة معتمد، ولا أنظمة صاحب العمل، ولا اشتراطات الجهات المختصة في بلدك. الختم الزمني وبصمة الصورة يثبتان سلامة ملف الصورة من التعديل بعد لحظة الالتقاط، ولا يثبتان وحدهما «صدق المشهد» ولا يرقيا لتوثيق قضائي؛ ساعة الجهاز قابلة للضبط من مستخدمه. الاشتراك حق استخدام للشركة المشتركة خلال مدته، ولا ينقل أي حقوق ملكية في الأداة أو كودها. البيانات المحفوظة على جهازك مسؤوليتك — بما فيها نسخك الاحتياطية.',
       priv_t: 'الخصوصية — ملخص صادق', priv_d: 'صورك ومواقع تفتيشاتك وتقاريرك تُحفظ على جهازك أنت ولا تُرفع إلى أي خادم لنا — لا نملك نسخة منها ولا نطّلع عليها. الاستثناء الوحيد الذي تختاره أنت: عند تشغيل تحليل الذكاء الاصطناعي تُرسل اللقطة إلى Google Gemini بمفتاحك الخاص بك أنت لمعالجتها، ويمكنك الاستغناء عنه تمامًا والعمل يدويًا. الصور الملتقطة في مواقع العمل قد تضم أفرادًا — استخدامها وتصويرها بأساس مشروع (تصريح/مصلحة سلامة مشروعة) مسؤولية منشأتك وفق نظام حماية البيانات في بلدك.',
       foot1: 'عين السلامة | HSEye — عين مهندس السلامة في الموقع', foot2: 'أداة مساعدة للتوثيق والتدريب — لا تحل محل اعتماد مهندس سلامة مختص ولا اشتراطات الجهات المختصة.', foot_fb: 'صفحة عين السلامة HSEye على فيسبوك', foot_wa: 'تواصل واتساب',
-      ref_label: 'عندك كود ترشيح مدرب؟ اكتبه وهتاخد خصم 10%', ref_apply: 'تطبيق الكود', ref_ok: 'تم تطبيق كود {code} — خصم 10% ظاهر في الأسعار وهيتبعت مع طلب واتساب', ref_bad: 'الكود لازم يكون حروف وأرقام وشرطة بس', wa_msg: 'أنا جاي من صفحة بيع HSEye | عين السلامة. مرحبًا، أرغب في الاشتراك في عين السلامة HSEye — الفئة: {tier}، السوق: {market}، السعر المعروض: {price}. أرسلوا لي خطوات الدفع والتفعيل من فضلكم.'
+      ref_label: 'عندك كود ترشيح مدرب مسجل؟ اكتبه للتحقق من خصم 10%', ref_apply: 'تطبيق الكود', ref_ok: 'الكود {code} مسجل — خصم 10% ظاهر في الأسعار وهيتبعت مع طلب واتساب', ref_pending: 'الكود {code} غير مسجل عندنا بعد — الأسعار الأصلية ثابتة، وهيتبعت الكود للتحقق قبل أي خصم نهائي', ref_bad: 'الكود لازم يكون حروف وأرقام وشرطة بس', wa_msg: 'أنا جاي من صفحة بيع HSEye | عين السلامة. مرحبًا، أرغب في الاشتراك في عين السلامة HSEye — الفئة: {tier}، السوق: {market}، السعر المعروض: {price}. أرسلوا لي خطوات الدفع والتفعيل من فضلكم.'
     },
     en: {
       brand_full: 'HSEye | Safety Inspection', skip_link: 'Skip to content', cta_try: 'Try the demo',
@@ -603,7 +607,7 @@
       terms_t: 'Terms of use — an honest summary', terms_d: 'The tool is an aid for documentation, training and organisation; it does not replace a competent safety engineer, the employer\u2019s safety system, or the requirements of the competent authorities in your country. The time stamp and photo fingerprint prove the integrity of the photo file after the moment of capture; they do not by themselves prove the “truth of the scene” and do not amount to judicial evidence; a device clock can be adjusted by its user. A subscription is a right of use for the subscribing company during its term and transfers no ownership rights in the tool or its code. Data stored on your device is your responsibility — including your backups.',
       priv_t: 'Privacy — an honest summary', priv_d: 'Your photos, inspection locations and reports are stored on your own device and are never uploaded to any server of ours — we hold no copy and cannot see them. The single exception is one you choose: when you run AI analysis, the frame is sent to Google Gemini using your own API key for processing, and you can skip it entirely and work manually. Photos taken on work sites may include individuals — capturing and using them on a lawful basis (permission / legitimate safety interest) is your organisation\u2019s responsibility under your country\u2019s data-protection law.',
       foot1: 'HSEye — the safety engineer\u2019s eye on site', foot2: 'An assistive tool for documentation and training — it does not replace the approval of a competent safety engineer or the requirements of the competent authorities.', foot_fb: 'HSEye on Facebook', foot_wa: 'WhatsApp us',
-      ref_label: 'Have a trainer referral code? Enter it for 10% off', ref_apply: 'Apply code', ref_ok: 'Code {code} applied — 10% off shown in prices and sent with your WhatsApp order', ref_bad: 'Code may contain letters, numbers and dashes only', wa_msg: 'I came from the HSEye sales page. Hello, I would like to subscribe to HSEye — plan: {tier}, market: {market}, listed price: {price}. Please send me the payment & activation steps.'
+      ref_label: 'Have a registered trainer referral code? Enter it to verify 10% off', ref_apply: 'Apply code', ref_ok: 'Code {code} is registered — 10% off shown in prices and sent with your WhatsApp order', ref_pending: 'Code {code} is not registered with us yet — original prices stay, and the code is sent for verification before any final discount', ref_bad: 'Code may contain letters, numbers and dashes only', wa_msg: 'I came from the HSEye sales page. Hello, I would like to subscribe to HSEye — plan: {tier}, market: {market}, listed price: {price}. Please send me the payment & activation steps.'
     }
   };
   const _qs = new URLSearchParams(location.search);
@@ -612,21 +616,22 @@
   let market = lang === 'en' ? 'usd' : 'sar';
   const $ = id => document.getElementById(id);
   function fmtPrice(mk, tier) { const p = PRICES[mk]; return (p.sym ? p.sym : '') + p[tier]; }
-  function cleanRef(v){ v=(v||'').trim().toUpperCase(); return /^[A-Z0-9][A-Z0-9-]{2,23}$/.test(v)?v:''; }
+  function cleanRef(v){ return window.HSEyePhaseZero ? HSEyePhaseZero.cleanReferral(v) : ''; }
   let refCode = cleanRef(_qs.get('ref')) || cleanRef(localStorage.getItem('hseye-ref'));
+  function refState(){ return window.HSEyePhaseZero ? HSEyePhaseZero.referralState(refCode) : {discount:false,registered:false}; }
   if(refCode) localStorage.setItem('hseye-ref', refCode);
   function numPrice(mk,tier){ return parseFloat(PRICES[mk][tier].replace(/,/g,'')); }
   function discPrice(mk,tier){ const v=numPrice(mk,tier)*0.9; return (PRICES[mk].sym||'') + v.toLocaleString('en-US',{maximumFractionDigits:2}); }
   function renderPrices() {
-    document.querySelectorAll('[data-price]').forEach(el => { const t=el.getAttribute('data-price'); el.innerHTML = refCode ? '<s style="opacity:.55;font-size:.65em">'+fmtPrice(market,t)+'</s> '+discPrice(market,t) : fmtPrice(market,t); });
+    document.querySelectorAll('[data-price]').forEach(el => { const t=el.getAttribute('data-price'); el.innerHTML = refState().discount ? '<s style="opacity:.55;font-size:.65em">'+fmtPrice(market,t)+'</s> '+discPrice(market,t) : fmtPrice(market,t); });
     const ri=$('refInput'); if(ri && refCode && !ri.value) ri.value=refCode;
-    const rm=$('refMsg'); if(rm) rm.textContent = refCode ? I18N[lang].ref_ok.replace('{code}',refCode) : '';
+    const rm=$('refMsg'); if(rm) rm.textContent = refCode ? (refState().discount ? I18N[lang].ref_ok : I18N[lang].ref_pending).replace('{code}',refCode) : '';
     document.querySelectorAll('[data-cur]').forEach(el => { el.textContent = PRICES[market].cur[lang]; });
     document.querySelectorAll('[data-order]').forEach(a => {
       const tier = a.getAttribute('data-order');
-      const priceTxt = (refCode?discPrice(market,tier):fmtPrice(market, tier)) + ' ' + PRICES[market].cur[lang];
+      const priceTxt = (refState().discount?discPrice(market,tier):fmtPrice(market, tier)) + ' ' + PRICES[market].cur[lang];
       let msg = I18N[lang].wa_msg.replace('{tier}', TIER_NAMES[tier][lang]).replace('{market}', PRICES[market].label[lang]).replace('{price}', priceTxt);
-      if(refCode) msg += (lang==='ar' ? ' كود الترشيح: '+refCode+' (خصم 10% مطبق)' : ' Referral code: '+refCode+' (10% discount applied)');
+      if(refCode) msg += refState().discount ? (lang==='ar' ? ' كود الترشيح المسجل: '+refCode+' (خصم 10% مطبق)' : ' Registered referral code: '+refCode+' (10% discount applied)') : (lang==='ar' ? ' كود ترشيح للتحقق قبل الخصم: '+refCode : ' Referral code to verify before discount: '+refCode);
       a.href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg);
     });
     document.querySelectorAll('#markets button').forEach(b => b.classList.toggle('active', b.getAttribute('data-market') === market));

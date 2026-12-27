@@ -385,5 +385,7 @@
   });
   buildHub();
   fromHash();
+  /* app init may re-show overview after direct hash load; re-apply route once */
+  setTimeout(function(){ if(!isSales){ showAppPanel(state.section); render(false); } },600);
   root.HSEyeShortPages = { go: go, render: render, state: state };
 })(typeof window !== 'undefined' ? window : this);

@@ -3,7 +3,7 @@
 'use strict';
 const M=window.HSEyeModules, IL=window.InspectionLogic;
 const LS='hseye-modules-v7';
-let lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
+let lang=(function(){try{const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ar')return q;}catch(e){}return localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';})();
 let store={}; try{store=JSON.parse(localStorage.getItem(LS)||'{}');}catch(e){store={};}
 let view={kind:'home'}; // home|module|doc|inspect
 const $=id=>document.getElementById(id);
@@ -197,6 +197,7 @@ function renderHome(){
  if(window.HSEyeCapaBoardUI)window.HSEyeCapaBoardUI.mountHome($('extrasHome'));
  if(window.HSEyeKnownDefectUI)window.HSEyeKnownDefectUI.mountHome($('extrasHome'));
  if(window.HSEyeOutsideHoardingUI)window.HSEyeOutsideHoardingUI.mountHome($('extrasHome'));
+ if(window.HSEyePhaseZeroUI)window.HSEyePhaseZeroUI.mountHome($('extrasHome'));
  root.querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>renderForm('module',b.dataset.mod));
  root.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>renderForm('doc',b.dataset.doc));
  root.querySelectorAll('[data-insp]').forEach(b=>b.onclick=()=>{

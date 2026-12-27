@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f69d12">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://api.whatsapp.com https://wa.me">
 <title>عين السلامة | HSEye</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -125,6 +126,10 @@
     .lang-toggle button{padding:6px 2px;min-width:40px}
   }
   .row button svg{width:20px;height:20px;flex-shrink:0}
+  :focus-visible{outline:3px solid #b45309;outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+  @media(min-width:641px){main{padding-inline:clamp(18px,2.5vw,40px)}}
+  @media(min-width:1200px){main{padding-inline:clamp(40px,3vw,72px)}}
   .meta svg{width:15px;height:15px;vertical-align:-2px}
 
   /* قفل PIN الاختياري */
@@ -326,7 +331,7 @@
 <body>
 <header>
   <div class="logo">
-    <img class="brand-mark" src="logo-mark-source.png" alt="" aria-hidden="true">
+    <img decoding="async" class="brand-mark" src="logo-mark-source.png" alt="" aria-hidden="true">
     <h1 data-i18n="brand">عين السلامة</h1>
   </div>
   <span class="badge" id="licBadge">Demo</span>
@@ -581,7 +586,7 @@
 </main>
 
 <div id="pinOverlay" role="dialog" aria-modal="true">
-  <img class="pin-logo" src="logo-mark-source.png" alt="" aria-hidden="true">
+  <img loading="lazy" decoding="async" class="pin-logo" src="logo-mark-source.png" alt="" aria-hidden="true">
   <h2 data-i18n="pin_lock_title">أدخل رمز PIN</h2>
   <p class="pin-sub" data-i18n="pin_lock_sub"></p>
   <div class="pin-dots" id="pinDots"></div>
@@ -625,6 +630,7 @@
 <script src="capa-board-logic.js"></script>
 <script src="known-defect-logic.js"></script>
 <script src="outside-hoarding-logic.js"></script>
+<script src="phase-zero-logic.js"></script>
 <script>
   const LS_KEY='safety-inspection-v2';
   const GEMINI_LS='safety-inspection-gemini';
@@ -1217,7 +1223,7 @@
       try{
         const blob=await IDB.get(f.id); if(!blob) throw new Error('frame image missing');
         const b64=await blobToBase64(blob);
-        const resp=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key),{
+        const resp=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{
           method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
           body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],
             generationConfig:{temperature:0.1,responseMimeType:'application/json'}})
@@ -1606,6 +1612,7 @@
 <script src="capa-board.js"></script>
 <script src="known-defect.js"></script>
 <script src="outside-hoarding.js"></script>
+<script src="phase-zero.js"></script>
 <script src="short-pages.js"></script>
 </body>
 </html>

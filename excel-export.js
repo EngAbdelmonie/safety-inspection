@@ -4,7 +4,8 @@ const $=id=>document.getElementById(id);
 const lang=()=>localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
 const t=(ar,en)=>lang()==='en'?en:ar;
 function read(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
-function documents(){const out=[];const stores=[['modules','hseye-modules-v7'],['extras','hseye-extras-v8'],['consultant','hseye-consultant-v10'],['critical','hseye-critical-controls-v11'],['fitness','hseye-fitness-readiness-v12']];
+function documents(){if(window.HSEyePhaseZero)return window.HSEyePhaseZero.inventoryRows(k=>read(k),lang());
+ const out=[];const stores=[['modules','hseye-modules-v7'],['extras','hseye-extras-v8'],['consultant','hseye-consultant-v10'],['critical','hseye-critical-controls-v11'],['fitness','hseye-fitness-readiness-v12']];
  for(const[name,key]of stores){const s=read(key);if(!s)continue;
   const walk=(v,path)=>{if(Array.isArray(v)){v.forEach((x,i)=>{if(x&&typeof x==='object'&&(x.title||x.name||x.id))out.push({module:name,title:x.title||x.name||x.id,status:x.status||'',createdAt:x.createdAt||x.date||''});});}
    else if(v&&typeof v==='object')for(const[k,val]of Object.entries(v))if(Array.isArray(val))walk(val,k);};
@@ -12,7 +13,7 @@ function documents(){const out=[];const stores=[['modules','hseye-modules-v7'],[
  return out;}
 function isDemo(){const b=$('licBadge');return !b||/demo|تجريبي/i.test(b.textContent||'');}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
-function data(){return{inspection:read('safety-inspection-v2')||{},documents:documents()};}
+function data(){const inv=documents();return{inspection:read('safety-inspection-v2')||{},documents:inv,inventory:inv};}
 function exportXlsx(){const sheets=X.sheetsFromData(data(),lang(),isDemo());
  download(new Blob([X.workbook(sheets,lang()!=='en')],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'HSEye-data.xlsx');}
 function exportCsv(){const sheets=X.sheetsFromData(data(),lang(),isDemo());
