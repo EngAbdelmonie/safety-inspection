@@ -1,26 +1,45 @@
-/* HSEye desktop sidebar — owner order 2026-12-27.
-   Desktop >=1024px: always-visible side menu with every section and
-   service/tool/document tile harvested live from the modules home.
-   Below 1024px nothing changes: the sidebar is display:none and the
-   existing phone/tablet layout is untouched. Zero deletion. */
+/* HSEye always-visible services menu — owner orders 2026-12-27.
+   Desktop >=1024px: fixed side menu. Phone/tablet <1024px: the same
+   harvested sections/services/documents stay visible by default in a
+   compact sticky strip under the header; no press on ... is needed.
+   Optional collapse only after the user chooses it. Zero deletion. */
 (function () {
   'use strict';
   var L = {
     ar: { brand: 'عين السلامة', menu: 'القائمة', back: 'رجوع', fwd: 'تقدم', home: 'الرئيسية',
       main: 'الأقسام الرئيسية', services: 'الخدمات والأدوات', fields: 'فحص لكل مجال', docs: 'مكتبة المستندات', settings: 'الإعدادات',
       overview: 'الرئيسية', inspect: 'الفحص', camera: 'الكاميرا', actions: 'الإجراءات', modules: 'الأدوات والوحدات', report: 'التقرير',
-      aisettings: 'إعدادات الذكاء الاصطناعي', licence: 'الترخيص والتفعيل', pinsettings: 'قفل PIN', search: 'ابحث في القائمة' },
+      aisettings: 'إعدادات الذكاء الاصطناعي', licence: 'الترخيص والتفعيل', pinsettings: 'قفل PIN', search: 'ابحث في القائمة', all: 'الخدمات والأقسام', sales: 'الأسعار والبيع', hide: 'طي', show: 'إظهار' },
     en: { brand: 'HSEye', menu: 'Menu', back: 'Back', fwd: 'Forward', home: 'Home',
       main: 'Main sections', services: 'Services and tools', fields: 'Inspection per field', docs: 'Documents library', settings: 'Settings',
       overview: 'Home', inspect: 'Inspection', camera: 'Camera', actions: 'Actions', modules: 'Tools and modules', report: 'Report',
-      aisettings: 'AI settings', licence: 'Licence and activation', pinsettings: 'PIN lock', search: 'Search the menu' }
+      aisettings: 'AI settings', licence: 'Licence and activation', pinsettings: 'PIN lock', search: 'Search the menu', all: 'Services and sections', sales: 'Prices & sales', hide: 'Collapse', show: 'Show' }
   };
   function lang() { return (document.documentElement.lang || 'ar').indexOf('en') === 0 ? 'en' : 'ar'; }
   function t(k) { return L[lang()][k] || k; }
 
   var style = document.createElement('style');
   style.textContent =
-    '#deskSidebar{display:none}' +
+    '#deskSidebar{display:flex;flex-direction:column;position:sticky;top:52px;z-index:19;width:100%;' +
+    'background:linear-gradient(90deg,#071630,#0a1e42 58%,#0e6b52);color:#fff;box-shadow:0 5px 16px rgba(7,22,48,.22)}' +
+    '#deskSidebar .ds-brand,#deskSidebar .ds-navbtns{display:none}' +
+    '#deskSidebar .ds-head{display:flex;align-items:center;gap:7px;padding:7px 10px 5px}' +
+    '#deskSidebar .ds-head strong{font-size:14.5px;white-space:nowrap}' +
+    '#deskSidebar .ds-sales{margin-inline-start:auto;background:#f69d12;color:#231600;text-decoration:none;font-size:13px;font-weight:900;' +
+    'border-radius:99px;padding:7px 11px;min-height:38px;display:inline-flex;align-items:center;white-space:nowrap}' +
+    '#deskSidebar .ds-toggle{border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;border-radius:99px;' +
+    'font:inherit;font-size:12.5px;font-weight:800;min-height:38px;padding:6px 10px;cursor:pointer;white-space:nowrap}' +
+    '#deskSidebar .ds-search{margin:2px 10px 7px;width:calc(100% - 20px);min-height:42px;border-radius:9px;border:1px solid rgba(255,255,255,.35);' +
+    'background:rgba(255,255,255,.13);color:#fff;padding:7px 11px;font:inherit;font-size:14px}' +
+    '#deskSidebar .ds-search::placeholder{color:#cdebe3}' +
+    '#deskSidebar .ds-scroll{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 10px 9px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}' +
+    '#deskSidebar .ds-group{display:contents}' +
+    '#deskSidebar h3{flex:0 0 auto;align-self:center;margin:0;font-size:12.5px;color:#f6c453;white-space:nowrap}' +
+    '#deskSidebar .ds-item{flex:0 0 auto;width:auto;max-width:230px;text-align:center;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);' +
+    'color:#fff;font:inherit;font-size:13.5px;font-weight:800;line-height:1.35;padding:8px 12px;min-height:44px;border-radius:99px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#deskSidebar .ds-item.on{background:#f69d12;color:#231600;border-color:#fff}' +
+    '#deskSidebar.collapsed .ds-search,#deskSidebar.collapsed .ds-scroll{display:none}' +
+    'body.pin-locked #deskSidebar{visibility:hidden}' +
     '@media(min-width:1024px){' +
     'body{padding-inline-start:284px}' +
     'nav.tabs{display:none!important}' +
@@ -45,6 +64,14 @@
     '#deskSidebar .ds-item:hover{background:rgba(255,255,255,.13)}' +
     '#deskSidebar .ds-item.on{background:#f69d12;color:#231600;border-inline-start-color:#fff}' +
     '#deskSidebar .ds-empty{color:#cdebe3;font-size:13.5px;padding:8px 10px}' +
+    '#deskSidebar .ds-head{display:block;padding:10px 12px 0}' +
+    '#deskSidebar .ds-head strong,#deskSidebar .ds-toggle{display:none}' +
+    '#deskSidebar .ds-sales{display:flex;justify-content:center;margin:0;width:100%;min-height:44px;border-radius:9px;font-size:14px}' +
+    '#deskSidebar .ds-scroll{display:block;overflow-x:hidden;overflow-y:auto}' +
+    '#deskSidebar .ds-group{display:block}' +
+    '#deskSidebar h3{margin:16px 6px 6px;white-space:normal}' +
+    '#deskSidebar .ds-item{width:100%;max-width:none;text-align:start;background:transparent;border:0;border-inline-start:4px solid transparent;white-space:normal;overflow:visible;text-overflow:clip}' +
+    '#deskSidebar.collapsed .ds-search,#deskSidebar.collapsed .ds-scroll{display:block}' +
     'body.pin-locked #deskSidebar{visibility:hidden}' +
     '}' +
     '@media print{#deskSidebar{display:none!important}body{padding-inline-start:0!important}}';
@@ -52,7 +79,9 @@
 
   var aside = document.createElement('aside');
   aside.id = 'deskSidebar'; aside.className = 'no-print';
-  document.body.insertBefore(aside, document.body.firstChild);
+  var appHeader = document.querySelector('header');
+  if (appHeader && appHeader.parentNode) appHeader.parentNode.insertBefore(aside, appHeader.nextSibling);
+  else document.body.insertBefore(aside, document.body.firstChild);
 
   var activeKey = '';
   var tileCache = { sig: '', items: [] };
@@ -133,6 +162,20 @@
     var small = document.createElement('small'); small.textContent = lang() === 'ar' ? 'HSEye' : 'Safety inspection';
     bt.appendChild(strong); bt.appendChild(small);
     brand.appendChild(img); brand.appendChild(bt); aside.appendChild(brand);
+    var head = document.createElement('div'); head.className = 'ds-head';
+    var headTitle = document.createElement('strong'); headTitle.textContent = t('all'); head.appendChild(headTitle);
+    var sales = document.createElement('a'); sales.className = 'ds-sales';
+    sales.href = lang() === 'en' ? 'sales/en/' : 'sales/'; sales.textContent = t('sales');
+    head.appendChild(sales);
+    var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'ds-toggle';
+    toggle.textContent = aside.classList.contains('collapsed') ? t('show') : t('hide');
+    toggle.setAttribute('aria-expanded', aside.classList.contains('collapsed') ? 'false' : 'true');
+    toggle.addEventListener('click', function () {
+      var collapsed = aside.classList.toggle('collapsed');
+      toggle.textContent = collapsed ? t('show') : t('hide');
+      toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    });
+    head.appendChild(toggle); aside.appendChild(head);
 
     var navBtns = document.createElement('div'); navBtns.className = 'ds-navbtns';
     [['‹ ' + t('back'), function () { history.back(); }],

@@ -1,5 +1,5 @@
 /* HSEye sales desktop sidebar buttons — back / home / forward.
-   Visible only on desktop via desktop-sidebar.css; phone unchanged. */
+   Desktop sidebar and always-visible phone/tablet section strip via desktop-sidebar.css. */
 (function () {
   'use strict';
   var en = (document.documentElement.lang || 'ar').indexOf('en') === 0;
