@@ -9,11 +9,11 @@
     ar: { brand: 'عين السلامة', menu: 'القائمة', back: 'رجوع', fwd: 'تقدم', home: 'الرئيسية',
       main: 'الأقسام الرئيسية', services: 'الخدمات والأدوات', fields: 'فحص لكل مجال', docs: 'مكتبة المستندات', settings: 'الإعدادات',
       overview: 'الرئيسية', inspect: 'الفحص', camera: 'الكاميرا', actions: 'الإجراءات', modules: 'الأدوات والوحدات', report: 'التقرير',
-      aisettings: 'إعدادات الذكاء الاصطناعي', licence: 'الترخيص والتفعيل', pinsettings: 'قفل PIN', search: 'ابحث في القائمة', all: 'الخدمات والأقسام', sales: 'الأسعار والبيع', hide: 'طي', show: 'إظهار' },
+      aisettings: 'إعدادات الذكاء الاصطناعي', licence: 'الترخيص والتفعيل', pinsettings: 'قفل PIN', search: 'ابحث في القائمة', all: 'الخدمات والأقسام', sales: 'اشتري — الأسعار', offers: 'صفحة البيع والعروض', wa: 'واتساب للشراء والمتابعة', hide: 'طي', show: 'إظهار' },
     en: { brand: 'HSEye', menu: 'Menu', back: 'Back', fwd: 'Forward', home: 'Home',
       main: 'Main sections', services: 'Services and tools', fields: 'Inspection per field', docs: 'Documents library', settings: 'Settings',
       overview: 'Home', inspect: 'Inspection', camera: 'Camera', actions: 'Actions', modules: 'Tools and modules', report: 'Report',
-      aisettings: 'AI settings', licence: 'Licence and activation', pinsettings: 'PIN lock', search: 'Search the menu', all: 'Services and sections', sales: 'Prices & sales', hide: 'Collapse', show: 'Show' }
+      aisettings: 'AI settings', licence: 'Licence and activation', pinsettings: 'PIN lock', search: 'Search the menu', all: 'Services and sections', sales: 'Buy — Pricing', offers: 'Sales page and offers', wa: 'WhatsApp to buy or follow up', hide: 'Collapse', show: 'Show' }
   };
   function lang() { return (document.documentElement.lang || 'ar').indexOf('en') === 0 ? 'en' : 'ar'; }
   function t(k) { return L[lang()][k] || k; }
@@ -23,8 +23,9 @@
     '#deskSidebar{display:flex;flex-direction:column;position:sticky;top:52px;z-index:19;width:100%;' +
     'background:linear-gradient(90deg,#071630,#0a1e42 58%,#0e6b52);color:#fff;box-shadow:0 5px 16px rgba(7,22,48,.22)}' +
     '#deskSidebar .ds-brand,#deskSidebar .ds-navbtns{display:none}' +
-    '#deskSidebar .ds-head{display:flex;align-items:center;gap:7px;padding:7px 10px 5px}' +
+    '#deskSidebar .ds-head{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:7px 10px 5px}' +
     '#deskSidebar .ds-head strong{font-size:14.5px;white-space:nowrap}' +
+    '#deskSidebar .ds-offers,#deskSidebar .ds-wa{background:rgba(255,255,255,.14);color:#fff;text-decoration:none;font-size:13px;font-weight:900;border:1px solid rgba(255,255,255,.4);border-radius:99px;padding:7px 11px;min-height:38px;display:inline-flex;align-items:center;white-space:nowrap}'+
     '#deskSidebar .ds-sales{margin-inline-start:auto;background:#f69d12;color:#231600;text-decoration:none;font-size:13px;font-weight:900;' +
     'border-radius:99px;padding:7px 11px;min-height:38px;display:inline-flex;align-items:center;white-space:nowrap}' +
     '#deskSidebar .ds-toggle{border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;border-radius:99px;' +
@@ -66,7 +67,7 @@
     '#deskSidebar .ds-empty{color:#cdebe3;font-size:13.5px;padding:8px 10px}' +
     '#deskSidebar .ds-head{display:block;padding:10px 12px 0}' +
     '#deskSidebar .ds-head strong,#deskSidebar .ds-toggle{display:none}' +
-    '#deskSidebar .ds-sales{display:flex;justify-content:center;margin:0;width:100%;min-height:44px;border-radius:9px;font-size:14px}' +
+    '#deskSidebar .ds-sales,#deskSidebar .ds-offers,#deskSidebar .ds-wa{display:flex;justify-content:center;margin:0 0 7px;width:100%;min-height:44px;border-radius:9px;font-size:14px}' +
     '#deskSidebar .ds-scroll{display:block;overflow-x:hidden;overflow-y:auto}' +
     '#deskSidebar .ds-group{display:block}' +
     '#deskSidebar h3{margin:16px 6px 6px;white-space:normal}' +
@@ -165,8 +166,14 @@
     var head = document.createElement('div'); head.className = 'ds-head';
     var headTitle = document.createElement('strong'); headTitle.textContent = t('all'); head.appendChild(headTitle);
     var sales = document.createElement('a'); sales.className = 'ds-sales';
-    sales.href = lang() === 'en' ? 'sales/en/' : 'sales/'; sales.textContent = t('sales');
+    sales.href = lang() === 'en' ? 'sales/en/pricing/' : 'sales/pricing/'; sales.textContent = t('sales');
     head.appendChild(sales);
+    var offers = document.createElement('a'); offers.className = 'ds-offers';
+    offers.href = lang() === 'en' ? 'sales/en/' : 'sales/'; offers.textContent = t('offers');
+    head.appendChild(offers);
+    var wa = document.createElement('a'); wa.className = 'ds-wa';
+    wa.href = 'https://wa.me/201156307605?text=' + encodeURIComponent(lang() === 'en' ? 'I came from the HSEye tool — I want to buy or follow up' : 'أنا جاي من أداة عين السلامة — عايز أشتري أو أتابع');
+    wa.textContent = t('wa'); head.appendChild(wa);
     var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'ds-toggle';
     toggle.textContent = aside.classList.contains('collapsed') ? t('show') : t('hide');
     toggle.setAttribute('aria-expanded', aside.classList.contains('collapsed') ? 'false' : 'true');

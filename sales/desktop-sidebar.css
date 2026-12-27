@@ -42,3 +42,7 @@
   .ds-navbtns button{min-height:44px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;
     font:inherit;font-size:13px;font-weight:800;padding:7px 11px;cursor:pointer;white-space:nowrap}
 }
+
+/* Sales-links law 2026-12-27: trial and WhatsApp visible first, no hidden press. */
+header nav a[data-saleslink-trial]{order:-2;background:#0e6b52!important;color:#fff!important;border-color:#0e6b52!important;font-weight:900}
+header nav a.btn-wa{order:-1}
