@@ -1585,7 +1585,7 @@
 
   /* ---------- بدء التشغيل ---------- */
   restore(); loadGeminiSettings(); loadFramesMeta(); loadLicence(); loadPinRecord();
-  applyLang(lang,true);
+  applyLang(lang); /* persist routed language before module scripts read it */
   computeDeviceFp().then(fp=>{ deviceFp=fp; refreshLicenceState(); });
   updateScore(); validateWarn(); renderActions(); renderFrames(); renderSuggestions(); renderRecords();
   if(pinRecord) showPinLock();

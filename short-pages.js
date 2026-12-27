@@ -55,7 +55,7 @@
   function titleOf(el, fallback) {
     if (!el) return fallback;
     var h = el.querySelector('h2,h3'); var txt = h ? h.textContent.trim().replace(/\s+/g, ' ') : '';
-    return txt ? txt.slice(0, 60) : fallback;
+    return txt && !(lang()==='en' && /[\u0600-\u06FF]/.test(txt)) ? txt.slice(0, 60) : fallback;
   }
   /* ---------- page maps ---------- */
 
