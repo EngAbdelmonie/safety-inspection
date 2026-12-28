@@ -35,7 +35,7 @@ var T=en?{
 };
 
 var style=document.createElement('style');
-style.textContent='.ref-box{width:100%;margin:0 0 28px;background:#fff;border:2px solid var(--green,#1B9475);border-radius:16px;padding:20px;text-align:center}.ref-box label{display:block;font-weight:900;color:var(--deep,#0E6B52);font-size:18px;line-height:1.7}.ref-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}.ref-row input{min-height:48px;width:min(320px,100%);padding:10px 14px;border:2px solid var(--mint,#CDEBE3);border-radius:12px;font:inherit;font-size:16px;text-align:center;text-transform:uppercase}.ref-row button{min-height:48px}.ref-msg{margin:12px 0 0;font-weight:800;color:var(--deep,#0E6B52);line-height:1.8}.ref-msg:empty{display:none}.price s{opacity:.55;font-size:.62em}';
+style.textContent='.ref-box{width:100%;margin:0 0 28px;background:#fff;border:2px solid var(--green,#22C55E);border-radius:16px;padding:20px;text-align:center}.ref-box label{display:block;font-weight:900;color:var(--deep,#15803D);font-size:18px;line-height:1.7}.ref-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}.ref-row input{min-height:48px;width:min(320px,100%);padding:10px 14px;border:2px solid var(--mint,#DFF5E6);border-radius:12px;font:inherit;font-size:16px;text-align:center;text-transform:uppercase}.ref-row button{min-height:48px}.ref-msg{margin:12px 0 0;font-weight:800;color:var(--deep,#15803D);line-height:1.8}.ref-msg:empty{display:none}.price s{opacity:.55;font-size:.62em}';
 document.head.appendChild(style);
 
 var qs=new URLSearchParams(location.search);

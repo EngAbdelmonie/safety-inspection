@@ -29,7 +29,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
   esc(r.sample?t('شخص افتراضي','Sample person'):r.person)+'</strong> <span class="meta">'+
   esc((r.kind==='shoe'?t('حذاء ','Shoe '):t('قفاز ','Glove '))+r.code)+'</span></p>'+
   '<p class="meta">'+(v.verdict==='pass'?t('يصلح للبس','PASS to wear'):v.verdict==='reject'?t('مرفوض — استبدل قبل العمل','REJECT — replace before work'):t('فحص غير مكتمل','Incomplete check'))+
-  ' · '+t('قرر: ','Decided by ')+esc(r.decider)+(r.replaceBy?' · '+t('استبدال قبل ','Replace by ')+esc(r.replaceBy):'')+'</p>'+
+  ' · '+t('قرر: ','Decided by ')+esc(r.sample?t('مهندس افتراضي','Sample engineer'):r.decider)+(r.replaceBy?' · '+t('استبدال قبل ','Replace by ')+esc(r.replaceBy):'')+'</p>'+
   (r.sample?'':'<div class="row"><button type="button" class="small danger2" data-delppe="'+esc(r.uid)+'">'+t('حذف','Delete')+'</button></div>')+'</div>';}).join('')+
  '<div class="row"><button type="button" id="ppeShare">'+t('مشاركة / نسخ التقرير','Share / copy report')+'</button>'+
  '<button type="button" class="alt" id="ppeCsv">'+t('تنزيل Excel (CSV)','Download Excel (CSV)')+'</button>'+

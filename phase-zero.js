@@ -155,7 +155,7 @@ function importCsv(){
  csvPreview=null;$('pzCsvImport').disabled=true;
 }
 /* ---------- reminders / WhatsApp / weekly ---------- */
-function reminderItems(){return P.collectReminders(stores());}
+function reminderItems(){return P.collectReminders(stores(),null,lang());}
 async function enableReminders(){
  if(!('Notification' in window)){status('pzReminderStatus',t('هذا المتصفح لا يدعم إشعارات الجهاز. التذكير داخل البرنامج وواتساب اليدوي متاحان.','This browser does not support device notifications. In-app reminders and manual WhatsApp remain available.'),'err');return;}
  const perm=await Notification.requestPermission();
@@ -171,8 +171,8 @@ async function notifyDue(force){
  if('Notification' in window&&Notification.permission==='granted'){
   const title=t('عين السلامة: متابعة مستحقة','HSEye: follow-up due');
   const body=items.length+' '+t('بند متأخر أو مستحق اليوم/غدًا. افتح عين السلامة للمراجعة.','item(s) overdue or due today/tomorrow. Open HSEye to review.');
-  try{const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,{body,tag:'hseye-due',icon:'icon-192.png'});}
-  catch(e){try{new Notification(title,{body,icon:'icon-192.png'});}catch(_){}}
+  try{const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,{body,tag:'hseye-due',icon:'icon-192.svg'});}
+  catch(e){try{new Notification(title,{body,icon:'icon-192.svg'});}catch(_){}}
   localStorage.setItem('hseye-local-reminders-last',stamp);
  }
  status('pzReminderStatus',t('وجدنا ','Found ')+items.length+t(' بندًا للمتابعة.',' follow-up item(s).'),'ok');
@@ -244,7 +244,7 @@ function mountHome(root){
  '<div id="pzReminderList"></div>'+
  '<div class="row"><button type="button" id="pzReminderEnable">'+t('تفعيل إشعار الجهاز المحلي','Enable local device notification')+'</button>'+
  '<button type="button" class="alt" id="pzReminderCheck">'+t('مراجعة المستحق الآن','Check due items now')+'</button>'+
- '<a id="pzWhatsApp" class="alt" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:48px;padding:10px 14px;border-radius:9px;background:#e4f4ed;color:#071630;font-weight:700;text-decoration:none">'+t('مشاركة التذكير واتساب يدويًا','Share reminder manually on WhatsApp')+'</a></div>'+
+ '<a id="pzWhatsApp" class="alt" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:48px;padding:10px 14px;border-radius:9px;background:#e4f4ed;color:#0B2144;font-weight:700;text-decoration:none">'+t('مشاركة التذكير واتساب يدويًا','Share reminder manually on WhatsApp')+'</a></div>'+
  '<div id="pzReminderStatus" class="warn"></div></div>'+
 
  '<div class="card"><h2>'+t('سجل أجهزة الترخيص','Licence device register')+'</h2><div id="pzLicenceList"></div>'+
@@ -258,7 +258,7 @@ function mountHome(root){
  'One Excel file with summary, action register and inventory of every current module, plus a short manual WhatsApp text for management.')+'</p>'+
  (isBasic()?lockedNote():'')+
  '<div class="row"><button type="button" id="pzWeeklyExcel">'+t('تنزيل Excel الأسبوعي','Download weekly Excel')+'</button>'+
- '<a id="pzWeeklyWhatsApp" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:48px;padding:10px 14px;border-radius:9px;background:#e4f4ed;color:#071630;font-weight:700;text-decoration:none">'+t('مشاركة ملخص الإدارة واتساب','Share management summary on WhatsApp')+'</a></div>'+
+ '<a id="pzWeeklyWhatsApp" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:48px;padding:10px 14px;border-radius:9px;background:#e4f4ed;color:#0B2144;font-weight:700;text-decoration:none">'+t('مشاركة ملخص الإدارة واتساب','Share management summary on WhatsApp')+'</a></div>'+
  '<div id="pzWeeklyStatus" class="warn"></div></div>';
  /* each Phase Zero card is its own short page in modules home */
  Array.from(wrap.children).forEach(card=>root.appendChild(card));

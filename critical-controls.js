@@ -11,6 +11,8 @@ try{store=JSON.parse(localStorage.getItem(LS)||'{}');}catch(e){store={};}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const t=(ar,en)=>lang==='en'?en:ar;
+const SAMPLE_EN={'مشرف السقالات (عينة)':'Scaffold supervisor (sample)','الواجهة الشرقية — الدور الرابع':'East facade — fourth floor','مشرف الرفع (عينة)':'Lifting supervisor (sample)','منطقة الرفع — الرافعة البرجية ٢':'Lifting area — tower crane 2','مهندس السلامة (عينة)':'Safety engineer (sample)','تسييج منطقة الاستبعاد وإخلاء الممر قبل أي رفعة':'Fence the exclusion zone and clear the walkway before any lift','مشرف الصيانة (عينة)':'Maintenance supervisor (sample)','غرفة المضخات':'Pump room'};
+const sv=v=>lang==='en'&&SAMPLE_EN[v]?SAMPLE_EN[v]:v;
 const today=()=>new Date().toISOString().slice(0,10);
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 function isDemo(){try{const tier=window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo';
@@ -46,13 +48,13 @@ function card(r){
  return '<div class="rec-card"><p><strong>'+esc(r.id)+' — '+esc(ctlName(r))+'</strong> <span class="meta">'+
   esc(scenName(r))+(r.sample?' · '+t('عينة افتراضية','sample'):'')+'</span></p>'+
  '<p class="meta">'+t('المعيار: ','Criterion: ')+esc(ctlCriterion(r))+'</p>'+
- '<p class="meta">'+t('المالك: ','Owner: ')+esc(r.owner)+(r.location?' · '+esc(r.location):'')+
+ '<p class="meta">'+t('المالك: ','Owner: ')+esc(sv(r.owner))+(r.location?' · '+esc(sv(r.location)):'')+
  ' · '+t('تحقق كل ','Verify every ')+r.freqDays+' '+t('يوم','day(s)')+
- ' · '+t('آخر تحقق: ','Last verified: ')+(r.lastCheck?esc(String(r.lastCheck).slice(0,10))+' '+t('بواسطة ','by ')+esc(r.lastCheckedBy||''):t('لم يُتحقق','never'))+'</p>'+
+ ' · '+t('آخر تحقق: ','Last verified: ')+(r.lastCheck?esc(String(r.lastCheck).slice(0,10))+' '+t('بواسطة ','by ')+esc(sv(r.lastCheckedBy||'')):t('لم يُتحقق','never'))+'</p>'+
  '<p class="meta"><strong>'+esc(statusLabel(r))+'</strong>'+
  (r.failStreak>=2?' · ⚠ '+t('فشل متكرر ','Repeated failure ×')+r.failStreak:'')+'</p>'+
- (r.openAction?'<p class="meta">⛔ '+t('إجراء إغلاق مفتوح: ','Open closure action: ')+esc(r.openAction.action)+
-  ' ('+esc(r.openAction.owner)+'، '+t('حتى ','due ')+esc(r.openAction.due)+')</p>':'')+
+ (r.openAction?'<p class="meta">⛔ '+t('إجراء إغلاق مفتوح: ','Open closure action: ')+esc(sv(r.openAction.action))+
+  ' ('+esc(sv(r.openAction.owner))+t('، ',', ')+t('حتى ','due ')+esc(r.openAction.due)+')</p>':'')+
  (r.sample?'':'<div class="row"><button type="button" class="small" data-verify="'+esc(r.id)+'">'+
   t('تحقق ميداني مصوّر','Photographed field verification')+'</button>'+
   '<button type="button" class="small danger2" data-del="'+esc(r.id)+'">'+t('حذف','Delete')+'</button></div>'+
@@ -65,10 +67,10 @@ function reportText(){const d=C.dashboard(store.records,today());
   ' · '+t('متأخر تحقق ','Overdue ')+d.overdue+' · '+t('لم يُتحقق ','Never verified ')+d.never,''];
  store.records.forEach(r=>{lines.push(r.id+' — '+scenName(r)+' | '+ctlName(r)+(r.sample?' ('+t('عينة افتراضية','sample')+')':''));
   lines.push('  '+t('المعيار: ','Criterion: ')+ctlCriterion(r));
-  lines.push('  '+t('المالك: ','Owner: ')+r.owner+(r.location?' | '+r.location:'')+
+  lines.push('  '+t('المالك: ','Owner: ')+sv(r.owner)+(r.location?' | '+sv(r.location):'')+
    ' | '+t('آخر تحقق: ','Last verified: ')+(r.lastCheck?String(r.lastCheck).slice(0,10):t('لم يُتحقق','never'))+
    ' | '+statusLabel(r));
-  if(r.openAction)lines.push('  ⛔ '+t('إجراء مفتوح: ','Open action: ')+r.openAction.action+' ('+r.openAction.owner+', '+t('حتى ','due ')+r.openAction.due+')');});
+  if(r.openAction)lines.push('  ⛔ '+t('إجراء مفتوح: ','Open action: ')+sv(r.openAction.action)+' ('+sv(r.openAction.owner)+', '+t('حتى ','due ')+r.openAction.due+')');});
  lines.push('',t('الوحدة توثّق التحقق الميداني ولا تضمن سلامة موقع؛ الحكم الأخير لمهندس السلامة.',
   'This module documents field verification; it does not guarantee site safety. Final judgement is the safety engineer’s.'));
  return lines.join('\n')+stamp();}

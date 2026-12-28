@@ -4,7 +4,9 @@
 const LS='hseye-saudi-obligations-v19';let lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
 let store={list:null};try{store=JSON.parse(localStorage.getItem(LS)||'{}');}catch(e){}
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const t=(a,e)=>lang==='en'?e:a,today=()=>new Date().toISOString().slice(0,10);
+const t=(a,e)=>lang==='en'?e:a,
+SAMPLE_EN={'موقع افتراضي أ':'Sample site A','موقع افتراضي ب':'Sample site B','مسؤول افتراضي':'Sample owner','حالة توثيق لياقة داخل عين السلامة':'Fitness-documentation status inside HSEye','تدريب إخلاء موثق':'Documented evacuation drill'},
+sv=v=>lang==='en'&&SAMPLE_EN[v]?SAMPLE_EN[v]:v,today=()=>new Date().toISOString().slice(0,10);
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 function isDemo(){try{return['basic','pro','consultant'].indexOf(window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo')<0;}catch(e){return true;}}
 if(!store.list){store.list=S.SAMPLE.map((a,i)=>Object.assign({uid:'SO-S'+i},a));save();}
@@ -12,7 +14,7 @@ function own(){return store.list.filter(a=>!a.sample);}
 function demoNote(){return isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 تقييمات خاصة.','Demo: stamped reports, up to 10 own assessments.')+'</p>':'';}
 function statusLabel(s){return{compliant:t('ممتثل ✓','Compliant ✓'),partial:t('جزئي ⚠','Partial ⚠'),
  noncompliant:t('غير ممتثل ⛔','Noncompliant ⛔'),na:t('لا ينطبق','Not applicable'),unassessed:t('غير مقيّم','Unassessed')}[s]||s;}
-function report(){return S.reportText(store.list,today(),{demo:isDemo()});}
+function report(){return S.reportText(store.list,today(),{demo:isDemo(),lang:lang});}
 function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
  else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
 function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
@@ -29,13 +31,13 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<button type="button" class="alt" id="soPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<h3>'+t('مكتبة الالتزامات','Obligations library')+' ('+S.OBLIGATIONS.length+')</h3>'+
  S.OBLIGATIONS.map(o=>'<div class="rec-card"><p><strong>'+o.id+' — '+esc(lang==='en'?o.en:o.ar)+'</strong></p><p>'+esc(lang==='en'?o.needEn:o.needAr)+'</p>'+
- '<p class="meta">'+esc(o.source)+' · <a href="'+o.url+'" target="_blank" rel="noopener">'+o.url+'</a></p></div>').join('')+
+ '<p class="meta">'+esc(lang==='en'?(o.sourceEn||o.source):o.source)+' · <a href="'+o.url+'" target="_blank" rel="noopener">'+o.url+'</a></p></div>').join('')+
  '<h3>'+t('تقييمات المواقع','Site assessments')+' ('+store.list.length+')</h3>'+
  store.list.map(a=>{const o=S.OBLIGATIONS.find(x=>x.id===a.obligationId)||{};const ca=S.correctiveAction(a);
-  return'<div class="rec-card"><p><strong>'+a.obligationId+' '+esc(lang==='en'?o.en:o.ar)+'</strong> <span class="meta">'+esc(a.site)+(a.sample?' · '+t('عينة افتراضية','sample'):'')+'</span></p>'+
-  '<p class="meta"><strong>'+esc(statusLabel(a.status))+'</strong> · '+t('مسؤول ','Owner ')+esc(a.owner||'—')+
-  ' · '+t('دليل ','Evidence ')+esc(a.evidence||t('لا دليل','none'))+' · '+t('مراجعة قادمة ','Next review ')+esc(S.nextReview(a.assessedDate)||'—')+'</p>'+
-  (ca?'<p class="note">⛔ '+esc(ca.description)+' — '+esc(ca.owner)+' — '+esc(ca.due||t('حدد موعدًا','set a due date'))+'</p>':'')+
+  return'<div class="rec-card"><p><strong>'+a.obligationId+' '+esc(lang==='en'?o.en:o.ar)+'</strong> <span class="meta">'+esc(sv(a.site))+(a.sample?' · '+t('عينة افتراضية','sample'):'')+'</span></p>'+
+  '<p class="meta"><strong>'+esc(statusLabel(a.status))+'</strong> · '+t('مسؤول ','Owner ')+esc(sv(a.owner||'—'))+
+  ' · '+t('دليل ','Evidence ')+esc(a.evidence?sv(a.evidence):t('لا دليل','none'))+' · '+t('مراجعة قادمة ','Next review ')+esc(S.nextReview(a.assessedDate)||'—')+'</p>'+
+  (ca?'<p class="note">⛔ '+esc(lang==='en'?('Corrective action for obligation '+a.obligationId+' at '+sv(a.site)):ca.description)+' — '+esc(sv(ca.owner))+' — '+esc(ca.due||t('حدد موعدًا','set a due date'))+'</p>':'')+
   (a.sample?'':'<div class="row"><button type="button" class="small danger2" data-delso="'+esc(a.uid)+'">'+t('حذف','Delete')+'</button></div>')+'</div>';}).join('')+
  '<h3>'+t('تقييم التزام في موقع','Assess an obligation on a site')+'</h3>'+
  '<label>'+t('الالتزام','Obligation')+'</label><select id="soObl">'+S.OBLIGATIONS.map(o=>'<option value="'+o.id+'">'+o.id+' — '+esc(lang==='en'?o.en:o.ar)+'</option>').join('')+'</select>'+

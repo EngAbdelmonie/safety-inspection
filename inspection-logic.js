@@ -870,7 +870,7 @@
     ];
     if (opts.companyName) meta.unshift([t.company, opts.companyName]);
     let h = '<div class="rpt" dir="' + (en ? 'ltr' : 'rtl') + '">';
-    h += '<div class="rpt-head"><img class="rpt-logo" src="logo-full.png" alt="">' +
+    h += '<div class="rpt-head"><img class="rpt-logo" src="logo-full-2026.svg" alt="">' +
       '<div class="rpt-brandwrap"><div class="rpt-brand">' + escHtml(t.brand) + '</div>' +
       '<div class="rpt-tag">' + escHtml(t.tag) + '</div></div>' +
       (opts.demo ? '<span class="rpt-stamp">' + escHtml(t.stamp) + '</span>' : '') + '</div>';
@@ -1078,7 +1078,7 @@
       st_documenting_photo: 'جارٍ توثيق الصورة (الموقع + الختم + البصمة)…', st_frame_saved: 'تم حفظ لقطة موثقة ✓ — الوقت: {t} · الموقع: {l}', st_frame_saved_hash: ' · البصمة: {h}…', st_frame_saved_nohash: ' · البصمة: غير متاحة في هذا المتصفح',
       st_photo_fail: 'تعذّر توثيق الصورة: {e}', st_live_unsupported: 'هذا المتصفح لا يدعم التسجيل المباشر (MediaRecorder). استخدم «رفع فيديو مسجل» بكاميرا الجوال بدلًا منه.',
       st_recording: 'الجولة جارية — لفّ بالموقع وصوّر الأخطار، ثم اضغط «إيقاف الجولة». تُلتقط لقطة موثقة من البث الحي كل ٣ ثوانٍ تقريبًا أثناء الجولة نفسها وتُحفظ فورًا — لا تعتمد على فكّ ملف الفيديو.',
-      st_camera_fail: 'تعذّر فتح الكاميرا: {e}', st_extracting: 'جارٍ استخراج لقطات الفيديو وتوثيقها (قد يستغرق وقتًا حسب طول الفيديو)…', st_extract_progress: 'جارٍ الاستخراج والتوثيق… {a} / {t} لقطة',
+      st_camera_fail: 'تعذّر فتح الكاميرا: {e}', st_err_no_camera: 'لا توجد كاميرا متاحة على هذا الجهاز — استخدم «صورة واحدة» أو ارفع فيديو مسجلًا', st_err_camera_denied: 'إذن الكاميرا مرفوض — اسمح بالكاميرا من إعدادات المتصفح ثم حاول مجددًا', st_err_camera_busy: 'الكاميرا مشغولة بتطبيق آخر — أغلقه ثم حاول مجددًا', st_err_camera_unsupported: 'إعدادات الكاميرا المطلوبة غير مدعومة على هذا الجهاز', st_err_generic: 'حدث خطأ غير متوقع — حاول مجددًا', st_extracting: 'جارٍ استخراج لقطات الفيديو وتوثيقها (قد يستغرق وقتًا حسب طول الفيديو)…', st_extract_progress: 'جارٍ الاستخراج والتوثيق… {a} / {t} لقطة',
       st_extracted: 'تم استخراج وتوثيق {n} لقطة من الفيديو ✓ (لقطة كل ٣ ثوانٍ، بحد أقصى {m} لقطة). الموقع المسجل: {l}', st_video_fail: 'تعذّر استخراج اللقطات: {e}',
       st_video_read_fail: 'تعذّرت قراءة هذا الفيديو — قد يكون الملف تالفًا أو بصيغة/ترميز لا يدعمه هذا المتصفح. جرّب فيديو آخر، أو سجّل الجولة مباشرة من داخل التطبيق.',
       st_video_duration_fail: 'تعذّر تحديد مدة الفيديو حتى بعد محاولة الإصلاح التلقائي والاستخراج أثناء التشغيل (بعض تسجيلات WebM لا تحمل مدة مدمجة). جرّب تسجيلًا جديدًا من داخل التطبيق أو ارفع الفيديو بصيغة MP4.',
@@ -1201,7 +1201,7 @@
       st_documenting_photo: 'Documenting the photo (location + stamp + fingerprint)…', st_frame_saved: 'Documented frame saved ✓ — Time: {t} · Location: {l}', st_frame_saved_hash: ' · Fingerprint: {h}…', st_frame_saved_nohash: ' · Fingerprint: unavailable in this browser',
       st_photo_fail: 'Could not document the photo: {e}', st_live_unsupported: 'This browser does not support live recording (MediaRecorder). Use “Upload recorded video” with the phone camera instead.',
       st_recording: 'Tour in progress — walk the site and film the hazards, then press “Stop tour”. A documented frame is captured from the live stream roughly every 3 seconds during the tour itself and saved immediately — it never depends on decoding the video file.',
-      st_camera_fail: 'Could not open the camera: {e}', st_extracting: 'Extracting and documenting video frames (this may take a while depending on video length)…', st_extract_progress: 'Extracting & documenting… frame {a} / {t}',
+      st_camera_fail: 'Could not open the camera: {e}', st_err_no_camera: 'No camera is available on this device — use “Single photo” or upload a recorded video', st_err_camera_denied: 'Camera permission was denied — allow the camera in browser settings and try again', st_err_camera_busy: 'The camera is busy in another app — close it and try again', st_err_camera_unsupported: 'The requested camera settings are not supported on this device', st_err_generic: 'An unexpected error occurred — please try again', st_extracting: 'Extracting and documenting video frames (this may take a while depending on video length)…', st_extract_progress: 'Extracting & documenting… frame {a} / {t}',
       st_extracted: 'Extracted and documented {n} frames from the video ✓ (one frame every 3 seconds, max {m} frames). Recorded location: {l}', st_video_fail: 'Could not extract frames: {e}',
       st_video_read_fail: 'Could not read this video — the file may be damaged or in a format/codec this browser does not support. Try another video, or record the tour directly inside the app.',
       st_video_duration_fail: 'Could not determine the video duration even after the automatic repair attempt and playback extraction (some WebM recordings carry no embedded duration). Try a new recording from inside the app, or upload the video as MP4.',

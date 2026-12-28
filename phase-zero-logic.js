@@ -99,7 +99,7 @@ function csvTemplate(lang){return lang==='en'
  ?'description,owner,due,severity,status\n"Replace damaged cable guard","Maintenance lead",2026-12-30,high,open\n'
  :'الوصف,المسؤول,الموعد,الخطورة,الحالة\n"استبدال واقي كابل تالف","مسؤول الصيانة",2026-12-30,عالية,مفتوحة\n';}
 /* Reminders from dated open work. Closed/done rows never remind. */
-function collectReminders(stores,now){
+function collectReminders(stores,now,lang){ const en=lang==='en';
  const t=now?new Date(now).getTime():Date.now();const out=[];
  const add=(source,title,owner,due,status)=>{
   if(!due||/closed|done|verified|مغلق|منجز|تم التحقق/i.test(String(status||'')))return;
@@ -112,7 +112,7 @@ function collectReminders(stores,now){
  const insp=stores&&stores.inspection||{};
  (insp.records||[]).forEach(r=>add('actions',r.description,r.owner,r.dueAt,r.closedAt?'closed':r.status));
  const capa=stores&&stores.capa||{};
- (capa.actions||capa.items||[]).forEach(r=>add('capa',r.title||r.description||r.action,r.owner,r.dueDate||r.due,r.status));
+ (capa.actions||capa.items||[]).forEach(r=>add('capa',en?(r.titleEn||r.title||r.description||r.action):(r.title||r.description||r.action),en?(r.ownerEn||r.owner):r.owner,r.dueDate||r.due,r.status));
  const kd=stores&&stores.knownDefect||{};
  (kd.defects||kd.items||[]).forEach(r=>add('known-defect',r.title||r.description||r.location,r.repairOwner||r.owner,r.repairDate||r.due,r.status));
  const oh=stores&&stores.outsideHoarding||{};
@@ -198,17 +198,17 @@ function inventoryRows(read,lang){
  }
  return rows;
 }
-function weeklySummary(stores,now){
+function weeklySummary(stores,now,lang){
  const insp=stores&&stores.inspection||{};const records=insp.records||[];
  const t=now?new Date(now).getTime():Date.now();
  const closed=records.filter(r=>r.closedAt||/closed|مغلق/i.test(String(r.status||''))).length;
  const overdue=records.filter(r=>!r.closedAt&&r.dueAt&&new Date(r.dueAt).getTime()<t).length;
- const reminders=collectReminders(stores,now);
+ const reminders=collectReminders(stores,now,lang);
  return{site:insp.site||'',inspector:insp.inspector||'',total:records.length,open:records.length-closed,closed,overdue,
   reminders:reminders.length,generatedAt:new Date(t).toISOString()};
 }
 function weeklyText(stores,lang,now){
- const en=lang==='en',s=weeklySummary(stores,now),items=collectReminders(stores,now);
+ const en=lang==='en',s=weeklySummary(stores,now,lang),items=collectReminders(stores,now,lang);
  const L=[en?'HSEye weekly management pack':'ملف إدارة أسبوعي — عين السلامة HSEye',
   (en?'Site: ':'الموقع: ')+(s.site||'—'),(en?'Engineer: ':'المهندس: ')+(s.inspector||'—'),
   (en?'Actions total/open/closed/overdue: ':'الإجراءات إجمالي/مفتوحة/مغلقة/متأخرة: ')+[s.total,s.open,s.closed,s.overdue].join(' / '),''];

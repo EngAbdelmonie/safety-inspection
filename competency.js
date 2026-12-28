@@ -7,6 +7,8 @@ const LS='hseye-competency-v21';let lang=localStorage.getItem('safety-inspection
 let store={list:null,required:{}};try{store=Object.assign(store,JSON.parse(localStorage.getItem(LS)||'{}'));}catch(e){}
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const t=(a,e)=>lang==='en'?e:a;
+const SAMPLE_EN={'تفتيش افتراضي H-101':'Sample inspection H-101','تصريح افتراضي P-204':'Sample permit P-204','تفتيش افتراضي H-317':'Sample inspection H-317','ملاحظة افتراضية O-88':'Sample observation O-88','تصريح افتراضي L-12':'Sample permit L-12','مشرف افتراضي':'Sample supervisor'};
+const sv=v=>lang==='en'&&SAMPLE_EN[v]?SAMPLE_EN[v]:v;
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 function isDemo(){try{return['basic','pro','consultant'].indexOf(window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo')<0;}catch(e){return true;}}
 if(!store.list){store.list=C.SAMPLE.map((a,i)=>Object.assign({uid:'CP-S'+i},a));save();}
@@ -36,7 +38,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<div class="row"><button type="button" class="alt" id="cpReqSave">'+t('احفظ المطلوب','Save required counts')+'</button></div>'+
  '<h3>'+t('الممارسات المحفوظة','Saved practices')+' ('+store.list.length+')</h3>'+
  store.list.map(p=>{const tk=C.taskById(p.task);return '<div class="rec-card"><p><strong>'+esc(personName(p))+'</strong> <span class="meta">'+esc(tk?(lang==='en'?tk.en:tk.ar):p.task)+' · '+esc(p.date)+(p.sample?' · '+t('عينة افتراضية','sample'):'')+'</span></p>'+
-  '<p class="meta">'+t('الدليل: ','Evidence: ')+esc(p.evidence)+' · '+t('المشرف: ','Supervisor: ')+esc(p.supervisor)+'</p>'+
+  '<p class="meta">'+t('الدليل: ','Evidence: ')+esc(sv(p.evidence))+' · '+t('المشرف: ','Supervisor: ')+esc(sv(p.supervisor))+'</p>'+
   (p.sample?'':'<div class="row"><button type="button" class="small danger2" data-delcp="'+esc(p.uid)+'">'+t('حذف','Delete')+'</button></div>')+'</div>';}).join('')+
  '<h3>'+t('ممارسة موثقة جديدة','New documented practice')+'</h3>'+
  '<label>'+t('اسم الشخص','Person name')+'</label><input id="cp_person" type="text">'+

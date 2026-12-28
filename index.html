@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#f69d12">
+<meta name="theme-color" content="#0F2D5B">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://api.whatsapp.com https://wa.me">
 <title>عين السلامة | HSEye</title>
@@ -11,9 +11,9 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
   :root{
-    --navy:#0a1e42; --navy2:#071630; --green:#1b9475; --green-d:#0e6b52; --mint:#cdebe3;
-    --amber:#f69d12; --amber-l:#f2b01e; --amber-d:#d96d1c;
-    --ink:#0a1e42; --muted:#5a6b7f; --line:#d9e7e1; --bg:#ffffff; --card:#fff;
+    --navy:#0f2d5b; --navy2:#0B2144; --green:#22c55e; --green-d:#15803d; --mint:#dff5e6;
+    --amber:#f97316; --amber-l:#fb923c; --amber-d:#ea580c;
+    --ink:#0f2d5b; --muted:#5a6b7f; --line:#d9e7e1; --bg:#ffffff; --card:#fff;
     --green-bg:#e4f4ed; --red:#b42318; --red-bg:#fdeceb; --orange:#c2410c;
     --shadow:0 1px 2px rgba(10,30,66,.05),0 4px 14px rgba(10,30,66,.06);
     --radius:14px;
@@ -209,7 +209,7 @@
   button.counter{font:inherit;cursor:pointer;width:100%}
   .rec-card.flash{outline:3px solid var(--amber)}
   /* مرحلة ٤: فهرس مجالات لاصق + «الكل مطابق» بتأكيد + حالات فارغة بفعل */
-  .cat-index{position:sticky;top:52px;z-index:15;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:8px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;overflow-x:hidden;overflow-y:visible;max-width:100%}
+  .cat-index{position:static;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:8px;margin-bottom:12px;display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;max-width:100%;max-height:98px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
   .cat-chip{flex:0 0 auto;min-height:48px;min-width:48px;border:1px solid #b7cdc4;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13.5px;font-weight:700;color:var(--navy2);cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1.35;text-align:start}
   .cat-chip .chip-top{display:flex;align-items:center;gap:6px;white-space:nowrap}
   .cat-chip .chip-pct{color:var(--green-d);font-weight:900}
@@ -227,7 +227,7 @@
   .empty-state svg{width:40px;height:40px;color:var(--green);margin-bottom:6px}
   .empty-state p{margin:0 auto 12px;font-size:15px;color:var(--muted);line-height:1.8;max-width:420px}
   .empty-state button{border:0;border-radius:9px;padding:10px 16px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;background:var(--green-d);color:#fff;min-height:48px;min-width:48px}
-  .modal-overlay{display:none;position:fixed;inset:0;z-index:40;background:rgba(7,22,48,.55);align-items:center;justify-content:center;padding:16px}
+  .modal-overlay{display:none;position:fixed;inset:0;z-index:90;overflow-y:auto;background:rgba(7,22,48,.55);align-items:center;justify-content:center;padding:16px}
   .modal-overlay.show{display:flex}
   .modal-box{background:#fff;border-radius:16px;max-width:440px;width:100%;padding:20px;box-shadow:0 18px 50px rgba(7,22,48,.35)}
   .modal-box h2{margin:0 0 10px;font-size:17px;color:var(--navy2);line-height:1.6}
@@ -276,39 +276,39 @@
   #reportStyled{margin-top:12px}
   .rpt{color:var(--navy2);font-size:14.5px;line-height:1.75}
   .rpt h2,.rpt h3,.rpt h4,.rpt-brand{font-family:"Noto Kufi Arabic","Segoe UI",Tahoma,sans-serif}
-  .rpt-head{display:flex;align-items:center;gap:12px;border-bottom:4px solid var(--amber,#F69D12);padding-bottom:8px;flex-wrap:wrap}
+  .rpt-head{display:flex;align-items:center;gap:12px;border-bottom:4px solid var(--amber,#F97316);padding-bottom:8px;flex-wrap:wrap}
   .rpt-logo{height:56px;width:auto}
   .rpt-brandwrap{flex:1;min-width:160px}
-  .rpt-brand{font-size:20px;font-weight:900;color:var(--green-d,#0E6B52)}
+  .rpt-brand{font-size:20px;font-weight:900;color:var(--green-d,#15803D)}
   .rpt-tag{color:var(--muted);font-size:13px}
   .rpt-stamp{border:2px solid var(--red,#c0392b);color:var(--red,#c0392b);border-radius:8px;padding:2px 10px;font-weight:900;transform:rotate(-2deg);white-space:nowrap}
   .rpt-title{font-size:22px;margin:12px 0 2px}
   .rpt-sub{color:var(--muted);margin:0 0 8px;font-size:13px}
   .rpt-demo{color:var(--red,#c0392b);font-weight:800}
   .rpt-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
-  .rpt-meta div,.rpt-kpi div{background:#eef7f3;border:1px solid #cdebe3;border-radius:8px;padding:6px 9px;min-width:0;overflow-wrap:anywhere}
-  .rpt-meta b{display:block;color:var(--green-d,#0E6B52);font-size:13px}
-  .rpt-h{background:linear-gradient(90deg,#0E6B52,#1B9475);color:#fff;border-radius:8px;padding:4px 11px;font-size:15px;margin:14px 0 7px;break-after:avoid}
-  .rpt-cat{margin:10px 0 4px;font-size:14px;color:var(--green-d,#0E6B52);break-after:avoid}
+  .rpt-meta div,.rpt-kpi div{background:#eef7f3;border:1px solid #dff5e6;border-radius:8px;padding:6px 9px;min-width:0;overflow-wrap:anywhere}
+  .rpt-meta b{display:block;color:var(--green-d,#15803D);font-size:13px}
+  .rpt-h{background:linear-gradient(90deg,#15803D,#22C55E);color:#fff;border-radius:8px;padding:4px 11px;font-size:15px;margin:14px 0 7px;break-after:avoid}
+  .rpt-cat{margin:10px 0 4px;font-size:14px;color:var(--green-d,#15803D);break-after:avoid}
   .rpt-p{margin:4px 0;overflow-wrap:anywhere}
   .rpt-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:8px 0}
   .rpt-kpi strong{display:block;font-size:22px;line-height:1.25}
   .rpt-kpi span{font-size:13px;color:var(--muted);font-weight:700}
-  .rpt-k-red strong{color:#c0392b}.rpt-k-amber strong{color:#b45309}.rpt-k-green strong{color:#0E6B52}
+  .rpt-k-red strong{color:#c0392b}.rpt-k-amber strong{color:#b45309}.rpt-k-green strong{color:#15803D}
   .rpt-table{width:100%;border-collapse:collapse;margin:6px 0;font-size:13.5px}
-  .rpt-table th{background:var(--navy2,#0A1E42);color:#fff;padding:5px 7px;text-align:start}
+  .rpt-table th{background:var(--navy2,#0F2D5B);color:#fff;padding:5px 7px;text-align:start}
   .rpt-table td{border-bottom:1px solid #d8e6df;padding:5px 7px;vertical-align:top;overflow-wrap:anywhere}
   .rpt-sig td{height:40px}
   .rpt-pill{border-radius:99px;padding:0 8px;font-weight:800;white-space:nowrap;font-size:13px}
   .rpt-bad{background:#fde8e5;color:#c0392b}.rpt-warn{background:#fef3c7;color:#92580a}
-  .rpt-ok{background:#dcf2e7;color:#0E6B52}.rpt-info{background:#e3ecfb;color:#0A1E42}
+  .rpt-ok{background:#dcf2e7;color:#15803D}.rpt-info{background:#e3ecfb;color:#0F2D5B}
   .rpt-finding{border:1px solid #d8e6df;border-inline-start:5px solid #c0392b;border-radius:10px;padding:8px 11px;margin:7px 0;break-inside:avoid}
   .rpt-finding p{margin:3px 0;overflow-wrap:anywhere}
   .rpt-obs{font-weight:900;color:#c0392b;direction:ltr;unicode-bidi:embed}
   .rpt-obs-pre{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #d8e6df;border-radius:10px;padding:10px;background:#f7fbf9;font:inherit;font-size:13.5px}
-  .rpt-note{border-inline-start:4px solid var(--amber,#F69D12);background:#fff8ec;border-radius:7px;padding:7px 10px}
+  .rpt-note{border-inline-start:4px solid var(--amber,#F97316);background:#fff8ec;border-radius:7px;padding:7px 10px}
   @media (max-width:480px){.rpt-meta{grid-template-columns:repeat(2,1fr)}.rpt-kpi{grid-template-columns:repeat(2,1fr)}.rpt-title{font-size:19px}}
-  .offline-card{padding:12px 16px}.offline-status{font-weight:700;margin:4px 0}.offline-status.ok{color:var(--green,#0E6B52)}.offline-status.warn{color:#b45309}.offline-persist{font-size:14px;color:var(--muted,#5b6b66);margin:2px 0}
+  .offline-card{padding:12px 16px}.offline-status{font-weight:700;margin:4px 0}.offline-status.ok{color:var(--green,#15803D)}.offline-status.warn{color:#b45309}.offline-persist{font-size:14px;color:var(--muted,#5b6b66);margin:2px 0}
 
   /* قانون ملء الشاشة 2026-12-27: المحتوى يملأ العرض والارتفاع فعليًا في كل مقاس */
   html,body{width:100%;min-height:100dvh}
@@ -363,12 +363,38 @@
     .lang-toggle button{font-size:13.5px;min-width:40px;padding:6px 2px}
     .more-btn{width:44px;height:44px}
   }
+
+  /* Brand identity 2026-12-28 (owner reference images): white base, navy #0F2D5B,
+     safety green #22C55E (dark #15803D for text), safety orange #F97316 primary CTA.
+     UI only — logic, data and features untouched. Old logo shape kept, recolored. */
+  :root{--line:#e2e8f0;--muted:#64748b;--radius:16px;--shadow:0 1px 2px rgba(15,45,91,.05),0 6px 18px rgba(15,45,91,.07)}
+  body{background:#fff;color:#0f2d5b}
+  header{background:#fff;color:#0f2d5b;border-bottom:1px solid #e2e8f0;box-shadow:0 1px 8px rgba(15,45,91,.08)}
+  header h1{color:#0f2d5b;font-size:17px}
+  header .logo img.brand-mark{background:transparent;padding:0;height:34px}
+  @media(max-width:480px){header .logo img.brand-mark{height:28px}header h1{font-size:15px}.badge{font-size:13px;padding:2px 6px}}
+  .badge{background:#f97316;color:#fff;flex:none}
+  @media(max-width:480px){header{gap:3px;padding:0 5px}header .logo{gap:3px}header .logo img.brand-mark{height:24px}header h1{font-size:13.5px}.badge{font-size:13px;padding:2px 4px}.lang-toggle button{min-width:33px;padding:6px 1px;font-size:13px}.more-btn{width:42px;height:42px;flex:none}}
+  .lang-toggle{background:#f1f5f9;border-color:#e2e8f0}
+  .lang-toggle button{color:#0f2d5b}.lang-toggle button.active{background:#0f2d5b;color:#fff}
+  .more-btn{border-color:#cbd5e1;color:#0f2d5b}
+  nav.tabs{border-top:1px solid #e2e8f0}
+  nav.tabs button.active{color:#15803d;border-top-color:#22c55e;background:#e8f7ee}
+  .card{border-color:#e2e8f0;border-radius:16px}
+  .card h2{color:#0f2d5b}.card h2 svg{color:#15803d}
+  .ctx-line{background:#e8f7ee;border-color:#bbf7d0;border-radius:16px;color:#0f2d5b}
+  .journey-grid button{border-color:#e2e8f0;border-radius:16px;background:#fff;color:#0f2d5b;box-shadow:var(--shadow)}
+  .journey-grid button:first-child{grid-column:1/-1;background:#f97316;border-color:#f97316;color:#fff;min-height:76px;font-size:19px;text-align:center}
+  .journey-grid button:nth-child(2){background:#fff;color:#0f2d5b;border-color:#e2e8f0}
+  .ring-val{stroke:#22c55e}.bar i{background:#22c55e}
+  input:focus,textarea:focus,select:focus{outline-color:rgba(34,197,94,.5);border-color:#22c55e}
+  #pinOverlay{background:linear-gradient(180deg,#fff 0%,#e8f7ee 100%)}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">
-    <img decoding="async" class="brand-mark" src="logo-mark-source.png" alt="" aria-hidden="true">
+    <img decoding="async" class="brand-mark" src="logo-mark-2026.svg" alt="" aria-hidden="true">
     <h1 data-i18n="brand">عين السلامة</h1>
   </div>
   <span class="badge" id="licBadge">Demo</span>
@@ -634,7 +660,7 @@
 </main>
 
 <div id="pinOverlay" role="dialog" aria-modal="true">
-  <img loading="lazy" decoding="async" class="pin-logo" src="logo-mark-source.png" alt="" aria-hidden="true">
+  <img loading="lazy" decoding="async" class="pin-logo" src="logo-mark-2026.svg" alt="" aria-hidden="true">
   <h2 data-i18n="pin_lock_title">أدخل رمز PIN</h2>
   <p class="pin-sub" data-i18n="pin_lock_sub"></p>
   <div class="pin-dots" id="pinDots"></div>
@@ -643,7 +669,8 @@
   <div class="lang-toggle" role="group" aria-label="Language">
     <button type="button" id="pinLangAr">عربي</button>
     <button type="button" id="pinLangEn">EN</button>
-=======
+  </div>
+</div>
 <div class="modal-overlay" id="allOkModal" role="dialog" aria-modal="true" aria-labelledby="allOkTitle">
   <div class="modal-box">
     <h2 id="allOkTitle"></h2>
@@ -796,12 +823,14 @@
   /* ---------- التنقّل ---------- */
   function showPanel(name){
     document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.getAttribute('data-panel')===name));
+    if(window.HSEyeShortPages&&window.HSEyeShortPages.sync) window.HSEyeShortPages.sync(name);
     document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.getAttribute('data-panel')===name));
     window.scrollTo({top:0});
     if(name==='report') genReport();
     if(name==='camera'){ renderFrames(); renderSuggestions(); }
     if(name==='actions'){ renderActions(); }
   }
+  window.showPanel=showPanel;
   document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>showPanel(b.getAttribute('data-panel'))));
   $('goInspect').addEventListener('click',()=>showPanel('inspect'));
   $('goCamera').addEventListener('click',()=>showPanel('camera'));
@@ -983,7 +1012,7 @@
     const ctx=out.getContext('2d'); ctx.drawImage(srcCanvas,0,0);
     const barH=Math.max(64,Math.round(h*0.11));
     ctx.fillStyle='rgba(6,55,63,0.92)'; ctx.fillRect(0,h-barH,w,barH);
-    ctx.fillStyle='#f69d12'; ctx.fillRect(0,h-barH,w,4);
+    ctx.fillStyle='#f97316'; ctx.fillRect(0,h-barH,w,4);
     const fs=Math.max(15,Math.round(barH/4.4));
     ctx.fillStyle='#fff'; ctx.font='bold '+fs+'px Tahoma, Arial, sans-serif';
     if(lang==='ar'){ ctx.textAlign='right'; ctx.direction='rtl'; } else { ctx.textAlign='left'; ctx.direction='ltr'; }
@@ -1004,8 +1033,17 @@
     await IDB.put(frame.id,blob); frames.push(frame); saveFramesMeta();
     return frame;
   }
+  function errText(err){ const n=err&&err.name;
+    if(n==='NotFoundError'||n==='DevicesNotFoundError') return T.st_err_no_camera;
+    if(n==='NotAllowedError'||n==='SecurityError'||n==='PermissionDeniedError') return T.st_err_camera_denied;
+    if(n==='NotReadableError'||n==='TrackStartError') return T.st_err_camera_busy;
+    if(n==='OverconstrainedError') return T.st_err_camera_unsupported;
+    if(lang==='en') return (err&&err.message)||String(err||'');
+    return T.st_err_generic; }
   function setCamStatus(msg,kind){ const w=$('camStatus'); w.textContent=msg||''; w.className='warn'+(msg?' show':'')+(kind==='err'?' err':kind==='ok'?' ok':''); }
-  function setAiStatus(msg,kind){ const w=$('aiStatus'); w.textContent=msg||''; w.className='warn'+(msg?' show':'')+(kind==='err'?' err':kind==='ok'?' ok':''); }
+  function setAiStatus(msg,kind){ const w=$('aiStatus'); w.textContent=msg||''; w.className='warn'+(msg?' show':'')+(kind==='err'?' err':kind==='ok'?' ok':'');
+    const cam=document.querySelector('.panel[data-panel="camera"]');
+    if(msg&&cam&&cam.classList.contains('active')) setCamStatus(msg,kind); }
 
   /* ---------- التقاط صورة واحدة ---------- */
   $('photoBtn').addEventListener('click',()=>$('photoInput').click());
@@ -1018,8 +1056,8 @@
       const c=document.createElement('canvas'); const scale=Math.min(1,1280/bmp.width); c.width=Math.round(bmp.width*scale); c.height=Math.round(bmp.height*scale);
       c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
       const f=await storeStampedFrame(c,new Date().toISOString(),loc,'photo',0);
-      renderFrames(); setCamStatus(fill(T.st_frame_saved,{t:fmtDT(f.capturedAtISO),l:locText(f)})+(f.hash?fill(T.st_frame_saved_hash,{h:f.hash.slice(0,16)}):T.st_frame_saved_nohash),'ok');
-    }catch(err){ setCamStatus(fill(T.st_photo_fail,{e:err.message||err}),'err'); }
+      renderFrames(); { const ai=$('aiStatus'); if(ai){ ai.textContent=''; ai.className='warn'; } } setCamStatus(fill(T.st_frame_saved,{t:fmtDT(f.capturedAtISO),l:locText(f)})+(f.hash?fill(T.st_frame_saved_hash,{h:f.hash.slice(0,16)}):T.st_frame_saved_nohash),'ok');
+    }catch(err){ setCamStatus(fill(T.st_photo_fail,{e:errText(err)}),'err'); }
   });
 
   /* ---------- جولة فيديو مباشرة: اللقطات تُلتقط من البث الحي نفسه أثناء التسجيل ----------
@@ -1093,7 +1131,7 @@
       liveCaptureTimer=setInterval(captureLiveFrame,3000);
       $('liveBtn').style.display='none'; $('liveStopBtn').style.display='';
       setCamStatus(T.st_recording);
-    }catch(err){ stopLiveCaptureTimer(); setCamStatus(fill(T.st_camera_fail,{e:err.message||err}),'err'); }
+    }catch(err){ stopLiveCaptureTimer(); setCamStatus(fill(T.st_camera_fail,{e:errText(err)}),'err'); }
   });
   $('liveStopBtn').addEventListener('click',()=>{ stopLiveCaptureTimer(); if(mediaRecorder&&mediaRecorder.state!=='inactive') mediaRecorder.stop(); });
   $('videoBtn').addEventListener('click',()=>$('videoInput').click());
@@ -1295,7 +1333,7 @@
     renderSuggestions();
     setAiStatus(totalFound?fill(T.st_ai_done_found,{n:totalFound}):T.st_ai_done_none, totalFound?'ok':'');
   }
-  $('analyzeAllBtn').addEventListener('click',()=>{ if(!frames.length){ setAiStatus(T.st_ai_no_frames,'err'); return; } analyzeFrames(frames); });
+  $('analyzeAllBtn').addEventListener('click',()=>{ if(!frames.length){ loadFramesMeta(); if(frames.length) renderFrames(); } if(!frames.length){ setAiStatus(T.st_ai_no_frames,'err'); return; } analyzeFrames(frames); });
 
   /* ---------- مراجعة الاقتراحات ---------- */
   function renderSuggestions(){
@@ -1408,7 +1446,7 @@
       if(!res.ok) throw new Error(lang==='en'?(res.errorEn||res.error):res.error);
       records[i]=res.record; save(); renderFrames(); renderRecords();
       setCamStatus(T.st_closed_ok,'ok');
-    }catch(err){ setCamStatus(fill(T.st_close_fail,{e:err.message||err}),'err'); }
+    }catch(err){ setCamStatus(fill(T.st_close_fail,{e:errText(err)}),'err'); }
   });
 
   /* ---------- v6: ترخيص HSEye (أكواد موقعة ECDSA + بصمة جهاز محلية) ---------- */
@@ -1416,7 +1454,7 @@
   const BRAND_LS='hseye-brand';
   const SALT_LS='hseye-device-salt';
   let licenceRecord=null, deviceFp=null, licenceState={active:false,tier:'demo',reason:'none'};
-  let brand={name:'',logo:''};
+  let brand={name:'',logo:''}; let brandNameDirty=false;
   function currentTier(){ return licenceState&&licenceState.tier?licenceState.tier:'demo'; }
   window.HSEyeCurrentTier=function(){ return currentTier(); };
   window.HSEyeTierFeatures=function(){ return L.tierFeatures(currentTier()); };
@@ -1450,7 +1488,7 @@
     }
     const feat=L.tierFeatures(currentTier());
     const bn=$('brandName'), bl=$('brandLogo'), bs=$('brandSaveBtn'), lock=$('brandLockNote');
-    if(bn){ bn.disabled=!feat.whiteLabel; if(document.activeElement!==bn) bn.value=brand.name||''; }
+    if(bn){ bn.disabled=!feat.whiteLabel; if(!brandNameDirty&&document.activeElement!==bn) bn.value=brand.name||''; }
     if(bl) bl.disabled=!feat.whiteLabel;
     if(bs) bs.disabled=!feat.whiteLabel;
     if(lock){ if(feat.whiteLabel){ lock.textContent=''; lock.className='warn'; } else { lock.textContent=T.lic_brand_locked; lock.className='warn show'; } }
@@ -1478,6 +1516,7 @@
       genReport();
     }catch(err){ setLicStatus(T.lic_err_invalid,'err'); }
   });
+  $('brandName').addEventListener('input',()=>{ brandNameDirty=true; });
   $('brandLogo').addEventListener('change',async e=>{
     const file=e.target.files[0]; if(!file) return;
     try{
@@ -1485,12 +1524,12 @@
       const scale=Math.min(1,300/bmp.width); const c=document.createElement('canvas');
       c.width=Math.round(bmp.width*scale); c.height=Math.round(bmp.height*scale);
       c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
-      brand.logo=c.toDataURL('image/png'); renderLicence();
+      brand.logo=c.toDataURL('image/png'); if($('brandName').value.trim()) brandNameDirty=true; renderLicence();
     }catch(err){}
   });
   $('brandSaveBtn').addEventListener('click',()=>{
     if(!L.tierFeatures(currentTier()).whiteLabel){ setBrandStatus(T.lic_brand_locked,'err'); return; }
-    brand.name=$('brandName').value.trim();
+    brand.name=$('brandName').value.trim(); brandNameDirty=false;
     try{ localStorage.setItem(BRAND_LS,JSON.stringify(brand)); }catch(e){}
     setBrandStatus(T.lic_brand_saved,'ok'); genReport();
   });
@@ -1679,5 +1718,6 @@
 <script src="risk-assessment.js"></script>
 <script src="short-pages.js"></script>
 <script src="desktop-sidebar.js"></script>
+<script src="brand-match.js"></script>
 </body>
 </html>

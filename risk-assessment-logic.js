@@ -16,7 +16,7 @@ const SEVERITY=[{v:1,ar:'طفيفة',en:'Negligible'},{v:2,ar:'بسيطة',en:'M
 const clean=s=>String(s==null?'':s).trim();
 const score=(l,s)=>{l=parseInt(l,10);s=parseInt(s,10);return(l>=1&&l<=5&&s>=1&&s<=5)?l*s:null;};
 function band(n,lang){const en=lang==='en';if(n==null)return{label:en?'Not scored':'غير مقيّم',color:'#e8eef2',key:'none'};
- if(n<=4)return{label:en?'Low':'منخفض',color:'#cdebe3',key:'low'};
+ if(n<=4)return{label:en?'Low':'منخفض',color:'#dff5e6',key:'low'};
  if(n<=9)return{label:en?'Medium':'متوسط',color:'#fef3c7',key:'medium'};
  if(n<=16)return{label:en?'High':'عالٍ',color:'#fed7aa',key:'high'};
  return{label:en?'Extreme':'قصوى',color:'#fecaca',key:'extreme'};}

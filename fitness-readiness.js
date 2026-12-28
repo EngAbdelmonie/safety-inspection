@@ -12,6 +12,8 @@ try{store=JSON.parse(localStorage.getItem(LS)||'{}');}catch(e){store={};}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const t=(ar,en)=>lang==='en'?en:ar;
+const SAMPLE_EN={'عامل افتراضي ١':'Sample worker 1','عامل افتراضي ٢':'Sample worker 2','عامل افتراضي ٣':'Sample worker 3','عامل افتراضي ٤':'Sample worker 4','مشغّل رافعة':'Crane operator','لحّام':'Welder','عامل ارتفاعات':'Height worker','نجار':'Carpenter','برج أ':'Tower A','برج ب':'Tower B'};
+const sv=v=>lang==='en'&&SAMPLE_EN[v]?SAMPLE_EN[v]:v;
 const today=()=>new Date().toISOString().slice(0,10);
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 function isDemo(){try{const tier=window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo';
@@ -28,8 +30,8 @@ function statusLabel(w){const s=F.statusOf(w,today());
   :s==='expired'?t('منتهٍ ⛔','Expired ⛔')
   :t('غير موثّق ⛔','Undocumented ⛔');}
 function card(w){
- return '<div class="rec-card"><p><strong>'+esc(w.name)+'</strong> <span class="meta">'+
-  esc(w.role)+' · '+esc(w.site)+(w.sample?' · '+t('عينة افتراضية','sample'):'')+'</span></p>'+
+ return '<div class="rec-card"><p><strong>'+esc(sv(w.name))+'</strong> <span class="meta">'+
+  esc(sv(w.role))+' · '+esc(sv(w.site))+(w.sample?' · '+t('عينة افتراضية','sample'):'')+'</span></p>'+
  '<p class="meta"><strong>'+esc(statusLabel(w))+'</strong>'+
  (w.documentedDate?' · '+t('توثيق ','Documented ')+esc(w.documentedDate):'')+
  (w.expiryDate?' · '+t('ينتهي ','Expires ')+esc(w.expiryDate):'')+
@@ -39,8 +41,8 @@ function reportText(){
  if(lang==='en'){const d=F.dashboard(store.workers,today());
   const lines=['HSEye — Fitness-documentation readiness — '+today(),
    'Total '+d.total+' | Documented '+d.documented+' | Expiring '+d.expiring+' | Expired '+d.expired+' | Undocumented '+d.undocumented+' | Readiness '+d.readinessPercent+'%'];
-  if(d.highRiskUndocumented.length)lines.push('Red alert — high-risk role undocumented/expired: '+d.highRiskUndocumented.join(', '));
-  store.workers.forEach(w=>lines.push(w.name+' — '+w.role+' — '+w.site+' — '+F.statusOf(w,today())+(w.expiryDate?' — expires '+w.expiryDate:'')+(w.sample?' (sample)':'')));
+  if(d.highRiskUndocumented.length)lines.push('Red alert — high-risk role undocumented/expired: '+d.highRiskUndocumented.map(sv).join(', '));
+  store.workers.forEach(w=>lines.push(sv(w.name)+' — '+sv(w.role)+' — '+sv(w.site)+' — '+F.statusOf(w,today())+(w.expiryDate?' — expires '+w.expiryDate:'')+(w.sample?' (sample)':'')));
   lines.push('Note: internal status register for organisation and follow-up only; no medical data or test results, and no claim of an official link to Seha or any authority. Official documentation happens through the official channels themselves; the fitness decision belongs to the official medical body alone.');
   return lines.join('\n')+stamp();}
  return F.reportText(store.workers,today(),{demo:isDemo()});}
@@ -48,7 +50,7 @@ function share(text){if(navigator.share){navigator.share({text}).catch(()=>{});}
  else if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>alert(t('اتنسخ التقرير — الصقه في أي مكان.','Copied — paste it anywhere.'))).catch(()=>{});}}
 function gateHTML(){return '<h3>'+t('بوابة التصريح من جهة توثيق اللياقة — بلا زر تجاوز','Permit gate (fitness documentation) — no override button')+'</h3>'+
  '<label>'+t('العمال في التصريح','Workers on the permit')+'</label>'+
- store.workers.map(w=>'<label style="display:block;font-weight:400"><input type="checkbox" data-fgw="'+esc(w.id)+'" style="width:auto"> '+esc(w.name)+' — '+esc(w.role)+'</label>').join('')+
+ store.workers.map(w=>'<label style="display:block;font-weight:400"><input type="checkbox" data-fgw="'+esc(w.id)+'" style="width:auto"> '+esc(sv(w.name))+' — '+esc(sv(w.role))+'</label>').join('')+
  '<div class="row"><button type="button" id="frGateCheck">'+t('افحص البوابة','Check the gate')+'</button></div>'+
  '<div id="frGateResult"></div>'+
  '<p class="note">'+t('عامل واحد توثيق لياقته غير مسجل أو منتهٍ يحظر التصريح كله، ونفس الحظر يعمل داخل بوابة تصريح العمل في جواز السلامة. الحل: التوثيق أو التجديد عبر القناة الرسمية، أو استبدال العامل — لا يوجد تجاوز داخل البرنامج.',
@@ -59,15 +61,15 @@ function wireGate(){const btn=$('frGateCheck');if(!btn)return;
   if(!workers.length){$('frGateResult').innerHTML='<p class="note">'+t('اختر عاملًا واحدًا على الأقل.','Select at least one worker.')+'</p>';return;}
   const r=F.gateCheck(workers,today());
   $('frGateResult').innerHTML='<div class="rec-card"><p><strong>'+esc(lang==='en'?(r.issuable?'Permit may be issued (fitness documentation)':'BLOCKED — permit must not be issued: fitness documentation missing or expired, no override'):r.decision)+'</strong></p>'+
-   r.results.map(x=>'<p>'+esc(x.worker)+': '+(x.allowed?'✓ '+t('مسموح','allowed'):'⛔ '+t('محظور','blocked'))+
-    x.reasons.map(s=>'<br>⛔ '+esc(s)).join('')+x.warnings.map(s=>'<br>⚠ '+esc(s)).join('')+'</p>').join('')+'</div>';};}
+   r.results.map(x=>'<p>'+esc(sv(x.worker))+': '+(x.allowed?'✓ '+t('مسموح','allowed'):'⛔ '+t('محظور','blocked'))+
+    x.reasons.map(s=>'<br>⛔ '+esc(lang==='en'?(s.includes('غير مسجل')?'Fitness documentation not recorded — do not include in a permit until documented through the official channel':'Fitness documentation expired — renew through the official channel or replace the worker'):s)).join('')+x.warnings.map(s=>'<br>⚠ '+esc(lang==='en'?'Fitness documentation is expiring soon':s)).join('')+'</p>').join('')+'</div>';};}
 function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const root=$('modulesRoot');const d=F.dashboard(store.workers,today());
  root.innerHTML='<div class="card"><div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="frBack">← '+t('رجوع','Back')+'</button></div>'+
  '<h2>🩺 '+t('جاهزية توثيق اللياقة','Fitness-documentation readiness')+'</h2>'+
  '<p class="tagline">'+t('سجل حالة داخلي لكل موقع: موثّق / قرب الانتهاء / منتهٍ / غير موثّق، بتاريخ التوثيق والانتهاء ومهنة العامل، وتنبيه أحمر عند مهنة عالية المخاطر غير موثّقة. بلا أي بيانات طبية، وبلا ادعاء ربط رسمي بمنصة «صحة» أو أي جهة — التوثيق الرسمي يتم عبر القنوات الرسمية نفسها.',
   'An internal status register per site: documented / expiring / expired / undocumented, with documentation and expiry dates and the worker role, and a red alert for an undocumented high-risk role. No medical data at all, and no claim of an official link to Seha or any authority — official documentation happens through the official channels themselves.')+'</p>'+demoNote()+
- (d.alert==='red'?'<p class="note">⛔ '+t('تنبيه أحمر: مهنة عالية المخاطر غير موثّقة أو منتهية — ','Red alert: high-risk role undocumented or expired — ')+esc(d.highRiskUndocumented.join('، '))+'</p>':'')+
+ (d.alert==='red'?'<p class="note">⛔ '+t('تنبيه أحمر: مهنة عالية المخاطر غير موثّقة أو منتهية — ','Red alert: high-risk role undocumented or expired — ')+esc(lang==='en'?d.highRiskUndocumented.map(sv).join(', '):d.highRiskUndocumented.join('، '))+'</p>':'')+
  '<p class="note">'+t('إجمالي ','Total ')+d.total+' · '+t('موثّق ','Documented ')+d.documented+
  ' · '+t('قرب الانتهاء ','Expiring ')+d.expiring+' · '+t('منتهٍ ','Expired ')+d.expired+
  ' · '+t('غير موثّق ','Undocumented ')+d.undocumented+' · '+t('جاهزية ','Readiness ')+d.readinessPercent+'%</p>'+

@@ -13,13 +13,13 @@ const TYPES=[{id:'corrective',ar:'تصحيحي',en:'Corrective'},{id:'preventive
 const PRIORITIES=[{id:'high',ar:'عالية',en:'High'},{id:'medium',ar:'متوسطة',en:'Medium'},{id:'low',ar:'منخفضة',en:'Low'}];
 const SAMPLE=[
  {uid:'CAPA-S1',sample:true,source:'inspection',type:'corrective',title:'حواجز حافة غير مكتملة',titleEn:'Incomplete edge guardrails',
-  rootCause:'فحص قبل الوردية غير موثق',action:'استكمال الحواجز وتصوير الإغلاق',owner:'مشرف الموقع',due:'2026-12-20',priority:'high',
-  status:'closed',closedAt:'2026-12-19',evidence:'صورة بعد الإغلاق',effectiveness:'effective',effChecker:'مهندس السلامة',effDate:'2026-12-24'},
+  rootCause:'فحص قبل الوردية غير موثق',rootCauseEn:'Pre-shift check not documented',action:'استكمال الحواجز وتصوير الإغلاق',actionEn:'Complete the guardrails and photograph the closure',owner:'مشرف الموقع',ownerEn:'Site Supervisor',due:'2026-12-20',priority:'high',
+  status:'closed',closedAt:'2026-12-19',evidence:'صورة بعد الإغلاق',evidenceEn:'After-closure photo',effectiveness:'effective',effChecker:'مهندس السلامة',effCheckerEn:'Safety Engineer',effDate:'2026-12-24'},
  {uid:'CAPA-S2',sample:true,source:'incident',type:'preventive',title:'انزلاق وشيك عند التحميل',titleEn:'Near-miss slip at loading',
-  rootCause:'إضاءة ضعيفة ومسار غير محدد',action:'تحديد مسار مشاة وإضاءة إضافية',owner:'مسؤول المستودع',due:'2026-12-28',priority:'medium',
+  rootCause:'إضاءة ضعيفة ومسار غير محدد',rootCauseEn:'Weak lighting and no marked walkway',action:'تحديد مسار مشاة وإضاءة إضافية',actionEn:'Mark a pedestrian walkway and add lighting',owner:'مسؤول المستودع',ownerEn:'Warehouse Supervisor',due:'2026-12-28',priority:'medium',
   status:'open',closedAt:'',evidence:'',effectiveness:'pending',effChecker:'',effDate:''},
  {uid:'CAPA-S3',sample:true,source:'obligation',type:'corrective',title:'سجل تدريب ناقص التوقيعات',titleEn:'Training register missing signatures',
-  rootCause:'لا مراجعة شهرية',action:'استكمال التوقيعات ومراجعة شهرية',owner:'منسق التدريب',due:'2026-12-15',priority:'low',
+  rootCause:'لا مراجعة شهرية',rootCauseEn:'No monthly review',action:'استكمال التوقيعات ومراجعة شهرية',actionEn:'Complete the signatures and review monthly',owner:'منسق التدريب',ownerEn:'Training Coordinator',due:'2026-12-15',priority:'low',
   status:'open',closedAt:'',evidence:'',effectiveness:'pending',effChecker:'',effDate:''}];
 const blank=()=>({uid:'',source:'inspection',type:'corrective',title:'',rootCause:'',action:'',owner:'',due:'',
  priority:'medium',status:'open',closedAt:'',evidence:'',effectiveness:'pending',effChecker:'',effDate:''});

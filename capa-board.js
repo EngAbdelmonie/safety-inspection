@@ -22,11 +22,11 @@ function card(a){const overdue=a.status!=='closed'&&a.due<new Date().toISOString
  return '<div class="rec-card" style="word-break:break-word;overflow-wrap:anywhere"><p><strong>'+
   esc(lang==='en'?(a.titleEn||a.title):a.title)+'</strong>'+(a.sample?' <span class="meta">'+t('(عينة افتراضية)','(sample)')+'</span>':'')+
   '<br><span class="meta">'+esc(a.uid)+' · '+esc(a.source)+' · '+esc(a.type)+' · '+esc(a.priority)+'</span>'+
-  '<br>'+t('السبب الجذري: ','Root cause: ')+esc(clean(a.rootCause))+'<br>'+t('الإجراء: ','Action: ')+esc(clean(a.action))+
-  '<br>'+t('المسؤول: ','Owner: ')+esc(clean(a.owner))+' · '+t('الموعد: ','Due: ')+esc(a.due)+
+  '<br>'+t('السبب الجذري: ','Root cause: ')+esc(clean(lang==='en'?(a.rootCauseEn||a.rootCause):a.rootCause))+'<br>'+t('الإجراء: ','Action: ')+esc(clean(lang==='en'?(a.actionEn||a.action):a.action))+
+  '<br>'+t('المسؤول: ','Owner: ')+esc(clean(lang==='en'?(a.ownerEn||a.owner):a.owner))+' · '+t('الموعد: ','Due: ')+esc(a.due)+
   (overdue?' <strong style="color:#b00020">'+t('متأخر','Overdue')+'</strong>':'')+
   '<br>'+t('الحالة: ','Status: ')+esc(a.status)+(a.closedAt?' · '+esc(a.closedAt):'')+
-  '<br>'+t('الفعالية: ','Effectiveness: ')+esc(a.effectiveness)+(a.effChecker?' · '+esc(clean(a.effChecker))+' '+esc(a.effDate):'')+'</p>'+
+  '<br>'+t('الفعالية: ','Effectiveness: ')+esc(a.effectiveness)+(a.effChecker?' · '+esc(clean(lang==='en'?(a.effCheckerEn||a.effChecker):a.effChecker))+' '+esc(a.effDate):'')+'</p>'+
   (a.status!=='closed'
    ?'<label>'+t('دليل الإغلاق','Closure evidence')+'</label><input id="ev_'+esc(a.uid)+'">'+
     '<div class="row"><button type="button" data-close="'+esc(a.uid)+'">✓ '+t('إغلاق بالدليل','Close with evidence')+'</button></div>'
@@ -97,7 +97,7 @@ function mountHome(el){if(!el)return;lang=detectLang();
  div.innerHTML='<h2>'+t('سجل CAPA ولوحة TRIR','CAPA register & TRIR board')+'</h2>'+
  (b.overdue?'<p class="note">⛔ '+b.overdue+' '+t('إجراء متأخر يحتاج متابعة.','overdue action(s) need follow-up.')+'</p>':'')+
  '<div class="mod-grid"><button type="button" class="mod-tile" id="cbTile"><strong>🧭 '+
- t('سجل موحد بتحقق فعالية','Unified register, effectiveness-checked')+'</strong><span>'+
+ t('سجل CAPA ولوحة TRIR — سجل موحد بتحقق فعالية','CAPA register & TRIR board — unified, effectiveness-checked')+'</strong><span>'+
  t('إجراءات كل المصادر في سجل واحد على جهازك، وإغلاق بالدليل ثم تحقق فعالية منفصل، وTRIR من أرقامك.','Actions from every source in one on-device register, evidence closure then separate effectiveness check, TRIR from your numbers.')+
  '</span></button></div>'+demoNote();el.appendChild(div);
  div.querySelector('#cbTile').onclick=render;}

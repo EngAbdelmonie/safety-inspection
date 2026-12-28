@@ -1,0 +1,16 @@
+import assert from 'node:assert';import fs from 'node:fs';import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);const X=require('./excel-export-logic.js');
+let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('PASS',m);};
+const recs=Array.from({length:15},(_,i)=>({description:i===0?'=cmd injection':'obs '+i,kind:'observation',severity:'high',owner:'A',dueAt:'2020-01-01',status:i<3?'closed':'open',createdAt:'2026-12-19'}));
+const d={inspection:{site:'برج النور',date:'2026-12-19',inspector:'Eng',answers:{a:'yes',b:'no'},records:recs},documents:[{module:'risk',title:'RA',status:'saved',createdAt:'2026-12-19'}]};
+const ar=X.sheetsFromData(d,'ar',true),en=X.sheetsFromData(d,'en',false);
+ok(ar.length===6,'6 sheets incl inventory');ok(ar[0].rows[1][1]===X.DEMO_STAMP,'demo stamped');
+ok(ar[1].rows.length===11,'demo cap 10 rows');ok(en[1].rows.length===16,'paid unlimited');
+ok(!JSON.stringify(en).includes(X.DEMO_STAMP),'paid clean');
+ok(X.safeCell('=1+1').startsWith("'="),'formula injection neutralized');
+ok(X.csv(ar[1].rows).startsWith('\ufeff'),'csv BOM arabic excel');
+const bytes=X.workbook(ar,true);ok(bytes[0]===0x50&&bytes[1]===0x4b,'xlsx zip signature');
+fs.writeFileSync('/tmp/hseye-test.xlsx',bytes);
+const idx=fs.readFileSync(new URL('./index.html',import.meta.url),'utf8');
+ok(idx.includes('excel-export.js'),'ui wired');ok(!/[؀-ۿ]/.test(JSON.stringify(en.map(s=>s.name))),'EN sheet names no arabic');
+console.log('ALL PASS',n);

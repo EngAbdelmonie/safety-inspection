@@ -31,7 +31,7 @@ function labelsHtml(){const rows=H.labelRows(store.codes);
  return '<html dir="'+(lang==='en'?'ltr':'rtl')+'"><body style="font-family:sans-serif">'+
  '<h2>'+t('ملصقات أكواد الخوذة والسترة — اطبع والزق','Helmet & vest code labels — print and stick')+'</h2>'+
  '<p>'+t('البرنامج يولد ويسجل، والشركة تطبع وتلصق. الكود كبير ليُقرأ من بعيد، ونص QR اختياري أسفله.','The program generates and registers; the company prints and sticks. The code is large to read at distance, with optional QR payload below.')+'</p>'+
- rows.map(r=>'<div style="border:3px solid #0A1E42;border-radius:12px;padding:18px;margin:12px 0;text-align:center;page-break-inside:avoid">'+
+ rows.map(r=>'<div style="border:3px solid #0F2D5B;border-radius:12px;padding:18px;margin:12px 0;text-align:center;page-break-inside:avoid">'+
   '<div style="font-size:54px;font-weight:900;letter-spacing:2px">'+esc(r.code)+'</div>'+
   '<div style="font-size:18px">'+esc(r.kind==='vest'?t('سترة','Vest'):t('خوذة','Helmet'))+
   (r.employeeNo?' · '+esc(r.employeeNo):'')+'</div>'+

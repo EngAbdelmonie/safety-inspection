@@ -55,12 +55,12 @@ function close(r,inp,nowISO){
 /* Evidence-chain completeness: the 6 links a regulator/inspector would ask for. */
 function evidenceChain(r){
  const links=[
-  {id:'photo',ar:'صورة موثقة بالتاريخ',ok:!!r.photoRef},
-  {id:'requirement',ar:'مرجع اشتراط',ok:!!String(r.requirementRef||'').trim()},
-  {id:'notice',ar:'إخطار مقاول مؤرخ باسم مستلمه',ok:!!(r.noticeTo&&r.noticeAt)},
-  {id:'deadline',ar:'مهلة تصحيح محددة',ok:!!r.due},
-  {id:'outcome',ar:'إغلاق بصورة بعد أو تصعيد/إيقاف موثق',ok:r.status==='closed'?!!r.afterPhotoRef:(r.escalations.length>0||r.stopWork)},
-  {id:'signature',ar:'اسم الاستشاري المشرف',ok:!!String(r.consultant||'').trim()}];
+  {id:'photo',ar:'صورة موثقة بالتاريخ',en:'dated documented photo',ok:!!r.photoRef},
+  {id:'requirement',ar:'مرجع اشتراط',en:'requirement reference',ok:!!String(r.requirementRef||'').trim()},
+  {id:'notice',ar:'إخطار مقاول مؤرخ باسم مستلمه',en:'dated contractor notice with recipient',ok:!!(r.noticeTo&&r.noticeAt)},
+  {id:'deadline',ar:'مهلة تصحيح محددة',en:'set correction deadline',ok:!!r.due},
+  {id:'outcome',ar:'إغلاق بصورة بعد أو تصعيد/إيقاف موثق',en:'after-photo closure or documented escalation/stop-work',ok:r.status==='closed'?!!r.afterPhotoRef:(r.escalations.length>0||r.stopWork)},
+  {id:'signature',ar:'اسم الاستشاري المشرف',en:'supervising consultant name',ok:!!String(r.consultant||'').trim()}];
  const done=links.filter(l=>l.ok).length;
  return{links,done,total:links.length,complete:done===links.length};}
 function packSummary(records,todayISO){

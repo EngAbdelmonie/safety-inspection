@@ -30,18 +30,18 @@
   style.textContent =
     '.sp-hide{display:none!important}' +
     '.sp-bar{position:sticky;top:52px;z-index:18;background:#fff;border-bottom:1px solid #d9e7e1;padding:6px 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}' +
-    '.sp-bar button{min-height:48px;min-width:48px;border:1px solid #b7cdc4;background:#f0f7f3;color:#071630;border-radius:9px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;padding:7px 11px}' +
+    '.sp-bar button{min-height:48px;min-width:48px;border:1px solid #b7cdc4;background:#f0f7f3;color:#0B2144;border-radius:9px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;padding:7px 11px}' +
     '.sp-bar button:disabled{opacity:.4;cursor:default}' +
-    '.sp-title{font-weight:900;color:#071630;font-size:16px;flex:1;min-width:110px}' +
-    '.sp-index{display:flex;flex-wrap:wrap;gap:6px;overflow-x:hidden;overflow-y:visible;padding:6px 10px;background:#f7fbf9;border-bottom:1px solid #d9e7e1}' +
+    '.sp-title{font-weight:900;color:#0B2144;font-size:16px;flex:1 1 150px;min-width:0;overflow-wrap:anywhere;line-height:1.35}' +
+    '.sp-index{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overflow-y:hidden;padding:6px 10px;background:#f7fbf9;border-bottom:1px solid #d9e7e1;max-height:64px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}' +
     
-    '.sp-index button{flex:1 1 130px;white-space:normal;min-height:48px;border:1px solid #b7cdc4;background:#fff;color:#071630;border-radius:99px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer;padding:7px 12px}' +
-    '.sp-index button.on{background:#0e6b52;color:#fff;border-color:#0e6b52}' +
+    '.sp-index button{flex:0 0 auto;white-space:nowrap;min-height:48px;border:1px solid #b7cdc4;background:#fff;color:#0B2144;border-radius:99px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer;padding:7px 12px}' +
+    '.sp-index button.on{background:#15803d;color:#fff;border-color:#15803d}' +
     '.sp-hub{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}' +
-    '.sp-hub a{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #d9e7e1;border-radius:14px;padding:14px;font-weight:900;color:#071630;text-decoration:none;min-height:56px;box-shadow:0 1px 2px rgba(10,30,66,.05)}' +
+    '.sp-hub a{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #d9e7e1;border-radius:14px;padding:14px;font-weight:900;color:#0B2144;text-decoration:none;min-height:56px;box-shadow:0 1px 2px rgba(10,30,66,.05)}' +
     '@media(min-width:641px){.sp-bar,.sp-index{padding-inline:clamp(18px,2.5vw,40px)}.sp-hub{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;width:100%}.sp-hub a{min-height:72px}}' +
     '@media(min-width:1200px){.sp-bar,.sp-index{padding-inline:clamp(40px,3vw,72px)}.sp-hub{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}' +
-    '@media(max-width:640px){.sp-bar{top:52px;flex-wrap:nowrap;padding:5px 8px}.sp-bar button{min-width:44px;min-height:48px;padding:5px 7px;font-size:13.5px}.sp-title{order:0;flex:1;min-width:0;font-size:14.5px;line-height:1.35}.sp-index{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 8px}.sp-index button{width:100%;padding:6px 2px;font-size:13.5px}.hero{padding-top:12px}.full-logo{max-height:128px;width:auto}.hero h1{font-size:26px;line-height:1.35}}' +
+    '@media(max-width:640px){.sp-bar{top:52px;flex-wrap:wrap;padding:5px 8px}.sp-bar button{min-width:40px;min-height:48px;padding:5px 6px;font-size:13.5px}.sp-title{order:0;flex:1 1 120px;min-width:0;font-size:14.5px;line-height:1.35}.sp-index{padding:5px 8px}.sp-index button{width:auto;padding:6px 10px;font-size:13.5px}.hero{padding-top:12px}.full-logo{max-height:128px;width:auto}.hero h1{font-size:26px;line-height:1.35}}' +
     '@media print{.sp-bar,.sp-index,.sp-hub{display:none!important}}';
   document.head.appendChild(style);
 
@@ -310,6 +310,8 @@
       index.appendChild(b);
     });
     index.style.display = pages.length > 1 ? '' : 'none';
+    var onChip = index.querySelector('button.on');
+    if (onChip) index.scrollLeft = Math.max(0, onChip.offsetLeft - (index.clientWidth - onChip.offsetWidth) / 2);
     bar.style.display = (!isSales && state.section === 'overview') ? 'none' : '';
     if (push) {
       var h = '#/' + state.section + '/' + state.page;
@@ -329,14 +331,26 @@
     if (b) { b.click(); return; }
     document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-panel') === name); });
   }
+  var suppressSync = false;
   function go(section, page) {
     state.section = section; state.page = page || 0;
-    if (!isSales) showAppPanel(section);
+    if (!isSales) { suppressSync = true; showAppPanel(section); suppressSync = false; }
     render(true);
+  }
+  /* showPanel() in the app (more-menu, tabs, upgrade, demo, print) must
+     move the short-pages state too, or the target panel renders blank
+     under the previous section's page map. */
+  function sync(section) {
+    if (isSales || suppressSync || !section) return;
+    var r = parseRoute(location.hash);
+    var preserve = r && r.section === section && state.section === section;
+    state.section = section;
+    if (!preserve) state.page = 0;
+    render(!preserve);
   }
   function fromHash() {
     var r = parseRoute(location.hash);
-    if (r) { state.section = r.section; state.page = r.page; if (!isSales) showAppPanel(r.section); }
+    if (r) { state.section = r.section; state.page = r.page; if (!isSales) { suppressSync = true; showAppPanel(r.section); suppressSync = false; } }
     render(false);
   }
   window.addEventListener('hashchange', fromHash);
@@ -386,5 +400,5 @@
   fromHash();
   /* app init may re-show overview after direct hash load; re-apply route once */
   setTimeout(function(){ if(!isSales){ showAppPanel(state.section); render(false); } },600);
-  root.HSEyeShortPages = { go: go, render: render, state: state };
+  root.HSEyeShortPages = { go: go, render: render, sync: sync, state: state };
 })(typeof window !== 'undefined' ? window : this);

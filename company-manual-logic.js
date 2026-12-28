@@ -37,7 +37,7 @@ function findingGate(o){o=o||{};const match=matchClause(o.observation,o.clauses)
   reference:'لا يوجد بند معتمد مطابق — لا يُخترع مرجع',match};
  return{canPublishToReport:o.engineerDecision==='approved'||o.engineerDecision==='edited',reference:match.citation,match};}
 function canSaveClause(ownCount,paid){return !!paid||ownCount<DEMO_CLAUSE_LIMIT;}
-function reportText(state,opts){opts=opts||{};const clauses=state.clauses||[],findings=state.findings||[];
+function reportText(state,opts){opts=opts||{};if(opts.lang==='en'){const tour2=evaluateFreeTour(state.evidence||[]);const L=['Your company manual governs the tour — HSEye — '+(opts.today||''),'Manual: '+(state.manualName||'Unnamed')+' | Approved clauses '+(state.clauses||[]).filter(c=>c.approved).length+'/'+(state.clauses||[]).length+' | Free-tour evidence units '+tour2.units+'/'+FREE_TOUR.evidenceUnits+' | Voice notes '+tour2.voiceNotes+'/'+FREE_TOUR.voiceNotes];(state.findings||[]).forEach((f,i)=>L.push((i+1)+'. '+f.observation+' — Reference: '+f.reference+' — Severity: '+({عالية:'High',متوسطة:'Medium',منخفضة:'Low'}[f.severity]||f.severity||'Medium')+' — Owner: '+(f.owner||'—')+' — Due: '+(f.due||'—')));L.push('Note: the manual stays on the engineer device in this phase; unapproved clauses are never cited, the engineer decision is mandatory, and no legal-compliance guarantee is made. Manual rights are the user responsibility.');if(opts.demo)L.push('Demo version — HSEye Demo');return L.join('\n');}const clauses=state.clauses||[],findings=state.findings||[];
  const tour=evaluateFreeTour(state.evidence||[]);
  const lines=['دليل شركتك يحكم الجولة — HSEye — '+(opts.today||''),
   'الدليل: '+(state.manualName||'غير مسمى')+' | بنود معتمدة '+clauses.filter(c=>c.approved).length+'/'+clauses.length+

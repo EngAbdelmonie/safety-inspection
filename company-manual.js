@@ -5,13 +5,15 @@ const LS='hseye-company-manual-v19';let lang=localStorage.getItem('safety-inspec
 let store={manualName:'',clauses:null,evidence:[],findings:[]};
 try{Object.assign(store,JSON.parse(localStorage.getItem(LS)||'{}'));}catch(e){}
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const t=(a,e)=>lang==='en'?e:a,today=()=>new Date().toISOString().slice(0,10);
+const t=(a,e)=>lang==='en'?e:a,
+SAMPLE_EN={'العمل على ارتفاع':'Work at height','يفحص حزام الأمان ونقطة التثبيت قبل العمل على ارتفاع':'Inspect the harness and anchor point before working at height','المواد الكيميائية':'Chemicals','توضع الملصقات على عبوات المواد الكيميائية':'Labels are placed on chemical containers','دليل افتراضي':'Sample manual','عالية':'High','متوسطة':'Medium','منخفضة':'Low'},
+sv=v=>lang==='en'&&SAMPLE_EN[v]?SAMPLE_EN[v]:v,today=()=>new Date().toISOString().slice(0,10);
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 function isDemo(){try{return['basic','pro','consultant'].indexOf(window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo')<0;}catch(e){return true;}}
 if(!store.clauses){store.clauses=C.SAMPLE_CLAUSES.map((c,i)=>Object.assign({uid:'CM-S'+i},c));save();}
 function own(){return store.clauses.filter(c=>!c.sample);}
 function demoNote(){return isDemo()?'<p class="note">'+t('نسخة تجريبية: دليل واحد وحتى 10 بنود خاصة وتقرير مختوم. الجولة المجانية للقياس: 30 وحدة أدلة و5 ملاحظات صوتية وتقرير واحد — ليست سعرًا.','Demo: one manual, up to 10 own clauses, stamped report. Free tour for measurement: 30 evidence units, 5 voice notes, one report — not a price.')+'</p>':'';}
-function report(){return C.reportText(store,{today:today(),demo:isDemo()});}
+function report(){return C.reportText(store,{today:today(),demo:isDemo(),lang:lang});}
 function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
  else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
 function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
@@ -25,17 +27,17 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<input type="file" id="cmFile" accept=".txt,.md,text/plain">'+
  '<div class="row"><button type="button" id="cmSplit">'+t('اقترح بطاقات البنود','Propose clause cards')+'</button></div><p class="note" id="cmMsg"></p>'+
  '<h3>'+t('بطاقات البنود','Clause cards')+' ('+store.clauses.length+')</h3>'+
- store.clauses.map(c=>'<div class="rec-card"><p><strong>'+esc(c.id)+' — '+esc(c.title)+'</strong> <span class="meta">'+esc(c.source)+(c.sample?' · '+t('عينة افتراضية','sample'):'')+'</span></p><p>'+esc(c.text)+'</p>'+
+ store.clauses.map(c=>'<div class="rec-card"><p><strong>'+esc(c.id)+' — '+esc(sv(c.title))+'</strong> <span class="meta">'+esc(sv(c.source))+(c.sample?' · '+t('عينة افتراضية','sample'):'')+'</span></p><p>'+esc(sv(c.text))+'</p>'+
  '<label style="display:block;font-weight:400"><input type="checkbox" data-cmapprove="'+esc(c.uid)+'" style="width:auto"'+(c.approved?' checked':'')+'> '+t('أعتمد هذا البند للاستشهاد','I approve this clause for citation')+'</label></div>').join('')+
  '<h3>'+t('ملاحظة الجولة','Tour observation')+'</h3>'+
  '<label>'+t('الملاحظة','Observation')+'</label><textarea id="cmObs" rows="3"></textarea>'+
- '<div class="grid"><div><label>'+t('الخطورة','Severity')+'</label><select id="cmSev"><option>عالية</option><option selected>متوسطة</option><option>منخفضة</option></select></div>'+
+ '<div class="grid"><div><label>'+t('الخطورة','Severity')+'</label><select id="cmSev"><option value="عالية">'+t('عالية','High')+'</option><option value="متوسطة" selected>'+t('متوسطة','Medium')+'</option><option value="منخفضة">'+t('منخفضة','Low')+'</option></select></div>'+
  '<div><label>'+t('المسؤول','Owner')+'</label><input id="cmOwner"></div>'+
  '<div><label>'+t('موعد الإغلاق','Due date')+'</label><input id="cmDue" type="date"></div></div>'+
  '<label>'+t('نوع الدليل','Evidence type')+'</label><select id="cmEv"><option value="photo">'+t('صورة','Photo')+'</option><option value="audio">'+t('ملاحظة صوتية (دقيقة)','Voice note (1 min)')+'</option><option value="video">'+t('فيديو (دقيقة)','Video (1 min)')+'</select>'+
  '<div class="row"><button type="button" id="cmMatch">'+t('طابق مع الدليل واعرض القرار','Match against manual')+'</button></div><div id="cmResult"></div>'+
  '<h3>'+t('ملاحظات معتمدة','Approved findings')+' ('+store.findings.length+')</h3>'+
- store.findings.map(f=>'<div class="rec-card"><p>'+esc(f.observation)+'</p><p class="meta">'+esc(f.reference)+' · '+esc(f.severity)+' · '+esc(f.owner||'—')+' · '+esc(f.due||'—')+'</p></div>').join('')+
+ store.findings.map(f=>'<div class="rec-card"><p>'+esc(f.observation)+'</p><p class="meta">'+esc(f.reference)+' · '+esc(sv(f.severity))+' · '+esc(f.owner||'—')+' · '+esc(f.due||'—')+'</p></div>').join('')+
  '<div class="row"><button type="button" id="cmShare">'+t('مشاركة / نسخ التقرير','Share / copy report')+'</button>'+
  '<button type="button" class="alt" id="cmPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<p class="note">'+t('حدود صادقة: لا قراءة آلية لملفات PDF ولا تفريغ صوت في هذه المرحلة؛ النص والصوت يُدخلان يدويًا، والمطابقة اقتراح يحتاج قرار المهندس، ولا ضمان امتثال قانوني.','Honest limits: no automatic PDF parsing or voice transcription in this phase; matching is a suggestion needing the engineer decision, with no legal-compliance guarantee.')+'</p></div>';

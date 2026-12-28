@@ -10,6 +10,8 @@ try{store=JSON.parse(localStorage.getItem(LS)||'{}');}catch(e){store={};}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const t=(ar,en)=>lang==='en'?en:ar;
+const SAMPLE_EN={'الواجهة الشمالية — سقالة الدور الرابع':'North facade — fourth-floor scaffold','سقالة بلا درابزين علوي وعمال يعملون على الحافة':'Scaffold without a top guardrail and workers at the edge','اشتراطات السلامة بالمشروع — بند العمل على ارتفاع':'Project safety requirements — work-at-height clause','مدير موقع المقاول':'Contractor site manager','المالك':'Owner','أُوقف العمل وصُعّد كتابةً في نفس اليوم':'Work stopped and escalated in writing the same day','حفرة الأساسات — المحور ج':'Foundation pit — axis C','حفر عميق بلا تدعيم جانبي وبلا سلّم خروج':'Deep excavation without side support or an exit ladder','مواصفات الحفر والتدعيم بالمشروع':'Project excavation and shoring specifications','مهندس تنفيذ المقاول':'Contractor execution engineer','مدير مشروع المقاول':'Contractor project manager','تأخر التصحيح عن مهلة اليوم':'Correction missed the one-day deadline','منطقة الرفع — الرافعة البرجية ٢':'Lifting area — tower crane 2','رفع حمولة فوق ممر عمال دون إخلاء المنطقة':'Load lifted over a workers walkway without clearing the area','خطة الرفع المعتمدة بالمشروع':'Approved project lifting plan','مشرف الرفع بالمقاول':'Contractor lifting supervisor','أُخلي الممر وأُعيدت خطة الرفع':'Walkway cleared and lifting plan reissued','مهندس الإشراف':'Supervising consultant','مهندس الإشراف (عينة)':'Supervising consultant (sample)','الدور الثاني — فتحة مصعد':'Second floor — lift opening','فتحة أرضية مغطاة بلوح خشب غير مثبت وبلا علامة':'Floor opening covered by an unsecured, unmarked timber board','اشتراطات حماية الفتحات بالمشروع':'Project opening-protection requirements'};
+const sv=v=>lang==='en'&&SAMPLE_EN[v]?SAMPLE_EN[v]:v;
 const today=()=>new Date().toISOString().slice(0,10);
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 function isDemo(){try{const tier=window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo';
@@ -31,12 +33,12 @@ if(!store.records){
 function statusLabel(r){const s=C.statusOf(r,today());
  return s==='closed'?t('مغلق بصورة بعد','Closed with after-photo'):s==='overdue'?t('متأخر','Overdue'):t('مفتوح داخل المهلة','Open within deadline');}
 function card(r){const ch=C.evidenceChain(r);
- return'<div class="rec-card"><p><strong>'+esc(r.id)+' — '+esc(r.location)+'</strong> <span class="meta">'+esc(C.SEV[r.severity][lang])+(r.sample?' · '+t('عينة افتراضية','sample'):'')+'</span></p>'+
- '<p>'+esc(r.observation)+'</p>'+
- '<p class="meta">'+t('مرجع الاشتراط: ','Requirement: ')+esc(r.requirementRef)+' · '+t('أُخطر: ','Notified: ')+esc(r.noticeTo)+' '+esc(String(r.noticeAt).slice(0,10))+' · '+t('مهلة التصحيح: ','Due: ')+esc(r.due)+'</p>'+
- '<p class="meta">'+(r.stopWork?'⛔ '+t('إيقاف عمل سارٍ','Stop-work in force')+' · ':'')+esc(statusLabel(r))+' · '+t('سلسلة الإثبات ','Evidence chain ')+ch.done+'/'+ch.total+(ch.complete?' ✓':' — '+t('ناقص: ','missing: ')+ch.links.filter(l=>!l.ok).map(l=>l.ar).join('، '))+'</p>'+
- (r.escalations.length?'<p class="meta">'+t('تصعيدات: ','Escalations: ')+r.escalations.map(e=>esc(String(e.at).slice(0,10))+' → '+esc(e.to)+': '+esc(e.note)).join(' | ')+'</p>':'')+
- (r.status==='closed'?'<p class="meta">'+t('التصحيح: ','Correction: ')+esc(r.closureNote)+' · '+t('تحقق: ','Verified by: ')+esc(r.verifiedBy)+'</p>':'')+
+ return'<div class="rec-card"><p><strong>'+esc(r.id)+' — '+esc(sv(r.location))+'</strong> <span class="meta">'+esc(C.SEV[r.severity][lang])+(r.sample?' · '+t('عينة افتراضية','sample'):'')+'</span></p>'+
+ '<p>'+esc(sv(r.observation))+'</p>'+
+ '<p class="meta">'+t('مرجع الاشتراط: ','Requirement: ')+esc(sv(r.requirementRef))+' · '+t('أُخطر: ','Notified: ')+esc(sv(r.noticeTo))+' '+esc(String(r.noticeAt).slice(0,10))+' · '+t('مهلة التصحيح: ','Due: ')+esc(r.due)+'</p>'+
+ '<p class="meta">'+(r.stopWork?'⛔ '+t('إيقاف عمل سارٍ','Stop-work in force')+' · ':'')+esc(statusLabel(r))+' · '+t('سلسلة الإثبات ','Evidence chain ')+ch.done+'/'+ch.total+(ch.complete?' ✓':' — '+t('ناقص: ','missing: ')+ch.links.filter(l=>!l.ok).map(l=>lang==='en'?(l.en||l.ar):l.ar).join('، '))+'</p>'+
+ (r.escalations.length?'<p class="meta">'+t('تصعيدات: ','Escalations: ')+r.escalations.map(e=>esc(String(e.at).slice(0,10))+' → '+esc(sv(e.to))+': '+esc(sv(e.note))).join(' | ')+'</p>':'')+
+ (r.status==='closed'?'<p class="meta">'+t('التصحيح: ','Correction: ')+esc(sv(r.closureNote))+' · '+t('تحقق: ','Verified by: ')+esc(sv(r.verifiedBy))+'</p>':'')+
  (r.sample?'':'<div class="row">'+(r.status!=='closed'?'<button type="button" class="small alt" data-esc="'+esc(r.id)+'">'+t('تصعيد','Escalate')+'</button><button type="button" class="small" data-close="'+esc(r.id)+'">'+t('إغلاق بصورة بعد','Close with after-photo')+'</button>':'')+
  '<button type="button" class="small danger2" data-del="'+esc(r.id)+'">'+t('حذف','Delete')+'</button></div><div id="act-'+esc(r.id)+'"></div>')+'</div>';}
 function reportText(){const s=C.packSummary(store.records,today());
@@ -45,11 +47,11 @@ function reportText(){const s=C.packSummary(store.records,today());
   t('السجلات: ','Records: ')+s.total+' · '+t('مفتوح: ','Open: ')+s.open+' · '+t('متأخر: ','Overdue: ')+s.overdue+' · '+t('مغلق: ','Closed: ')+s.closed+' · '+t('إيقافات عمل: ','Stop-works: ')+s.stopWork+' · '+t('تصعيدات: ','Escalations: ')+s.escalated,
   t('نسبة الإغلاق: ','Closure rate: ')+s.closureRate+'% · '+t('اكتمال سلاسل الإثبات: ','Evidence completeness: ')+s.evidenceRate+'%',''];
  store.records.forEach(r=>{const ch=C.evidenceChain(r);
-  lines.push(r.id+' — '+r.location+' ['+C.SEV[r.severity][lang]+']'+(r.sample?' ('+t('عينة افتراضية','sample')+')':''));
-  lines.push('  '+r.observation);
-  lines.push('  '+t('مرجع: ','Requirement: ')+r.requirementRef+' | '+t('أُخطر: ','Notified: ')+r.noticeTo+' '+String(r.noticeAt).slice(0,10)+' | '+t('مهلة: ','Due: ')+r.due+' | '+statusLabel(r)+(r.stopWork?' | ⛔ '+t('إيقاف عمل','stop-work'):''));
-  r.escalations.forEach(e=>lines.push('  '+t('تصعيد ','Escalation ')+String(e.at).slice(0,10)+' → '+e.to+': '+e.note));
-  if(r.status==='closed')lines.push('  '+t('إغلاق بصورة بعد: ','Closed with after-photo: ')+r.closureNote+' — '+t('تحقق: ','verified by: ')+r.verifiedBy);
+  lines.push(r.id+' — '+sv(r.location)+' ['+C.SEV[r.severity][lang]+']'+(r.sample?' ('+t('عينة افتراضية','sample')+')':''));
+  lines.push('  '+sv(r.observation));
+  lines.push('  '+t('مرجع: ','Requirement: ')+sv(r.requirementRef)+' | '+t('أُخطر: ','Notified: ')+sv(r.noticeTo)+' '+String(r.noticeAt).slice(0,10)+' | '+t('مهلة: ','Due: ')+r.due+' | '+statusLabel(r)+(r.stopWork?' | ⛔ '+t('إيقاف عمل','stop-work'):''));
+  r.escalations.forEach(e=>lines.push('  '+t('تصعيد ','Escalation ')+String(e.at).slice(0,10)+' → '+sv(e.to)+': '+sv(e.note)));
+  if(r.status==='closed')lines.push('  '+t('إغلاق بصورة بعد: ','Closed with after-photo: ')+sv(r.closureNote)+' — '+t('تحقق: ','verified by: ')+sv(r.verifiedBy));
   lines.push('  '+t('سلسلة الإثبات ','Evidence chain ')+ch.done+'/'+ch.total);});
  lines.push('',t('الملف يوثّق الإشراف ولا يمنح حصانة قانونية ولا يضمن قرار أي جهة رقابية.','This file documents supervision; it grants no legal immunity and guarantees no regulator decision.'));
  return lines.join('\n')+stamp();}

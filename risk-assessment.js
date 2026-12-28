@@ -33,12 +33,12 @@ function hazardCard(h,i){const ini=D.score(h.likelihood,h.severity),res=D.score(
  '<label>'+t('الشدة المتبقية','Residual severity')+'</label><select data-ra="resSeverity" data-i="'+i+'">'+scoreOptions(D.SEVERITY,h.resSeverity)+'</select>'+
  '<p class="note" style="background:'+br.color+'">'+t('الخطر المتبقي: ','Residual risk: ')+'<strong>'+res+' — '+esc(br.label)+'</strong></p>'+
  '<div class="row"><button type="button" class="alt" data-radel="'+i+'">'+t('احذف هذا الخطر','Remove this hazard')+'</button></div></div>';}
-function matrix(){let h='<div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:340px;width:100%;text-align:center"><tr><th style="border:1px solid #999;padding:6px">'+t('الاحتمالية ↓ / الشدة →','Likelihood ↓ / Severity →')+'</th>';
+function matrix(){let h='<div style="overflow-x:auto;max-width:100%"><table style="border-collapse:collapse;min-width:0;width:100%;table-layout:fixed;text-align:center;font-size:12.5px;overflow-wrap:anywhere"><tr><th style="border:1px solid #999;padding:6px">'+t('الاحتمالية ↓ / الشدة →','Likelihood ↓ / Severity →')+'</th>';
  for(let s=1;s<=5;s++)h+='<th style="border:1px solid #999;padding:6px">'+s+'</th>';h+='</tr>';
  for(let l=5;l>=1;l--){h+='<tr><th style="border:1px solid #999;padding:6px">'+l+'</th>';for(let s=1;s<=5;s++){const n=l*s,b=D.band(n,lang);h+='<td style="border:1px solid #999;padding:8px;background:'+b.color+'"><strong>'+n+'</strong><br>'+esc(b.label)+'</td>';}h+='</tr>';}
  return h+'</table></div><p class="note">'+t('1-4 منخفض · 5-9 متوسط · 10-16 عالٍ · 17-25 قصوى','1-4 Low · 5-9 Medium · 10-16 High · 17-25 Extreme')+'</p>';}
 function formTable(a){const hs=D.headers(lang),rs=D.rows(a,lang);
- return '<div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:980px;width:100%;font-size:13px"><thead><tr>'+hs.map(x=>'<th style="border:1px solid #777;padding:6px;background:#0e6b52;color:white">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+
+ return '<div style="overflow-x:auto;max-width:100%"><table style="border-collapse:collapse;min-width:980px;width:100%;font-size:13px"><thead><tr>'+hs.map(x=>'<th style="border:1px solid #777;padding:6px;background:#15803d;color:white">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+
  rs.map(r=>'<tr>'+r.map((v,i)=>{let bg='';if(i===7)bg=D.band(parseInt(v,10),lang).color;if(i===14)bg=D.band(parseInt(v,10),lang).color;
   return '<td style="border:1px solid #999;padding:6px;vertical-align:top;background:'+bg+'">'+esc(v)+'</td>';}).join('')+'</tr>').join('')+'</tbody></table></div>';}
 function collect(){const a=store.current;
@@ -47,7 +47,7 @@ function collect(){const a=store.current;
  return a;}
 function printForm(){const a=collect(),en=lang==='en',w=window.open('','_blank');if(!w){alert(t('اسمح بالنوافذ المنبثقة للطباعة أو حفظ PDF.','Allow pop-ups to print or save as PDF.'));return;}
  const stamp=isDemo()?'<p style="color:#b91c1c;font-weight:800">'+esc(en?'HSEye Demo':D.DEMO_STAMP)+'</p>':'';
- w.document.write('<!doctype html><html lang="'+lang+'" dir="'+(en?'ltr':'rtl')+'"><head><meta charset="utf-8"><title>'+esc(t('نموذج تقييم المخاطر','Risk Assessment'))+'</title><style>body{font-family:Arial,sans-serif;margin:24px;color:#102a43}table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #777;padding:5px;vertical-align:top}th{background:#0e6b52;color:#fff}.meta{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 0}@media print{button{display:none}@page{size:A4 landscape;margin:10mm}}</style></head><body>'+
+ w.document.write('<!doctype html><html lang="'+lang+'" dir="'+(en?'ltr':'rtl')+'"><head><meta charset="utf-8"><title>'+esc(t('نموذج تقييم المخاطر','Risk Assessment'))+'</title><style>body{font-family:Arial,sans-serif;margin:24px;color:#102a43}table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #777;padding:5px;vertical-align:top}th{background:#15803d;color:#fff}.meta{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 0}@media print{button{display:none}@page{size:A4 landscape;margin:10mm}}</style></head><body>'+
  '<h1>'+esc(t('عين السلامة HSEye — نموذج تقييم المخاطر','HSEye — Risk Assessment'))+'</h1>'+stamp+
  '<div class="meta"><div><strong>'+esc(t('المشروع: ','Project: '))+'</strong>'+esc(a.project)+'</div><div><strong>'+esc(t('النشاط: ','Activity: '))+'</strong>'+esc(a.activity)+'</div><div><strong>'+esc(t('الموقع: ','Location: '))+'</strong>'+esc(a.location)+'</div><div><strong>'+esc(t('الفريق: ','Team: '))+'</strong>'+esc(a.team)+'</div><div><strong>'+esc(t('تاريخ التقييم: ','Assessment date: '))+'</strong>'+esc(a.date)+'</div><div><strong>'+esc(t('إعداد: ','Prepared by: '))+'</strong>'+esc(a.preparer)+'</div><div><strong>'+esc(t('تاريخ المراجعة: ','Review date: '))+'</strong>'+esc(a.reviewDate)+'</div><div><strong>'+esc(t('المراجع المعتمد: ','Independent reviewer: '))+'</strong>'+esc(a.reviewer||t('بانتظار الاعتماد','Pending'))+'</div></div>'+
  formTable(a)+'<p>'+esc(t('مراجعة دورية وعند أي تغيير في العمل أو المعدة أو المادة أو الأشخاص أو المسار، مع ربط التغيير ببوابة التغيير قبل التنفيذ.','Periodic review and whenever work, equipment, materials, people or route change, linking the change to the Change Gate before implementation.'))+'</p>'+
@@ -106,7 +106,7 @@ function render(){ensure();const a=store.current,state=D.reviewState(a,today());
  window.scrollTo({top:0});}
 function mountHome(el){if(!el)return;ensure();const div=document.createElement('div');div.className='card';
  div.innerHTML='<h2>'+t('تقييم المخاطر الكامل','Complete Risk Assessment')+'</h2><div class="mod-grid"><button type="button" class="mod-tile" id="raTile"><strong>⚠ '+
- t('ادخل البيانات وطلّع النموذج كاملًا','Enter data and produce the complete form')+'</strong><span>'+
+ t('تقييم المخاطر الكامل — ادخل البيانات وطلّع النموذج كاملًا','Complete Risk Assessment — enter data and produce the complete form')+'</strong><span>'+
  t('مخاطر وأسباب وضوابط ومصفوفة 5×5 وخطر متبق واعتماد مستقل ومراجعة وطباعة PDF وExcel وCSV.','Hazards, causes, controls, 5x5 matrix, residual risk, independent approval, review, print/PDF, Excel and CSV.')+
  '</span></button></div>'+demoNote();el.appendChild(div);div.querySelector('#raTile').onclick=render;}
 window.HSEyeRiskAssessmentUI={mountHome,render};})();
