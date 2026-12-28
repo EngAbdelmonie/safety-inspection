@@ -1,5 +1,5 @@
 /* HSEye v9 report attachments — pure logic.
-   Site photos, video attachments/links, company logo, consultant logo and
+   Site photos, video attachments/links, company logo, second logo and
    signature for printed reports. Everything stays on the user's device:
    photos/logos/signature are downscaled locally, videos are never stored
    or uploaded — only a poster thumbnail + file name/size/duration and an
@@ -84,7 +84,7 @@ function buildIndexText(st,lang,tier){
  const en=lang==='en',L=[];
  L.push('');L.push(en?'— Report attachments —':'— مرفقات التقرير —');
  if(st.companyLogo)L.push(en?'Company logo: shown on the printed report':'شعار الشركة: ظاهر على التقرير المطبوع');
- if(st.consultantLogo)L.push(en?'Consultant logo: shown on the printed report':'شعار المستشاري: ظاهر على التقرير المطبوع');
+ if(st.consultantLogo)L.push(en?'Second logo: shown on the printed report':'شعار ثانٍ: ظاهر على التقرير المطبوع');
  st.photos.forEach((p,i)=>{
   L.push((en?'Photo ':'صورة ')+(i+1)+': '+(p.caption||p.name||'—'));});
  st.videos.forEach((v,i)=>{

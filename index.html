@@ -505,6 +505,8 @@
     <div class="card">
       <h2><span data-i18n="ai_title">إعدادات الذكاء الاصطناعي</span></h2>
       <p class="note" data-i18n="ai_intro"></p>
+      <div class="warn" id="aiLockNote"></div>
+      <div class="row no-print" id="aiUpgradeRow" style="display:none"><button type="button" class="small" id="aiUpgradeBtn" data-i18n="lic_upgrade_btn">الترقية إلى الاحترافية</button></div>
       <label data-i18n="ai_key">مفتاح API</label><input id="geminiKey" type="password" autocomplete="off" placeholder="AIza...">
       <label data-i18n="ai_model">اسم النموذج</label><input id="geminiModel" value="gemini-3.5-flash">
       <div class="row no-print">
@@ -529,7 +531,7 @@
       <p class="note" data-i18n="lic_device_note"></p>
     </div>
     <div class="card">
-      <h2 data-i18n="lic_brand_title">هوية شركتك على التقارير (الفئة الاستشارية)</h2>
+      <h2 data-i18n="lic_brand_title">اسم وشعار شركتك على التقارير (الأساسية والاحترافية)</h2>
       <div class="warn" id="brandLockNote"></div>
       <label data-i18n="lic_brand_name">اسم الشركة</label><input id="brandName">
       <label data-i18n="lic_brand_logo">شعار الشركة (صورة اختيارية)</label><input id="brandLogo" type="file" accept="image/*">
@@ -1367,6 +1369,8 @@
   let brand={name:'',logo:''};
   function currentTier(){ return licenceState&&licenceState.tier?licenceState.tier:'demo'; }
   window.HSEyeCurrentTier=function(){ return currentTier(); };
+  window.HSEyeTierFeatures=function(){ return L.tierFeatures(currentTier()); };
+  window.HSEyeGoUpgrade=function(){ const m=$('moreMenu'); if(m) m.classList.remove('show'); showPanel('licence'); renderLicence(); };
   function recordLimitReached(){ const f=L.tierFeatures(currentTier()); return f.recordLimit!=null&&records.length>=f.recordLimit; }
   function fmtDateOnly(iso){ return iso?fmtDT(iso).slice(0,10):'—'; }
   async function computeDeviceFp(){
@@ -1401,8 +1405,14 @@
     if(bs) bs.disabled=!feat.whiteLabel;
     if(lock){ if(feat.whiteLabel){ lock.textContent=''; lock.className='warn'; } else { lock.textContent=T.lic_brand_locked; lock.className='warn show'; } }
     const pv=$('brandLogoPreview'); if(pv){ if(brand.logo){ pv.src=brand.logo; pv.style.display=''; } else pv.style.display='none'; }
+    const aiLock=$('aiLockNote'), aiRow=$('aiUpgradeRow');
+    if(aiLock){ if(feat.ai){ aiLock.textContent=''; aiLock.className='warn'; }
+      else { aiLock.textContent=T.lic_ai_locked_basic; aiLock.className='warn show'; } }
+    if(aiRow) aiRow.style.display=feat.ai?'none':'flex';
+    ['geminiKey','geminiModel','saveKeyBtn'].forEach(id=>{ const el=$(id); if(el) el.disabled=!feat.ai; });
   }
   $('licBtn').addEventListener('click',()=>{ $('moreMenu').classList.remove('show'); showPanel('licence'); renderLicence(); });
+  const aiUp=$('aiUpgradeBtn'); if(aiUp) aiUp.addEventListener('click',()=>window.HSEyeGoUpgrade());
   $('licActivateBtn').addEventListener('click',async ()=>{
     const w=$('licStatus'); if(w) w.dataset.sticky='1'; setLicStatus(T.lic_activating);
     try{

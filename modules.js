@@ -10,10 +10,67 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const t=(ar,en)=>lang==='en'?en:ar;
 function saveStore(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
-/* Demo protection mirrors the main app: demo reports are stamped and saved
-   module/document entries are capped; every paid tier gets the modules clean. */
+/* Two paid plans: Basic = daily/separate inspection + own forms (5) +
+   3 projects; advanced modules/documents/analytics are locked with an
+   explanation, while older saved data stays readable/exportable.
+   Professional (incl. legacy consultant) = everything. Demo keeps its
+   existing stamped/capped trial and does not break existing data. */
 const DEMO_ENTRY_LIMIT=10;
-function isDemo(){try{const tier=window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo';return ['basic','pro','consultant'].indexOf(tier)<0;}catch(e){return true;}}
+function tier(){try{const x=window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo';
+ return IL&&IL.normalizeTier?IL.normalizeTier(x):(x==='basic'?'basic':(x==='pro'||x==='consultant')?'pro':'demo');}catch(e){return'demo';}}
+function isDemo(){return tier()==='demo';}
+function isBasic(){return tier()==='basic';}
+function advancedAllowed(){return !isBasic();}
+function downloadText(name,text){const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=name;
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);}
+function legacyEntries(onlyKey){
+ const out=[];
+ Object.keys(store).filter(k=>(k.indexOf('module:')===0||k.indexOf('doc:')===0||k.indexOf('inspect:')===0)&&(!onlyKey||k===onlyKey))
+  .sort().forEach(k=>{(store[k]||[]).forEach((e,i)=>out.push({key:k,index:i,entry:e}));});
+ return out;}
+function legacyReport(item){
+ const e=item.entry||{};
+ if(item.key.indexOf('inspect:')===0)return (e.data&&e.data.report)||e.title||'';
+ const kind=item.key.split(':')[0],id=item.key.slice(kind.length+1);
+ const body=kind==='module'?M.buildModuleReport(id,e.data||{},lang,{savedAt:e.savedAt||''})
+  :M.buildDocReport(id,e.data||{},lang,{savedAt:e.savedAt||''});
+ return body||e.title||'';}
+function exportLegacyAll(){
+ const excluded=['safety-inspection-gemini','hseye-pin-lock','hseye-device-salt','hseye-ref','hseye-licence'];
+ const data={exportedAt:new Date().toISOString(),plan:tier(),note:'Older HSEye data export — read/export only on Basic; nothing was deleted.',stores:{}};
+ try{Object.keys(localStorage).filter(k=>/^(hseye-|safety-inspection-)/.test(k)&&excluded.indexOf(k)<0).sort()
+  .forEach(k=>{const v=localStorage.getItem(k);try{data.stores[k]=JSON.parse(v);}catch(e){data.stores[k]=v;}});}catch(e){}
+ downloadText('hseye-legacy-data-export.json',JSON.stringify(data,null,2));}
+function lockedHTML(onlyKey){
+ const items=legacyEntries(onlyKey);
+ let h='<div class="card"><h2>🔒 '+t('الوحدات المتقدمة والتحليلات — الاحترافية','Advanced modules and analytics — Professional')+'</h2>'+
+  '<p class="tagline">'+t('الأساسية تشمل الفحص اليومي والفحص المنفصل لكل مجال واسمك وشعارك وتوقيعك ونماذجك حتى 5 و3 مشروعات. تقييم المخاطر وJSA والتصاريح والخطط ومكتبة المستندات وباقي الوحدات المتقدمة والتحليلات والذكاء الاصطناعي في الاحترافية.',
+   'Basic includes daily and separate field inspection, your name/logo/signature, up to 5 own forms and 3 projects. Risk assessment, JSA, permits, plans, the documents library, other advanced modules, analytics and AI are in Professional.')+'</p>'+
+  '<p class="note">'+t('بياناتك القديمة محفوظة كما هي — لم يُحذف شيء. يمكنك قراءتها وتصديرها هنا، والترقية تفتح التحرير وكل الوحدات دون حذف أي بيانات.',
+   'Your older data is kept exactly as it is — nothing was deleted. Read and export it here; upgrading opens editing and every module without deleting any data.')+'</p>'+
+  '<div class="row"><button type="button" id="planUpgradeBtn">'+t('الترقية إلى الاحترافية','Upgrade to Professional')+'</button>'+
+  '<button type="button" class="alt" id="legacyExportAll">'+t('تصدير كل بياناتي القديمة','Export all my older data')+'</button></div>'+
+  '<h3>'+t('بيانات قديمة للقراءة والتصدير','Older data — read and export')+' ('+items.length+')</h3>';
+ if(!items.length)h+='<p class="note">'+t('لا محفوظات قديمة في الوحدات المتقدمة على هذا الجهاز.','No older advanced-module records on this device.')+'</p>';
+ items.forEach((item,n)=>{h+='<div class="rec-card"><p><strong>'+esc(item.entry.title||item.key)+'</strong></p>'+
+  '<p class="meta">'+esc(item.key)+' · '+esc(item.entry.savedAt||'')+'</p>'+
+  '<div class="row"><button type="button" class="small alt" data-legacy-read="'+n+'">'+t('قراءة','Read')+'</button>'+
+  '<button type="button" class="small alt" data-legacy-export="'+n+'">'+t('تصدير .txt','Export .txt')+'</button></div>'+
+  '<pre id="legacyPre'+n+'" style="display:none;white-space:pre-wrap"></pre></div>';});
+ return h+'</div>';}
+function wireLocked(onlyKey){
+ const up=$('planUpgradeBtn');if(up)up.onclick=()=>{
+  if(window.HSEyeGoUpgrade)window.HSEyeGoUpgrade();
+  else if(window.showPanel)window.showPanel('licence');};
+ const all=$('legacyExportAll');if(all)all.onclick=exportLegacyAll;
+ const items=legacyEntries(onlyKey);
+ document.querySelectorAll('[data-legacy-read]').forEach(b=>b.onclick=()=>{
+  const pre=$('legacyPre'+b.dataset.legacyRead);if(!pre)return;
+  pre.textContent=legacyReport(items[+b.dataset.legacyRead]);pre.style.display='block';});
+ document.querySelectorAll('[data-legacy-export]').forEach(b=>b.onclick=()=>{
+  const item=items[+b.dataset.legacyExport];
+  downloadText('hseye-legacy-'+item.key.replace(/[^a-z0-9]+/gi,'-')+'-'+(item.index+1)+'.txt',legacyReport(item));});}
 function savedEntryCount(){return Object.keys(store).filter(k=>k.indexOf('module:')===0||k.indexOf('doc:')===0).reduce((n,k)=>n+(Array.isArray(store[k])?store[k].length:0),0);}
 function demoLimitReached(){return isDemo()&&savedEntryCount()>=DEMO_ENTRY_LIMIT;}
 function demoStampText(){return isDemo()?'\n\n'+t('نسخة تجريبية — HSEye Demo','Demo version — HSEye Demo'):'';}
@@ -34,6 +91,7 @@ function autofill(def,data){data=Object.assign({},data||{});const p=activeProjec
  def.fields.forEach(f=>{if(!data[f.id]&&map[f.id])data[f.id]=map[f.id];});
  return data;}
 function instantGenerate(){
+ if(isBasic())return 0; /* advanced document generation is Professional */
  const p=activeProject();if(!p||!p.name)return 0;let n=0;
  const stamp=new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG');
  M.generateAll(p,lang).forEach(g=>{
@@ -143,11 +201,15 @@ function renderHome(){
   '<button type="button" class="alt" id="projNew">'+t('مشروع جديد','New project')+'</button>'+
   '<button type="button" class="alt" id="projGenerate">'+t('توليد فوري للمستندات','Instantly generate documents')+'</button></div>'+
   '<p class="note" id="projMsg">'+t('ادخل البيانات الرئيسية بس: اسم المشروع ونوعه ومدير السلامة، واضغط توليد فوري فيطلع لك 10 مستندات كاملة جاهزة للمراجعة والتعديل.',
-   'Enter at least the project name; details auto-fill every document and report.')+'</p></div>';
+   'Enter at least the project name; details auto-fill every document and report.')+'</p>'+
+  (isBasic()?'<p class="note">'+t('الأساسية: حتى 3 مشروعات محفوظة ('+projects().length+'/3). مشروعاتك القديمة فوق الحد تبقى ظاهرة وقابلة للاختيار والتصدير، وإضافة مشروع جديد فوق 3 تحتاج الترقية للاحترافية. التوليد الفوري للمستندات المتقدمة احترافي.',
+   'Basic: up to 3 saved projects ('+projects().length+'/3). Older projects above the limit stay visible, selectable and exportable; adding a new project above 3 needs Professional. Instant advanced-document generation is Professional.')+'</p>':'')+'</div>';
  h+='<div class="card"><h2>'+t('فحص منفصل لكل مجال','Separate inspection per field')+'</h2><div class="mod-grid">';
  h+='<button type="button" class="mod-tile" data-insp="all"><strong>'+t('فحص شامل','Full inspection')+'</strong><span>60 '+t('بندًا','items')+'</span></button>';
  M.sortRelevant(IL.CATEGORIES,ptype,'cat').forEach(c=>{const rel=ptype&&M.projectTypeById(ptype).categories.includes(c.id);h+='<button type="button" class="mod-tile" data-insp="'+c.id+'"><strong>'+esc(lang==='en'?c.nameEn:c.name)+(rel?' ★':'')+'</strong><span>5 '+t('بنود فقط','items only')+(rel?' · '+relBadge:'')+'</span></button>';});
  h+='</div></div>';
+ if(isBasic()){h+=lockedHTML()+'<div id="extrasHome"></div>';}
+ else{
  h+='<div class="card"><h2>'+t('الوحدات','Modules')+'</h2><div class="mod-grid">';
  M.sortRelevant(M.MODULES,ptype,'mod').forEach(m=>{const rel=ptype&&M.projectTypeById(ptype).modules.includes(m.id);h+='<button type="button" class="mod-tile" data-mod="'+m.id+'"><strong>'+m.icon+' '+esc(m.title[lang])+(rel?' ★':'')+'</strong><span>'+esc(m.desc[lang])+(rel?' · '+relBadge:'')+'</span></button>';});
  h+='</div></div>';
@@ -156,14 +218,18 @@ function renderHome(){
  M.DOC_GROUPS.forEach(g=>{h+='<h3>'+esc(g.label[lang])+'</h3><div class="mod-grid">';
   M.sortRelevant(M.DOCUMENTS.filter(d=>d.group===g.id),ptype,'doc').forEach(d=>{const rel=ptype&&M.projectTypeById(ptype).docs.includes(d.id);h+='<button type="button" class="mod-tile" data-doc="'+d.id+'"><strong>'+d.id+' — '+esc(d.title[lang])+(rel?' ★':'')+'</strong>'+(rel?'<span>'+relBadge+'</span>':'')+'</button>';});
   h+='</div>';});
- h+='</div>';
+ h+='</div>';}
  root.innerHTML=h;
+ if(isBasic())wireLocked();
 
  const ps=$('projSelect');if(ps)ps.onchange=()=>{store.activeProjectId=ps.value;saveStore();renderHome();};
  const collectProj=()=>{const o={};document.querySelectorAll('[data-proj]').forEach(el=>o[el.dataset.proj]=el.value.trim());return o;};
  $('projSave').onclick=()=>{const o=collectProj();
   if(!o.name){$('projMsg').textContent=t('اكتب اسم المشروع أولًا.','Enter the project name first.');return;}
   let list=projects();let cur=activeProject();
+  const editingExisting=!!(cur&&(cur.name===o.name||store._projEditing));
+  if(!editingExisting&&isBasic()&&list.length>=3){
+   $('projMsg').textContent=t('🔒 وصلت لحد الأساسية: 3 مشروعات. مشروعاتك الحالية والقديمة تبقى للاختيار والقراءة والتصدير؛ رقِّ للاحترافية لإضافة مشروعات بلا حد.','🔒 Basic limit reached: 3 projects. Your current and older projects stay selectable, readable and exportable; upgrade to Professional for unlimited projects.');return;}
   if(cur&&cur.name===o.name){Object.assign(cur,o);}
   else if(cur&&store._projEditing){Object.assign(cur,o);}
   else{cur=Object.assign({id:'proj-'+Date.now()},o);list.push(cur);}
@@ -172,7 +238,8 @@ function renderHome(){
   document.querySelectorAll('[data-proj]').forEach(el=>el.value='');
   const sel=$('projSelect');if(sel)sel.value='';
   $('projMsg').textContent=t('اكتب بيانات المشروع الجديد واضغط حفظ.','Enter the new project details and save.');};
- $('projGenerate').onclick=()=>{if(demoLimitReached()){$('projMsg').textContent=t('وصلت لحد النسخة التجريبية (10 محفوظات). فعّل اشتراكك للتوليد بلا حد.','Demo limit reached (10 saved entries). Activate a subscription for unlimited generation.');return;}const o=collectProj();
+ $('projGenerate').onclick=()=>{if(isBasic()){$('projMsg').textContent=t('🔒 التوليد الفوري للمستندات المتقدمة متاح في الاحترافية. فحصك اليومي ونماذجك ومشروعاتك وبياناتك القديمة كما هي للقراءة والتصدير.','🔒 Instant advanced-document generation is available in Professional. Your daily inspection, forms, projects and older data stay readable/exportable.');return;}
+  if(demoLimitReached()){$('projMsg').textContent=t('وصلت لحد النسخة التجريبية (10 محفوظات). فعّل اشتراكك للتوليد بلا حد.','Demo limit reached (10 saved entries). Activate a subscription for unlimited generation.');return;}const o=collectProj();
   if(o.name){let list=projects();let cur=list.find(p=>p.name===o.name);
    if(!cur){cur=Object.assign({id:'proj-'+Date.now()},o);list.push(cur);}else Object.assign(cur,o);
    store.projects=list;store.activeProjectId=cur.id;saveStore();}
@@ -180,26 +247,30 @@ function renderHome(){
   $('projMsg').textContent=n?t('اتولدت '+n+' مستندات جاهزة للطباعة والمشاركة ومحفوظة في وحداتها ومكتبة المستندات.',
    n+' documents generated, ready to print/share and saved in their modules/library.')
    :t('اكتب اسم المشروع أولًا.','Enter the project name first.');};
- if(window.HSEyeExtras)window.HSEyeExtras.mountHome($('extrasHome'));
- if(window.HSEyeConsultantUI)window.HSEyeConsultantUI.mountHome($('extrasHome'));
- if(window.HSEyeCriticalControlsUI)window.HSEyeCriticalControlsUI.mountHome($('extrasHome'));
- if(window.HSEyeFitnessReadinessUI)window.HSEyeFitnessReadinessUI.mountHome($('extrasHome'));
  if(window.HSEyeOwnFormUI)window.HSEyeOwnFormUI.mountHome($('ownFormHome'));
- if(window.HSEyeCompanyManualUI)window.HSEyeCompanyManualUI.mountHome($('extrasHome'));
- if(window.HSEyeSaudiObligationsUI)window.HSEyeSaudiObligationsUI.mountHome($('extrasHome'));
- if(window.HSEyeSafeHoursUI)window.HSEyeSafeHoursUI.mountHome($('extrasHome'));
- if(window.HSEyeCompetencyUI)window.HSEyeCompetencyUI.mountHome($('extrasHome'));
- if(window.HSEyePPEUI)window.HSEyePPEUI.mountHome($('extrasHome'));
- if(window.HSEyeWellnessUI)window.HSEyeWellnessUI.mountHome($('extrasHome'));
- if(window.HSEyeHazardReferenceUI)window.HSEyeHazardReferenceUI.mountHome($('extrasHome'));
- if(window.HSEyeHelmetPPEUI)window.HSEyeHelmetPPEUI.mountHome($('extrasHome'));
- if(window.HSEyePhotoDraftUI)window.HSEyePhotoDraftUI.mountHome($('extrasHome'));
- if(window.HSEyeCapaBoardUI)window.HSEyeCapaBoardUI.mountHome($('extrasHome'));
- if(window.HSEyeKnownDefectUI)window.HSEyeKnownDefectUI.mountHome($('extrasHome'));
- if(window.HSEyeOutsideHoardingUI)window.HSEyeOutsideHoardingUI.mountHome($('extrasHome'));
+ if(!isBasic()){
+  if(window.HSEyeExtras)window.HSEyeExtras.mountHome($('extrasHome'));
+  if(window.HSEyeConsultantUI)window.HSEyeConsultantUI.mountHome($('extrasHome'));
+  if(window.HSEyeCriticalControlsUI)window.HSEyeCriticalControlsUI.mountHome($('extrasHome'));
+  if(window.HSEyeFitnessReadinessUI)window.HSEyeFitnessReadinessUI.mountHome($('extrasHome'));
+  if(window.HSEyeCompanyManualUI)window.HSEyeCompanyManualUI.mountHome($('extrasHome'));
+  if(window.HSEyeSaudiObligationsUI)window.HSEyeSaudiObligationsUI.mountHome($('extrasHome'));
+  if(window.HSEyeSafeHoursUI)window.HSEyeSafeHoursUI.mountHome($('extrasHome'));
+  if(window.HSEyeCompetencyUI)window.HSEyeCompetencyUI.mountHome($('extrasHome'));
+  if(window.HSEyePPEUI)window.HSEyePPEUI.mountHome($('extrasHome'));
+  if(window.HSEyeWellnessUI)window.HSEyeWellnessUI.mountHome($('extrasHome'));
+  if(window.HSEyeHazardReferenceUI)window.HSEyeHazardReferenceUI.mountHome($('extrasHome'));
+  if(window.HSEyeHelmetPPEUI)window.HSEyeHelmetPPEUI.mountHome($('extrasHome'));
+  if(window.HSEyePhotoDraftUI)window.HSEyePhotoDraftUI.mountHome($('extrasHome'));
+  if(window.HSEyeCapaBoardUI)window.HSEyeCapaBoardUI.mountHome($('extrasHome'));
+  if(window.HSEyeKnownDefectUI)window.HSEyeKnownDefectUI.mountHome($('extrasHome'));
+  if(window.HSEyeOutsideHoardingUI)window.HSEyeOutsideHoardingUI.mountHome($('extrasHome'));
+  if(window.HSEyeChangeGateUI)window.HSEyeChangeGateUI.mountHome($('extrasHome'));
+  if(window.HSEyeRiskAssessmentUI)window.HSEyeRiskAssessmentUI.mountHome($('extrasHome'));
+ }
+ /* Continuity stays for every plan: encrypted backup/export, reminders and
+    the device register. Its weekly analytics + CSV import lock on Basic. */
  if(window.HSEyePhaseZeroUI)window.HSEyePhaseZeroUI.mountHome($('extrasHome'));
- if(window.HSEyeChangeGateUI)window.HSEyeChangeGateUI.mountHome($('extrasHome'));
- if(window.HSEyeRiskAssessmentUI)window.HSEyeRiskAssessmentUI.mountHome($('extrasHome'));
  root.querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>renderForm('module',b.dataset.mod));
  root.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>renderForm('doc',b.dataset.doc));
  root.querySelectorAll('[data-insp]').forEach(b=>b.onclick=()=>{
@@ -207,7 +278,11 @@ function renderHome(){
   else renderInspection(b.dataset.insp);});
 }
 function renderForm(kind,id,data){
- view={kind,id};const def=kind==='module'?M.moduleById(id):M.docById(id);
+ view={kind,id};
+ if(isBasic()){const root=$('modulesRoot');
+  root.innerHTML='<div class="card"><div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="modBack">← '+t('رجوع','Back')+'</button></div></div>'+lockedHTML(kind+':'+id);
+  $('modBack').onclick=renderHome;wireLocked(kind+':'+id);window.scrollTo({top:0});return;}
+ const def=kind==='module'?M.moduleById(id):M.docById(id);
  const root=$('modulesRoot');const key=kind+':'+id;
  root.innerHTML='<div class="card"><div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="modBack">← '+t('رجوع','Back')+'</button></div>'+
   '<h2>'+esc((kind==='doc'?id+' — ':'')+def.title[lang])+'</h2>'+

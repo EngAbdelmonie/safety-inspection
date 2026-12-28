@@ -21,6 +21,20 @@
 - [الدليل والثقة](https://engabdelmonie.github.io/safety-inspection/sales/evidence/)
 - [الوحدات](https://engabdelmonie.github.io/safety-inspection/sales/features/)
 - [الأسعار](https://engabdelmonie.github.io/safety-inspection/sales/pricing/)
-- [الأسئلة والخصوصية](https://engabdelmonie.github.io/sales/faq/)
+- [الأسئلة والخصوصية](https://engabdelmonie.github.io/safety-inspection/sales/faq/)
 - Change Gate: assess procedure, equipment, material, route or temporary-fix changes before execution, with a named approver and expiry escalation.
 - Full 5x5 risk assessment form with independent reviewer approval and print, PDF, Excel and CSV export. No ISO certification claim.
+
+## Pricing — two yearly individual plans
+
+- Basic: Egypt EGP 1,499/year, Saudi Arabia and the Gulf SAR 249/year, World USD 69/year. Activation on 2 devices.
+- Professional: Egypt EGP 5,900/year, Saudi Arabia and the Gulf SAR 899/year, World USD 249/year. Activation on 3 devices for the same person.
+- Logo and templates are included in every paid plan. Consultant supervision is a Professional feature, not a separate plan.
+- Company licence and shared-cloud/server pricing are separate tables on the pricing pages.
+
+## الأسعار — باقتان سنويتان للفرد
+
+- الأساسية: مصر 1,499 جنيهًا سنويًا، السعودية والخليج 249 ريالًا سنويًا، العالم 69 دولارًا سنويًا. تفعيل على جهازين.
+- الاحترافية: مصر 5,900 جنيه سنويًا، السعودية والخليج 899 ريالًا سنويًا، العالم 249 دولارًا سنويًا. تفعيل على 3 أجهزة لنفس الشخص.
+- الشعار والنماذج في كل باقة مدفوعة، والإشراف الاستشاري ميزة في الاحترافية وليس باقة مستقلة.
+- أسعار ترخيص الشركات والسحابة المشتركة/السيرفر جداول منفصلة في صفحتي الأسعار.

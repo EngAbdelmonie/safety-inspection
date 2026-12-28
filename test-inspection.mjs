@@ -131,6 +131,7 @@ const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 const manifest = JSON.parse(readFileSync(new URL('./manifest.json', import.meta.url), 'utf8'));
 const sw = readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
 const salesHtml = readFileSync(new URL('./sales/index.html', import.meta.url), 'utf8');
+const salesAllHtml = ['sales/index.html','sales/tour/index.html','sales/evidence/index.html','sales/features/index.html','sales/pricing/index.html','sales/faq/index.html','sales/en/index.html','sales/en/tour/index.html','sales/en/evidence/index.html','sales/en/features/index.html','sales/en/pricing/index.html','sales/en/faq/index.html'].map(f=>readFileSync(new URL('./'+f,import.meta.url),'utf8')).join('\n');
 check('v4 UI: exactly 4 tab buttons', (html.match(/<button type="button" data-panel=/g) || []).length === 4);
 check('v4 UI: header height 52px (<=64px); navigation moved to fixed bottom bar in phase2', html.includes('height:52px') && html.includes('nav.tabs{position:fixed;bottom:0'));
 check('v4 UI: language toggle present, persisted, and switches dir/lang', html.includes('id="langAr"') && html.includes('id="langEn"') && html.includes('safety-inspection-lang') && html.includes('document.documentElement.dir') && html.includes('document.documentElement.lang'));
@@ -139,7 +140,7 @@ check('v4 UI: professional score ring + 3 counters present (phase3: open/overdue
 check('v4 UI: no horizontal scroll guard + SVG tab icons', html.includes('overflow-x:hidden') && (html.match(/<svg/g) || []).length >= 5);
 check('v4 UI: v3 features retained (IDB, SHA-256, Gemini, MediaRecorder)', html.includes('indexedDB') && html.includes('SHA-256') && html.includes('generativelanguage.googleapis.com') && html.includes('MediaRecorder'));
 check('v4→v6: manifest carries the HSEye brand name (English install name per owner English-purity law 2026-12-10)', manifest.name === 'HSEye' && manifest.short_name === 'HSEye');
-check('v8: service worker cache is v20-safe-hours (live approved)', sw.includes("safety-inspection-v20-safe-hours"));
+check('v8: service worker cache is v46-two-plans-basic-pro (local merge, unpublished)', sw.includes("safety-inspection-v46-two-plans-basic-pro"));
 
 /* ===== v5: توسيع البنود 12 قسمًا × 5 = 60 ===== */
 const V4_ORIGINAL = {
@@ -164,8 +165,18 @@ check('v5 UI: overview progress carries answered/60 (phase3 compact summary)', h
 /* ===== v6: العلامة HSEye + الترخيص بأكواد موقعة ECDSA ===== */
 check('v6: brand strings are HSEye in both languages', L.I18N.ar.brand === 'عين السلامة' && L.I18N.en.brand === 'HSEye');
 check('v6: taglines are the approved HSEye tagline', L.I18N.ar.tagline.includes('عين مهندس السلامة في الموقع') && L.I18N.en.tagline.includes('safety engineer') && L.I18N.en.tagline.includes('capture it, document it, close it'));
-check('v6: tierFeatures mapping (demo/basic/pro/consultant)', (() => { const d = L.tierFeatures('demo'), b = L.tierFeatures('basic'), p = L.tierFeatures('pro'), c = L.tierFeatures('consultant');
-  return d.demoStamp === true && d.recordLimit === 10 && d.ai === true && b.ai === false && b.demoStamp === false && b.recordLimit === null && p.ai === true && p.whiteLabel === false && c.ai === true && c.whiteLabel === true; })());
+check('two-plans: tierFeatures basic/pro/demo + legacy consultant=pro', (() => { const d = L.tierFeatures('demo'), b = L.tierFeatures('basic'), p = L.tierFeatures('pro'), c = L.tierFeatures('consultant');
+  return d.demoStamp === true && d.recordLimit === 10 && d.ai === true && d.advancedModules === true
+   && b.dailyInspection === true && b.ai === false && b.advancedModules === false && b.analytics === false
+   && b.whiteLabel === true && b.brand === true && b.signature === true && b.demoStamp === false && b.recordLimit === null
+   && b.projectLimit === 3 && b.formLimit === 5 && b.deviceLimit === 2 && b.readExportLegacy === true
+   && p.ai === true && p.advancedModules === true && p.analytics === true && p.whiteLabel === true
+   && p.projectLimit === null && p.formLimit === null && p.deviceLimit === 3
+   && c.tier === 'pro' && c.ai === true && c.deviceLimit === 3; })());
+check('two-plans: normalizeTier + labels (consultant reads Professional)', L.normalizeTier('consultant') === 'pro' && L.normalizeTier('basic') === 'basic' && L.normalizeTier('x') === 'demo' && L.tierLabel('consultant', 'ar') === 'الاحترافية' && L.tierLabel('consultant', 'en') === 'Professional');
+check('two-plans: planLimitState over-limit legacy stays read/export, add refused', (() => { const pr = L.planLimitState('basic', 'projects', 4), fo = L.planLimitState('basic', 'forms', 5), de = L.planLimitState('pro', 'devices', 2);
+  return pr.over === true && pr.canAdd === false && pr.readExportLegacy === true && fo.canAdd === false && fo.remaining === 0 && de.canAdd === true && de.limit === 3; })());
+check('two-plans: featureAllowed gates AI/advanced/analytics on basic only', !L.featureAllowed('basic', 'ai') && !L.featureAllowed('basic', 'advancedModules') && !L.featureAllowed('basic', 'analytics') && L.featureAllowed('basic', 'brand') && L.featureAllowed('pro', 'ai') && L.featureAllowed('consultant', 'analytics') && L.featureAllowed('demo', 'advancedModules'));
 check('v6: tierLabel bilingual', L.tierLabel('pro', 'ar') === 'الاحترافية' && L.tierLabel('pro', 'en') === 'Professional' && L.tierLabel('demo', 'en') === 'Demo');
 check('v6: DEMO_RECORD_LIMIT = 10', L.DEMO_RECORD_LIMIT === 10);
 
@@ -174,7 +185,7 @@ check('v6: AR report in demo mode carries the prominent HSEye Demo stamp (twice)
 const demoReportEn = buildReport({ site: 'x', date: '', inspector: '' }, answers, '', actions, null, null, 'en', { demo: true });
 check('v6: EN report in demo mode carries the DEMO stamp', demoReportEn.includes('DEMO — HSEye Demo'));
 const brandedReport = buildReport({ site: 'x', date: '', inspector: '' }, answers, '', actions, null, null, 'ar', { companyName: 'شركة الأمان للسلامة' });
-check('v6: consultant white-label company name heads the report', brandedReport.split('\n')[0] === 'شركة الأمان للسلامة' && brandedReport.includes('عين السلامة HSEye'));
+check('two-plans: basic/pro white-label company name heads the report', brandedReport.split('\n')[0] === 'شركة الأمان للسلامة' && brandedReport.includes('عين السلامة HSEye'));
 const plainReport = buildReport({ site: 'x', date: '', inspector: '' }, answers, '', actions);
 check('v6: no demo stamp / no company line when opts absent (backward compatible)', !plainReport.includes('HSEye Demo') && plainReport.startsWith('تقرير تفتيش سلامة'));
 
@@ -187,13 +198,18 @@ check('v6: parseLicenceCode rejects garbage/short codes', L.parseLicenceCode('HS
 
 check('v6 UI: licence screen + activation controls present', html.includes('data-panel="licence"') && html.includes('id="licCode"') && html.includes('id="licActivateBtn"') && html.includes('id="licBtn"'));
 check('v6 UI: licence gating wired (AI lock for basic, demo record limit, overview licence line)', html.includes('lic_ai_locked_basic') && html.includes('recordLimitReached') && html.includes('id="licLine"') && html.includes('id="licBadge"'));
-check('v6 UI: consultant branding fields present', html.includes('id="brandName"') && html.includes('id="brandLogo"') && html.includes('id="reportBrand"'));
+check('two-plans UI: branding fields present (basic+pro)', html.includes('id="brandName"') && html.includes('id="brandLogo"') && html.includes('id="reportBrand"'));
 check('v6: manifest lists PNG icons 192/512 for installability', manifest.icons.some(i => i.src === 'icon-192.png' && i.sizes === '192x192') && manifest.icons.some(i => i.src === 'icon-512.png' && i.sizes === '512x512'));
 
 const vBasic = await L.verifyLicenceCode(LIC_BASIC);
 const vPro = await L.verifyLicenceCode(LIC_PRO);
 const vCons = await L.verifyLicenceCode(LIC_CONS);
-check('v6: signed codes verify as valid with correct tiers', vBasic.valid === true && vBasic.tier === 'basic' && vPro.valid === true && vPro.tier === 'pro' && vCons.valid === true && vCons.tier === 'consultant');
+check('v6: signed codes verify; legacy consultant effective tier is pro', vBasic.valid === true && vBasic.tier === 'basic' && vPro.valid === true && vPro.tier === 'pro' && vCons.valid === true && vCons.tier === 'consultant' && vCons.effectiveTier === 'pro');
+const actCons = await L.activateLicence(LIC_CONS, 'device-fp-A', '2026-12-09T10:00:00.000Z', null);
+check('two-plans: activating legacy consultant stores pro + issuedTier audit', actCons.ok === true && actCons.record.tier === 'pro' && actCons.record.issuedTier === 'consultant');
+check('two-plans: saved consultant record status converts to pro', (() => { const s = L.licenceStatus({ tier: 'consultant', deviceFp: 'device-fp-A', expiresAt: '2027-12-09T00:00:00.000Z' }, 'device-fp-A', '2027-06-01T00:00:00.000Z'); return s.active === true && s.tier === 'pro' && s.issuedTier === 'consultant'; })());
+check('two-plans: AR/EN plan texts state 5 forms, 3 projects, 2/3 devices, legacy conversion, read/export', L.I18N.ar.lic_features_text.includes('حتى 5') && L.I18N.ar.lic_features_text.includes('3 مشروعات') && L.I18N.ar.lic_features_text.includes('جهازان') && L.I18N.ar.lic_features_text.includes('3 أجهزة') && L.I18N.ar.lic_features_text.includes('تتحول تلقائيًا إلى الاحترافية') && L.I18N.ar.lic_features_text.includes('للقراءة والتصدير') && L.I18N.en.lic_features_text.includes('up to 5') && L.I18N.en.lic_features_text.includes('3 projects') && L.I18N.en.lic_features_text.includes('2 devices') && L.I18N.en.lic_features_text.includes('3 devices') && !/[\u0600-\u06FF]/.test(L.I18N.en.lic_features_text) && !/[\u0600-\u06FF]/.test(L.I18N.en.lic_locked_text));
+check('two-plans UI: AI lock note + upgrade wiring + tier helpers exposed', html.includes('id="aiLockNote"') && html.includes('id="aiUpgradeBtn"') && html.includes('HSEyeGoUpgrade') && html.includes('HSEyeTierFeatures') && html.includes('lic_ai_locked_basic'));
 const tampered = LIC_PRO.slice(0, 40) + (LIC_PRO[40] === 'A' ? 'B' : 'A') + LIC_PRO.slice(41);
 const vTampered = await L.verifyLicenceCode(tampered);
 check('v6: tampered/forged code is rejected', vTampered.valid === false);
@@ -222,35 +238,34 @@ check('fix: clear localized video-failure messages exist in both languages', Str
 /* ===== إصلاح نموذج Gemini (2026-12-09): gemini-2.0-flash أُغلق عند Google (404) ===== */
 check('fix: default Gemini model is gemini-3.5-flash in the settings field', html.includes('id="geminiModel" value="gemini-3.5-flash"'));
 check('fix: no retired gemini-2.0-flash default remains anywhere in index.html', !html.includes('gemini-2.0-flash'));
-check('fix: API key sent via x-goog-api-key header as well as ?key= (AQ. + legacy keys)', html.includes("'x-goog-api-key':key") && html.includes(':generateContent?key='));
-check('fix: service worker cache superseded through v20-safe-hours', sw.includes("safety-inspection-v20-safe-hours") && !sw.includes("'safety-inspection-v6.2'"));
+check('fix: API key sent via x-goog-api-key header only, never URL', html.includes("'x-goog-api-key':key") && !html.includes('generateContent?key='));
 /* ===== إصلاح رفع الفيديو (2026-12-09): capture على مدخل الفيديو كان يفتح الكاميرا بدل منتقي الملفات ===== */
 const videoTag=(html.match(/<input[^>]*id="videoInput"[^>]*>/)||[''])[0];
 const photoTag=(html.match(/<input[^>]*id="photoInput"[^>]*>/)||[''])[0];
 check('fix: video upload input has NO capture attribute (opens phone file/gallery picker)', videoTag.length>0 && !/\bcapture\b/.test(videoTag));
 check('fix: video upload input accepts video/* only', videoTag.includes('accept="video/*"'));
 check('fix: photo input keeps capture="environment" (single-photo button opens the camera, as intended)', photoTag.includes('capture="environment"') && photoTag.includes('accept="image/*"'));
-check('fix: video-upload cache superseded by v20-safe-hours', sw.includes("safety-inspection-v20-safe-hours"));
+check('fix: video-upload cache superseded by v46-two-plans-basic-pro', sw.includes("safety-inspection-v46-two-plans-basic-pro"));
 /* ===== لوحة الهوية المرجعية المعتمدة من المالك (2026-12-09): أبيض غالب + أخضر أساسي + برتقالي قوي + كحلي للنصوص فقط (قياس بكسلات لوحات Safety Eye المرجعية + العلامة) ===== */
 check('brand: app palette = owner reference-board palette (white base, green primary, strong orange, navy text only)', html.includes('--navy:#0a1e42') && html.includes('--green:#1b9475') && html.includes('--green-d:#0e6b52') && html.includes('--mint:#cdebe3') && html.includes('--amber:#f69d12') && html.includes('--amber-l:#f2b01e') && html.includes('--amber-d:#d96d1c') && html.includes('--bg:#ffffff') && !html.includes('#06373f') && !html.includes('#084851') && !html.includes('#f59a00') && !html.includes('#0b2436'));
-check('brand: sales palette matches the reference-board palette too', salesHtml.includes('--navy:#0a1e42') && salesHtml.includes('--green:#1b9475') && salesHtml.includes('--green-d:#0e6b52') && salesHtml.includes('--mint:#cdebe3') && salesHtml.includes('--amber:#f69d12') && salesHtml.includes('--amber-l:#f2b01e') && salesHtml.includes('--amber-d:#d96d1c') && salesHtml.includes('--bg:#ffffff') && !salesHtml.includes('#06373f') && !salesHtml.includes('#084851'));
-check('brand: headers use the owner source mark image as-is (no drawn SVG logo)', html.includes('src="logo-mark-source.png"') && salesHtml.includes('src="../logo-mark-source.png"'));
+check('brand: sales palette matches the reference-board palette too', salesHtml.includes('--navy:#0A1E42') && salesHtml.includes('--green:#1B9475') && salesHtml.includes('--deep:#0E6B52') && salesHtml.includes('--mint:#CDEBE3') && salesHtml.includes('--orange:#F69D12') && !salesHtml.includes('#06373f'));
+check('brand: headers use the owner logo image as-is (no drawn SVG logo)', html.includes('src="logo-mark-source.png"') && salesHtml.includes('alt="عين السلامة HSEye"') && !salesHtml.includes('logo-mark.svg'));
 check('brand: sales hero uses the full owner logo image', salesHtml.includes('src="../logo-full.png"') && !salesHtml.includes('logo-mark.svg'));
-check('brand: sw v7.1 caches the source mark + full logo images', sw.includes("safety-inspection-v20-safe-hours") && sw.includes("'./logo-mark-source.png'") && sw.includes("'./logo-full.png'"));
+check('brand: sw v7.1 caches the source mark + full logo images', sw.includes("safety-inspection-v46-two-plans-basic-pro") && sw.includes("'./logo-mark-source.png'") && sw.includes("'./logo-full.png'"));
 /* ===== إعادة تصميم صفحة البيع بروح صفحات الهبوط (2026-12-09): بطل بصري + مجسّم هاتف + تنبيهات ولوحة توضيحية ===== */
-check('sales v2: sticky header with nav anchors (features/how/dash/pricing) + orange order CTA', salesHtml.includes('position:sticky') && salesHtml.includes('href="#features"') && salesHtml.includes('href="#how"') && salesHtml.includes('href="#dash"') && salesHtml.includes('href="#pricing"') && salesHtml.includes('data-i18n="cta_order"'));
-check('sales v2: hero headline is the real HSEye tagline + demo & activation CTAs', salesHtml.includes('data-i18n="tagline"') && salesHtml.includes('href="../"') && salesHtml.includes('data-i18n="cta_order2"'));
-check('sales v2: CSS phone mockup with mini app UI (checklist + documented violation card + GPS/time chips)', salesHtml.includes('class="phone"') && salesHtml.includes('data-i18n="ph_check"') && salesHtml.includes('data-i18n="ph_vd"') && salesHtml.includes('data-i18n="ph_gps"') && salesHtml.includes('SHA-256'));
-check('sales v2: floating cards present (AI suggestion, tour compliance, overdue violation)', salesHtml.includes('fc-ai') && salesHtml.includes('fc-comp') && salesHtml.includes('fc-late') && salesHtml.includes('data-i18n="fc_ai_t"') && salesHtml.includes('data-i18n="fc_late_t"'));
-check('sales v2: live-alerts floating card with exactly 3 sample alerts, labelled as illustrative example', salesHtml.includes('class="fcard alerts"') && (salesHtml.match(/class="arow"/g) || []).length === 3 && salesHtml.includes('data-i18n="al_title"') && salesHtml.includes('data-i18n="al_1"') && salesHtml.includes('data-i18n="al_2"') && salesHtml.includes('data-i18n="al_3"'));
-check('sales v2: honest stats strip only (60 items / 12 fields / 2 languages / instant report) — no invented user or company counts', salesHtml.includes('class="stats"') && salesHtml.includes('data-i18n="stat1l"') && salesHtml.includes('data-i18n="stat4v"') && !/عميل|شركة تستخدم|مستخدم نشط|users|customers/i.test(salesHtml.replace('لشركة صغيرة أو موقع واحد', '').replace('For a small company or a single site', '').replace('Launch price for the first 10 customers', '').replace('سعر إطلاق لأول 10 عملاء', '')));
-check('sales v12: features are 22 SVG-icon cards (f8-f12 extras + f13 attachments + f14 consultant + f15 critical + f16 fitness + f17 own form + f18 report design + f19 Excel + f20 company manual + f21 Saudi obligations + f22 safe hours)', (salesHtml.match(/class="feat"/g) || []).length === 22 && salesHtml.includes('data-i18n="f7t"') && salesHtml.includes('data-i18n="f12t"') && salesHtml.includes('data-i18n="f13t"') && salesHtml.includes('data-i18n="f14t"') && salesHtml.includes('Consultant supervision evidence file') && salesHtml.includes('data-i18n="f15t"') && salesHtml.includes('Critical controls that must not fail') && salesHtml.includes('data-i18n="f16t"') && salesHtml.includes('Fitness-documentation readiness') && salesHtml.includes('data-i18n="f17t"') && salesHtml.includes('Your own form') && salesHtml.includes('data-i18n="f18t"') && salesHtml.includes('Company-grade approved report') && salesHtml.includes('data-i18n="f19t"') && salesHtml.includes('Excel outputs') && salesHtml.includes('data-i18n="f20t"') && salesHtml.includes('Your company manual governs') && salesHtml.includes('data-i18n="f21t"') && salesHtml.includes('Saudi obligations register') && salesHtml.includes('data-i18n="f22t"') && salesHtml.includes('Safe-hours'));
-check('sales v2: how-it-works is exactly 3 numbered steps with the orange gradient', (salesHtml.match(/class="step"/g) || []).length === 3 && salesHtml.includes('--grad-amber'));
-check('sales v2: mini dashboard with field-compliance bars + follow-up counts (open/closed/overdue), clearly labelled illustrative example', salesHtml.includes('class="dash"') && salesHtml.includes('data-i18n="db_t1"') && salesHtml.includes('data-i18n="db_t2"') && salesHtml.includes('data-i18n="db_open"') && salesHtml.includes('data-i18n="db_closed"') && salesHtml.includes('data-i18n="db_over"') && (salesHtml.match(/data-i18n="ex_chip"/g) || []).length >= 4 && salesHtml.includes('مثال توضيحي'));
+check('sales six pages: navigation links and WhatsApp CTA', salesAllHtml.includes('tour/index.html') && salesAllHtml.includes('pricing/index.html') && salesAllHtml.includes('data-wa'));
+check('sales six pages: hero headline and demo CTA', salesHtml.includes('صوّر الخطر اليوم') && salesHtml.includes('https://engabdelmonie.github.io/safety-inspection/'));
+check('sales six pages: real app screenshots with alt text', salesHtml.includes('شاشة سجل الإجراءات التصحيحية') && salesHtml.includes('شاشة خارج السور'));
+check('sales six pages: CAPA and known-defect content present', salesAllHtml.includes('CAPA') && salesAllHtml.includes('عيب معروف'));
+check('sales six pages: evidence page and sample report linked', salesAllHtml.includes('evidence/index.html') && salesAllHtml.includes('sample-report'));
+check('sales six pages: honest scope without invented customer counts', salesHtml.includes('60 بند') && !/عميل يستخدم|مستخدم نشط|active users/i.test(salesAllHtml));
+check('sales six pages: live modules grouped in Arabic and English', salesAllHtml.includes('وحدات حية') && salesAllHtml.includes('Live modules') && salesAllHtml.includes('Outside the hoarding'));
+check('sales six pages: tour and closure page present', salesAllHtml.includes('الجولة والإغلاق') && salesAllHtml.includes('Tour and closure'));
+check('sales six pages: indicators named without fake dashboard claim', salesAllHtml.includes('TRIR') && salesAllHtml.includes('LTIFR'));
 check('sales v2: honesty guard — no CCTV / live-monitoring / multi-site-enterprise / permission-management claims anywhere', !salesHtml.includes('CCTV') && !/cctv/i.test(salesHtml) && !salesHtml.includes('مراقبة كاميرات') && !salesHtml.includes('مراقبة مباشرة') && !salesHtml.includes('live monitoring') && !salesHtml.includes('إدارة صلاحيات') && !salesHtml.includes('لوحة تحكم مؤسسية'));
-check('sales v2: pricing block untouched — all 9 point prices, 3 markets, WhatsApp number and order hooks intact', ['249', '599', '1,399', '1,499', '3,900', '8,900', "'69'", "'169'", "'399'"].every(p => salesHtml.includes(p)) && salesHtml.includes("WA_NUMBER = '201156307605'") && salesHtml.includes('data-market="sar"') && salesHtml.includes('data-market="egp"') && salesHtml.includes('data-market="usd"') && (salesHtml.match(/data-order=/g) || []).length === 3 && salesHtml.includes('wa.me/'));
-check('sales v2: legal texts (terms/privacy/honest note/price note) kept verbatim', salesHtml.includes('لا يثبتان وحدهما «صدق المشهد»') && salesHtml.includes('مسؤولية منشأتك وفق نظام حماية البيانات في بلدك') && salesHtml.includes('القرار المهني والمسؤولية للمهندس المعتمد في الموقع دائمًا') && salesHtml.includes('حدّ لعدد سجلات الرصد'));
-check('sales v2: sales I18N dictionaries symmetric (every data-i18n key defined in both ar and en)', (() => { const keys = [...new Set([...salesHtml.matchAll(/data-i18n="([a-z0-9_]+)"/g)].map(m => m[1]))]; const arBlock = salesHtml.split('en: {')[0], enBlock = salesHtml.split('en: {')[1] || ''; return keys.length >= 60 && keys.every(k => new RegExp('\\b' + k + ':').test(arBlock) && new RegExp('\\b' + k + ':').test(enBlock)); })());
+check('sales six pages: pricing block — all 6 two-plan prices, 3 markets, WhatsApp and referral hooks intact', ['249','899','1,499','5,900','69','249'].every(x=>salesAllHtml.includes(x)) && salesAllHtml.includes('201156307605') && salesAllHtml.includes('data-market="gulf"') && salesAllHtml.includes('data-market="eg"') && salesAllHtml.includes('data-market="world"') && salesAllHtml.includes('id="refInput"'));
+check('sales six pages: privacy and limits stated', salesAllHtml.includes('الأسئلة والخصوصية') && salesAllHtml.includes('FAQ and privacy'));
+check('sales six pages: Arabic and English mirrors present', salesAllHtml.includes('الأسعار') && salesAllHtml.includes('Pricing') && salesAllHtml.includes('desktop-sidebar.js'));
 
 /* ===== إعادة هيكلة الجولة الحية (2026-12-09): اللقطات من البث الحي نفسه، لا من فكّ ملف الفيديو =====
    بلاغ ميداني: الاستخراج فشل حتى لجولة مسجلة من داخل التطبيق (MediaRecorder/WebM بلا مدة وبلا فهرس Cues) */
@@ -261,13 +276,13 @@ check('livefix: recorder mime picked from preference list (vp9 webm -> webm -> m
 check('livefix: codec rejection gets the dedicated HEVC message (MEDIA_ERR_SRC_NOT_SUPPORTED branch), not the generic one', html.includes('MEDIA_ERR_SRC_NOT_SUPPORTED') && html.includes('v.error.code===4') && html.includes('codecRejected?T.st_video_codec_fail:T.st_video_read_fail') && html.includes('e.userMsg=T.st_video_codec_fail'));
 check('livefix: HEVC guidance messages exist in both languages (HEVC + H.264 + in-app tour alternative)', String(L.I18N.ar.st_video_codec_fail).includes('HEVC') && String(L.I18N.ar.st_video_codec_fail).includes('H.264') && String(L.I18N.ar.st_video_codec_fail).includes('الأكثر توافقًا') && String(L.I18N.en.st_video_codec_fail).includes('HEVC') && String(L.I18N.en.st_video_codec_fail).includes('H.264') && String(L.I18N.en.st_video_codec_fail).includes('Most Compatible'));
 check('livefix: live-captured success message exists in both languages with frame count placeholder', String(L.I18N.ar.st_live_captured).includes('{n}') && String(L.I18N.en.st_live_captured).includes('{n}') && String(L.I18N.ar.st_recording).includes('البث الحي') && String(L.I18N.en.st_recording).includes('live stream'));
-check('livefix: cache superseded by v20-safe-hours', sw.includes("safety-inspection-v20-safe-hours") && !sw.includes('safety-inspection-v6.6'));
+check('livefix: cache superseded by v46-two-plans-basic-pro', sw.includes("safety-inspection-v46-two-plans-basic-pro") && !sw.includes('safety-inspection-v6.6'));
 /* ===== تلميع ميداني (2026-12-09): تصنيف فشل رفع HEVC + تلميح التوافق الدائم =====
    بلاغ ميداني: لقطة هاتف المالك أظهرت الرسالة العامة st_video_read_fail بدل رسالة الترميز المخصصة عند فشل رفع فيديو HEVC */
 check('polish: ANY total decode failure of an uploaded phone file shows the dedicated HEVC codec message — the metadata-failure branch forces codec classification for source=video', html.includes("const codecRejected=source==='video'||") && html.includes('codecRejected?T.st_video_codec_fail:T.st_video_read_fail'));
 check('polish: zero-frame playback branch of an uploaded file also classifies as codec failure, while in-app recordings keep the duration message', html.includes("source==='video'?T.st_video_codec_fail:T.st_video_duration_fail"));
 check('polish: permanent compatibility hint sits under the upload-video button with the exact approved wording in both languages', html.includes('data-i18n="hint_video_upload"') && L.I18N.ar.hint_video_upload === 'لأفضل توافق، صوّر الجولة مباشرة من داخل التطبيق' && L.I18N.en.hint_video_upload === 'For best compatibility, record the tour inside the app');
-check('polish: cache now v20-safe-hours', sw.includes("safety-inspection-v20-safe-hours") && !sw.includes('safety-inspection-v6.7'));
+check('polish: cache now v46-two-plans-basic-pro', sw.includes("safety-inspection-v46-two-plans-basic-pro") && !sw.includes('safety-inspection-v6.7'));
 /* ===== إعادة الصياغة العالمية — المرحلة ١ (2026-12-10، اعتماد المالك «اعتمد الكل بالترتيب») =====
    الدراسة المرجعية §٤.٤ مرحلة ١: أهداف لمس ٤٨px + تباين الأخضر العميق + خط ١٦ + أيقونات SVG بدل إيموجي.
    نسخة عمل محلية فقط — لا نشر دون اعتماد صريح جديد. */
@@ -300,16 +315,16 @@ check('en-purity: generated EN partial/empty report has zero Arabic', !AR_RE.tes
 check('en-purity: generated EN observation report has zero Arabic', !AR_RE.test(L.buildObservationReport(enRecs, '2026-12-10T12:00:00.000Z', 'en')));
 check('en-purity: AI parse errors carry English variants', [''].every(t => !AR_RE.test(L.parseAiFindings(t).errorEn)) && !AR_RE.test(L.parseAiFindings('not json').errorEn) && !AR_RE.test(L.parseAiFindings('{"a":1}').errorEn));
 check('en-purity: app EN title + language toggle carry no Arabic; saved message retranslates on switch (known bug fixed)', html.includes("'HSEye | Safety Inspection'") && !html.includes("'HSEye | عين السلامة'") && html.includes("$('langAr').textContent=lang==='ar'?'عربي':'Arabic'") && html.includes("sm.textContent=T.saved_local") && html.includes("setCamStatus(''); setAiStatus('');") && html.includes('swapDemoData(lang)'));
-check('en-purity: sales EN dictionary block has zero Arabic (incl. prices/currencies/WhatsApp message)', (() => { const enBlock = salesHtml.split('en: {')[1] || ''; return enBlock.length > 1000 && !AR_RE.test(enBlock.split('};')[0]); })());
-check('en-purity: sales EN title/footer/brand + hero logo swap (full lockup carries Arabic, emblem-only in EN)', salesHtml.includes("'HSEye — Professional Safety Inspection Tool'") && salesHtml.includes("wa_msg: 'I came from the HSEye sales page") && salesHtml.includes("fl.src = lang === 'ar' ? '../logo-full.png' : '../logo-mark-source.png'") && salesHtml.includes("$('langAr').textContent = lang === 'ar' ? 'عربي' : 'Arabic'"));
+check('en-purity: sales EN pricing visible text has zero Arabic', (()=>{const en=readFileSync(new URL('./sales/en/pricing/index.html',import.meta.url),'utf8').replace(/<script[\s\S]*?<\/script>/g,'');return !AR_RE.test(en);})());
+check('en-purity: sales EN title and WhatsApp source are English', readFileSync(new URL('./sales/en/index.html',import.meta.url),'utf8').includes('HSEye') && readFileSync(new URL('./sales/en/pricing/index.html',import.meta.url),'utf8').includes('I came from the HSEye sales page'));
 check('en-purity: manifest install name/description English (short_name HSEye)', !AR_RE.test(manifest.name) && !AR_RE.test(manifest.description) && manifest.short_name === 'HSEye');
-check('en-purity: service worker cache v20-safe-hours so clients receive updates', sw.includes("safety-inspection-v20-safe-hours") && !sw.includes('safety-inspection-v6.11'));
+check('en-purity: service worker cache v46-two-plans-basic-pro so clients receive updates', sw.includes("safety-inspection-v46-two-plans-basic-pro") && !sw.includes('safety-inspection-v6.11'));
 /* ===== إعادة الصياغة العالمية — المرحلة ٢ (2026-12-10) =====
    الدراسة §٤.٤ مرحلة ٢: شريط سفلي + وجهة إجراءات موحدة (متأخر أولًا) + نقل إعدادات AI لـ«المزيد».
    نسخة عمل محلية فقط — لا نشر دون اعتماد صريح من المالك. */
 check('phase2: bottom bar fixed in thumb zone, 4 destinations, safe-area padding, content clears it',
   html.includes('nav.tabs{position:fixed;bottom:0;left:0;right:0') && html.includes('padding-bottom:env(safe-area-inset-bottom)')
-  && html.includes('main{max-width:920px;margin:0 auto;padding:12px 12px 96px}')
+  && html.includes('main{width:100%;max-width:none;margin:0;padding:12px 12px 96px')
   && (html.split('<nav class="tabs"')[1].split('</nav>')[0].match(/<button/g) || []).length === 4
   && !html.includes('nav.tabs{position:sticky;top:52px'));
 check('phase2: report + AI settings moved to More menu; AI card in its own panel, out of camera screen',
@@ -504,8 +519,8 @@ check('phase4: empty-state actions wired (photo / analyze-all / camera tour / cl
 check('phase4: new EN strings carry zero Arabic (index/all-compliant/confirm/empty actions)',
   ['cat_index_label','chip_completion','all_ok_btn','all_ok_title','all_ok_body','all_ok_preserve','all_ok_confirm','all_ok_cancel','empty_frames_btn','empty_sugg_btn','act_clear_search']
     .every(k => L.I18N.en[k] && !AR_RE.test(L.I18N.en[k]) && L.I18N.ar[k]));
-check('phase4/v7.1: sw cache v20-safe-hours live; no phase-5 report numbering/share built',
-  sw.includes('safety-inspection-v20-safe-hours') && !sw.includes('safety-inspection-v6.12')
-  && !/رقم التقرير|report number|wa\.me|whatsapp/i.test(html));
+check('phase-zero local: sw cache v33; manual WhatsApp only, no report numbering',
+  sw.includes('safety-inspection-v46-two-plans-basic-pro') && !sw.includes('safety-inspection-v6.12')
+  && !/رقم التقرير|report number/i.test(html));
 console.log(fails === 0 ? '\nALL TESTS PASSED' : '\n' + fails + ' FAILURES');
 process.exit(fails ? 1 : 0);

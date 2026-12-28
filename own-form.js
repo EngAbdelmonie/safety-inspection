@@ -2,7 +2,7 @@
    fields are detected and auto-filled from project data, he reviews/edits,
    exports the filled .docx with his original layout. The file never leaves
    the device (IndexedDB only). Demo: 1 saved template, 3 stamped fills;
-   paid clean/unlimited. */
+   Basic: up to 5 own forms, clean. Professional: unlimited. */
 (function(){
 'use strict';
 const F=window.HSEyeOwnForm; if(!F)return;
@@ -16,10 +16,14 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const t=(ar,en)=>lang==='en'?en:ar;
 const today=()=>new Date().toISOString().slice(0,10);
 function saveMeta(){try{localStorage.setItem(LS,JSON.stringify(meta));}catch(e){}}
-function isDemo(){try{const tier=window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo';
- return['basic','pro','consultant'].indexOf(tier)<0;}catch(e){return true;}}
-function demoNote(){return isDemo()?'<p class="note">'+t('نسخة تجريبية: قالب محفوظ واحد و٣ تعبئات مختومة «نسخة تجريبية — HSEye Demo» داخل المستند. فعّل اشتراكك لقوالب وتعبئات بلا حد وبلا ختم.',
- 'Demo: one saved template and 3 fills stamped inside the document. Activate a subscription for unlimited clean templates and fills.')+'</p>':'';}
+function tier(){try{return F.normalizeTier(window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo');}catch(e){return'demo';}}
+function isDemo(){return tier()==='demo';}
+function demoNote(){const x=tier();
+ if(x==='basic')return '<p class="note">'+t('الأساسية: نماذجك حتى 5 قوالب محفوظة وتعبئة وتصدير نظيف بلا ختم. نماذجك القديمة فوق الحد تبقى للفتح والتعبئة والتصدير، وإضافة قالب جديد فوق 5 تحتاج حذف قالب أو الترقية للاحترافية.',
+  'Basic: up to 5 saved own forms with clean fill/export. Older forms above the limit stay openable, fillable and exportable; adding a new form above 5 needs deleting one or upgrading to Professional.')+'</p>';
+ if(x==='pro')return '<p class="note">'+t('الاحترافية: نماذج وتعبئات بلا حد وبلا ختم.','Professional: unlimited forms and fills, no stamp.')+'</p>';
+ return '<p class="note">'+t('نسخة تجريبية: قالب محفوظ واحد و٣ تعبئات مختومة «نسخة تجريبية — HSEye Demo» داخل المستند. فعّل الأساسية حتى 5 نماذج نظيفة أو الاحترافية بلا حد.',
+ 'Demo: one saved template and 3 fills stamped inside the document. Activate Basic for up to 5 clean forms or Professional for unlimited.')+'</p>';}
 function projectData(){
  try{const s=JSON.parse(localStorage.getItem('hseye-modules-v7')||'{}');
   const p=(s.projects||[]).find(x=>x.id===s.activeProjectId)||(s.projects||[])[0]||{};
@@ -83,8 +87,8 @@ function completenessHTML(){
 async function exportFilled(){
  const msg=$('ofMsg');
  if(!current)return;
- if(!F.canFill(meta.fills,!isDemo())){
-  msg.textContent=t('وصلت لحد النسخة التجريبية (٣ تعبئات). فعّل اشتراكك للتعبئة بلا حد وبلا ختم.','Demo limit reached (3 fills). Activate a subscription for unlimited clean fills.');return;}
+ if(!F.canFill(meta.fills,tier())){
+  msg.textContent=t('وصلت لحد النسخة التجريبية (٣ تعبئات). فعّل الأساسية أو الاحترافية للتعبئة النظيفة.','Demo limit reached (3 fills). Activate Basic or Professional for clean fills.');return;}
  try{
   const values=collectValues();
   const entries=F.listEntries(current.bytes);
@@ -138,8 +142,10 @@ async function render(){
   try{
    const existing=await idbAll();
    const same=existing.find(x=>x.name===file.name);
-   if(!same&&!F.canAddTemplate(existing.length,!isDemo())){
-    $('ofMsg').textContent=t('وصلت لحد النسخة التجريبية (قالب واحد). احذف القالب الحالي أو فعّل اشتراكك لقوالب بلا حد.','Demo limit reached (one template). Delete the current template or activate a subscription for unlimited templates.');return;}
+   if(!same&&!F.canAddTemplate(existing.length,tier())){
+    $('ofMsg').textContent=tier()==='basic'
+     ?t('🔒 وصلت لحد الأساسية: 5 نماذج محفوظة. نماذجك الحالية تبقى للفتح والتعبئة والتصدير؛ احذف قالبًا لإضافة جديد أو رقِّ للاحترافية بلا حد.','🔒 Basic limit reached: 5 saved forms. Your current forms stay openable, fillable and exportable; delete one to add another or upgrade to Professional for unlimited.')
+     :t('وصلت لحد النسخة التجريبية (قالب واحد). احذف القالب الحالي أو فعّل الأساسية حتى 5 نماذج أو الاحترافية بلا حد.','Demo limit reached (one template). Delete the current template or activate Basic for up to 5 forms or Professional for unlimited.');return;}
    const data=await file.arrayBuffer();
    const rec={id:same?same.id:'OF-'+Date.now().toString(36).toUpperCase(),name:file.name,data,savedAt:today()};
    await openTemplate(rec); /* validates the docx before saving */

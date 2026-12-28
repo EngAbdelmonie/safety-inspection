@@ -7,7 +7,10 @@
 'use strict';
 const BACKUP_FORMAT='hseye-encrypted-backup',BACKUP_VERSION=1;
 const EXCLUDED_KEYS=['safety-inspection-gemini','hseye-pin-lock','hseye-device-salt','hseye-ref'];
-const DEVICE_LIMITS={basic:3,pro:10,consultant:30,demo:0};
+/* Two paid plans: Basic 2 devices (same person), Professional 3.
+   Legacy consultant converts to Professional (3). Demo: no licence devices. */
+const DEVICE_LIMITS={basic:2,pro:3,consultant:3,demo:0};
+function normalizeTier(tier){return tier==='basic'?'basic':(tier==='pro'||tier==='consultant')?'pro':'demo';}
 const REGISTERED_REFERRALS=[]; /* add a code here only when a trainer is actually issued one */
 function isAppKey(k){return /^(hseye-|safety-inspection-)/.test(String(k||''));}
 function backupKeys(keys){return (keys||[]).filter(k=>isAppKey(k)&&EXCLUDED_KEYS.indexOf(k)<0).sort();}
@@ -132,6 +135,7 @@ function referralState(v,registered){
  return{code,registered:ok,discount:ok,pendingVerification:!ok};
 }
 function licenceRegisterState(register,tier){
+ tier=normalizeTier(tier);
  const limit=DEVICE_LIMITS[tier]==null?0:DEVICE_LIMITS[tier];
  const devices=((register&&register.devices)||[]).filter(d=>d&&d.status!=='retired');
  return{limit,used:devices.length,remaining:Math.max(0,limit-devices.length),over:limit>0&&devices.length>limit,
@@ -212,7 +216,7 @@ function weeklyText(stores,lang,now){
  L.push('',en?'Attach the weekly Excel file from HSEye for the full register and inventory.':'أرفق ملف Excel الأسبوعي من عين السلامة للسجل والجرد الكاملين.');
  return L.join('\n');
 }
-return{BACKUP_FORMAT,BACKUP_VERSION,EXCLUDED_KEYS,DEVICE_LIMITS,REGISTERED_REFERRALS,STORE_INVENTORY,
+return{BACKUP_FORMAT,BACKUP_VERSION,EXCLUDED_KEYS,DEVICE_LIMITS,normalizeTier,REGISTERED_REFERRALS,STORE_INVENTORY,
  isAppKey,backupKeys,validateEnvelope,validatePayload,parseCsv,csvActions,csvTemplate,actionFingerprint,
  collectReminders,reminderText,whatsappShareUrl,cleanReferral,referralState,licenceRegisterState,
  addLicenceDevice,inventoryRows,weeklySummary,weeklyText};

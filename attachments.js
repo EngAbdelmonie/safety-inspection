@@ -1,5 +1,5 @@
 /* HSEye v9 report attachments UI — mounted in the Report panel.
-   Photos, video attachments/links, company + consultant logos, signature.
+   Photos, video attachments/links, company + second logos, signature.
    Nothing is uploaded: images are downscaled and kept on this device,
    videos keep only a poster thumbnail + name/size/duration (+ optional
    link). Demo mirrors the modules: stamped annex, capped attachments;
@@ -77,7 +77,7 @@ function renderLogos(){
  el.style.display='flex';
  el.innerHTML=
   (state.companyLogo?'<figure class="att-logo"><img src="'+state.companyLogo+'" alt=""><figcaption>'+t('شعار الشركة','Company logo')+'</figcaption></figure>':'<span></span>')+
-  (state.consultantLogo?'<figure class="att-logo"><img src="'+state.consultantLogo+'" alt=""><figcaption>'+t('شعار المستشاري','Consultant logo')+'</figcaption></figure>':'<span></span>');
+  (state.consultantLogo?'<figure class="att-logo"><img src="'+state.consultantLogo+'" alt=""><figcaption>'+t('شعار ثانٍ','Second logo')+'</figcaption></figure>':'<span></span>');
 }
 function annexHTML(){
  if(!A.hasAnything(state))return'';
@@ -118,13 +118,13 @@ function markRow(kind,label){
 function editorHTML(){
  const lim=A.limitsFor(tier());
  let h='<div class="card no-print" id="attEditor"><h2>'+t('مرفقات التقرير: صور وفيديو وشعارات وتوقيع','Report attachments: photos, video, logos and signature')+'</h2>'+
-  '<p class="tagline">'+t('أضف صورًا من الموقع وفيديوهات وشعار شركتك وشعار المستشاري وتوقيعك، فتظهر في التقرير المطبوع. كل شيء يبقى على جهازك ولا يُرفع لأي خادم؛ الفيديو يظهر بصورة مصغرة واسمه ورابطه إن أضفته.',
-   'Add site photos, videos, your company logo, the consultant logo and your signature — they appear on the printed report. Everything stays on your device and is never uploaded; a video shows as a thumbnail with its name and link if you add one.')+'</p>';
+  '<p class="tagline">'+t('أضف صورًا من الموقع وفيديوهات وشعار شركتك وشعار ثانٍ وتوقيعك، فتظهر في التقرير المطبوع. كل شيء يبقى على جهازك ولا يُرفع لأي خادم؛ الفيديو يظهر بصورة مصغرة واسمه ورابطه إن أضفته.',
+   'Add site photos, videos, your company logo, the second logo and your signature — they appear on the printed report. Everything stays on your device and is never uploaded; a video shows as a thumbnail with its name and link if you add one.')+'</p>';
  if(isDemo())h+='<p class="note">'+t('نسخة تجريبية: المرفقات مختومة ومحدودة ('+lim.photos+' صور + '+lim.videos+' فيديو). المدفوع نظيف بلا ختم وبلا حد تجريبي.',
   'Demo: attachments are stamped and capped ('+lim.photos+' photos + '+lim.videos+' video). Paid plans print clean with no stamp and no demo cap.')+'</p>';
  h+='<h3>'+t('الشعارات والتوقيع','Logos and signature')+'</h3><div class="att-marks">'+
   markRow('companyLogo',t('شعار شركتك','Your company logo'))+
-  markRow('consultantLogo',t('شعار المستشاري','Consultant logo'))+
+  markRow('consultantLogo',t('شعار ثانٍ','Second logo'))+
   markRow('signature',t('توقيعك (صورة توقيع)','Your signature (signature image)'))+
   '</div>'+
   '<label>'+t('اسم الموقّع','Signer name')+'</label><input id="attSignerName" value="'+esc(state.signerName)+'">'+

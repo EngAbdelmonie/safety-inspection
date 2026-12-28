@@ -1,0 +1,28 @@
+import fs from 'fs';
+import vm from 'vm';
+const root=new URL('./',import.meta.url);
+const read=p=>fs.readFileSync(new URL(p,root),'utf8');
+let pass=0,fail=0;const t=(n,c)=>{c?pass++:fail++;console.log(c?'PASS':'FAIL',n)};
+const pages=['sales/index.html','sales/tour/index.html','sales/evidence/index.html','sales/features/index.html','sales/pricing/index.html','sales/faq/index.html','sales/en/index.html','sales/en/tour/index.html','sales/en/evidence/index.html','sales/en/features/index.html','sales/en/pricing/index.html','sales/en/faq/index.html'];
+for(const p of pages){const s=read(p);t(p+' referral script',s.includes('referral.js'));t(p+' sidebar kept',s.includes('desktop-sidebar.js'));}
+const ar=read('sales/pricing/index.html'),en=read('sales/en/pricing/index.html'),js=read('sales/referral.js'),logic=read('phase-zero-logic.js'),sw=read('sw.js');
+t('arabic input box',ar.includes('id="refInput"')&&ar.includes('كود ترشيح مدرب مسجل'));
+t('english input box',en.includes('id="refInput"')&&en.includes('registered trainer referral code'));
+t('english pricing visible text has no Arabic',!/[؀-ۿ]/.test(en.replace(/<script[\s\S]*?<\/script>/g,'')));
+t('ref param and persistence',js.includes("qs.get('ref')")&&js.includes("localStorage.setItem('hseye-ref'"));
+t('registered-only discount',js.includes('state.discount')&&js.includes('*0.9'));
+t('pending arabic page and WhatsApp',js.includes('غير مسجل عندنا بعد')&&js.includes('كود ترشيح للتحقق قبل الخصم'));
+t('pending english page and WhatsApp',js.includes('not registered with us yet')&&js.includes('Referral code to verify before discount'));
+t('registered list empty in sales and logic',/REGISTERED_REFERRALS=\[\]/.test(js)&&/REGISTERED_REFERRALS=\[\]/.test(logic));
+t('two-plan prices',ar.includes('"prices": ["1,499", "5,900"]')&&ar.includes('"prices": ["249", "899"]')&&ar.includes('"prices": ["69", "249"]'));
+t('service worker referral cache',sw.includes('v46-two-plans-basic-pro')&&sw.includes('./sales/referral.js'));
+const sandbox={module:{exports:{}},console};vm.runInNewContext(js,sandbox);
+const api=sandbox.module.exports;
+t('clean valid code',api.cleanReferral(' hse-test1 ')==='HSE-TEST1');
+t('clean invalid code',api.cleanReferral('x!')==='');
+t('unregistered never discounts',api.referralState('HSE-TEST1').discount===false&&api.referralState('HSE-TEST1').pendingVerification===true);
+t('registered fixture discounts',api.referralState('HSE-TEST1',['HSE-TEST1']).discount===true);
+t('discount math Egypt professional',api.discountedPrice(5900)===5310);
+t('discount math Gulf professional',api.discountedPrice(899)===809.1);
+t('discount math world basic',api.discountedPrice(69)===62.1);
+console.log(pass+'/'+(pass+fail));if(fail)process.exit(1);

@@ -570,6 +570,14 @@
   };
   const LICENCE_TIER_BY_CODE = { 1: 'basic', 2: 'pro', 3: 'consultant' };
   const DEMO_RECORD_LIMIT = 10;
+  /* Two paid plans only (2026-12-28): Basic + Professional.
+     Legacy consultant codes/records (tier code 3) convert to Professional
+     with everything included — no module or data is deleted. */
+  function normalizeTier(tier) {
+    if (tier === 'basic') return 'basic';
+    if (tier === 'pro' || tier === 'consultant') return 'pro';
+    return 'demo';
+  }
   const B32_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
   function b32decode(str) {
@@ -595,7 +603,7 @@
     const tier = LICENCE_TIER_BY_CODE[bytes[1]];
     if (!tier) return null;
     const serial = Array.from(bytes.slice(2, 6)).map(b => b.toString(16).padStart(2, '0')).join('');
-    return { tier, serial, payload: bytes.slice(0, 6), signature: bytes.slice(6, 70) };
+    return { tier, effectiveTier: normalizeTier(tier), serial, payload: bytes.slice(0, 6), signature: bytes.slice(6, 70) };
   }
   let _licPubKeyPromise = null;
   function licencePublicKey() {
@@ -614,7 +622,7 @@
     try {
       const key = await licencePublicKey();
       const ok = await globalThis.crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, p.signature, p.payload);
-      return ok ? { valid: true, tier: p.tier, serial: p.serial } : { valid: false, reason: 'signature' };
+      return ok ? { valid: true, tier: p.tier, effectiveTier: p.effectiveTier, serial: p.serial } : { valid: false, reason: 'signature' };
     } catch (e) { return { valid: false, reason: 'crypto' }; }
   }
   async function activateLicence(code, deviceFp, nowISO, existing) {
@@ -625,24 +633,48 @@
     }
     const activatedAt = nowISO || new Date().toISOString();
     const exp = new Date(activatedAt); exp.setFullYear(exp.getFullYear() + 1);
-    return { ok: true, record: { tier: v.tier, serial: v.serial, deviceFp: deviceFp || null, activatedAt, expiresAt: exp.toISOString() } };
+    return { ok: true, record: { tier: v.effectiveTier, issuedTier: v.tier, serial: v.serial, deviceFp: deviceFp || null, activatedAt, expiresAt: exp.toISOString() } };
   }
   function licenceStatus(record, deviceFp, nowISO) {
     if (!record || !record.tier || !LICENCE_TIERS[record.tier]) return { active: false, tier: 'demo', reason: 'none' };
-    if (record.deviceFp && deviceFp && record.deviceFp !== deviceFp) return { active: false, tier: 'demo', reason: 'device', savedTier: record.tier, expiresAt: record.expiresAt || null };
+    const effectiveTier = normalizeTier(record.tier);
+    if (record.deviceFp && deviceFp && record.deviceFp !== deviceFp) return { active: false, tier: 'demo', reason: 'device', savedTier: effectiveTier, issuedTier: record.tier, expiresAt: record.expiresAt || null };
     const now = new Date(nowISO || new Date().toISOString()).getTime();
-    if (record.expiresAt && !isNaN(now) && now > new Date(record.expiresAt).getTime()) return { active: false, tier: 'demo', reason: 'expired', savedTier: record.tier, expiresAt: record.expiresAt };
-    return { active: true, tier: record.tier, reason: 'active', expiresAt: record.expiresAt || null };
+    if (record.expiresAt && !isNaN(now) && now > new Date(record.expiresAt).getTime()) return { active: false, tier: 'demo', reason: 'expired', savedTier: effectiveTier, issuedTier: record.tier, expiresAt: record.expiresAt };
+    return { active: true, tier: effectiveTier, issuedTier: record.tier, reason: 'active', expiresAt: record.expiresAt || null };
   }
+  /* Basic: daily inspection + name/logo/signature + own forms up to 5 +
+     3 projects + 2 devices for the same person; no AI, no advanced
+     modules, no analytics. Professional (incl. legacy consultant):
+     everything + 3 devices. Demo keeps its existing trial limits/stamp
+     and never deletes or blocks reading/exporting existing data. */
   function tierFeatures(tier) {
-    if (tier === 'basic') return { tier, ai: false, whiteLabel: false, recordLimit: null, demoStamp: false };
-    if (tier === 'pro') return { tier, ai: true, whiteLabel: false, recordLimit: null, demoStamp: false };
-    if (tier === 'consultant') return { tier, ai: true, whiteLabel: true, recordLimit: null, demoStamp: false };
-    return { tier: 'demo', ai: true, whiteLabel: false, recordLimit: DEMO_RECORD_LIMIT, demoStamp: true };
+    const t = normalizeTier(tier);
+    if (t === 'basic') return { tier: t, dailyInspection: true, ai: false, whiteLabel: true, brand: true, signature: true,
+      advancedModules: false, analytics: false, projectLimit: 3, formLimit: 5, deviceLimit: 2,
+      recordLimit: null, demoStamp: false, readExportLegacy: true };
+    if (t === 'pro') return { tier: t, dailyInspection: true, ai: true, whiteLabel: true, brand: true, signature: true,
+      advancedModules: true, analytics: true, projectLimit: null, formLimit: null, deviceLimit: 3,
+      recordLimit: null, demoStamp: false, readExportLegacy: true };
+    return { tier: 'demo', dailyInspection: true, ai: true, whiteLabel: false, brand: false, signature: true,
+      advancedModules: true, analytics: true, projectLimit: null, formLimit: 1, deviceLimit: 0,
+      recordLimit: DEMO_RECORD_LIMIT, demoStamp: true, readExportLegacy: true };
+  }
+  function featureAllowed(tier, feature) { return tierFeatures(tier)[feature] === true; }
+  /* count = existing items. Over-limit legacy data stays readable/exportable;
+     only adding a new item is refused. */
+  function planLimitState(tier, kind, count) {
+    const f = tierFeatures(tier);
+    const limit = kind === 'projects' ? f.projectLimit : kind === 'forms' ? f.formLimit
+      : kind === 'devices' ? f.deviceLimit : kind === 'records' ? f.recordLimit : null;
+    const used = Math.max(0, parseInt(count, 10) || 0);
+    return { tier: f.tier, kind, limit, used, remaining: limit == null ? null : Math.max(0, limit - used),
+      over: limit != null && used > limit, canAdd: limit == null || used < limit, readExportLegacy: true };
   }
   function tierLabel(tier, lang) {
-    if (lang2(lang) === 'en') return tier === 'demo' ? 'Demo' : (LICENCE_TIERS[tier] ? LICENCE_TIERS[tier].en : 'Demo');
-    return tier === 'demo' ? 'تجريبية (Demo)' : (LICENCE_TIERS[tier] ? LICENCE_TIERS[tier].ar : 'تجريبية (Demo)');
+    const t = normalizeTier(tier);
+    if (lang2(lang) === 'en') return t === 'demo' ? 'Demo' : LICENCE_TIERS[t].en;
+    return t === 'demo' ? 'تجريبية (Demo)' : LICENCE_TIERS[t].ar;
   }
 
   /* ============ التقرير الكامل (بلغة الواجهة) ============ */
@@ -1098,16 +1130,19 @@
       lic_overview_demo: 'الفئة: تجريبية (Demo) — فعّل ترخيصك من «المزيد ← الترخيص والتفعيل» لرفع ختم التجريبي وحد السجلات.',
       lic_overview_active: 'الفئة: {tier} · صالحة حتى {date}',
       lic_features_title: 'الفئات والمزايا',
-      lic_features_text: 'تجريبية (Demo): كل الفحص + تجربة الكاميرا والذكاء الاصطناعي، بختم «نسخة تجريبية» على التقرير وحد 10 سجلات رصد. · الأساسية: فحص وتقارير نظيفة بلا ختم وبلا حد للسجلات، دون تحليل ذكاء اصطناعي. · الاحترافية: كل شيء شامل تحليل Gemini للصور والفيديو. · الاستشارية: الاحترافية + اسم وشعار شركتك على تقاريرك. التفعيل صالح سنة كاملة من تاريخ إدخال الكود على هذا الجهاز.',
+      lic_features_text: 'تجريبية (Demo): كما هي للتجربة بختم «نسخة تجريبية» وحدودها الحالية، وبياناتك لا تُحذف. · الأساسية: فحص يومي وتقارير نظيفة بلا ختم، واسم وشعار وتوقيع، ونماذجك حتى 5، و3 مشروعات، وجهازان لنفس الشخص؛ بلا ذكاء اصطناعي ولا وحدات متقدمة ولا تحليلات، وبياناتك القديمة تبقى للقراءة والتصدير. · الاحترافية: كل شيء بلا حدود الباقة الأساسية، شامل الذكاء الاصطناعي والوحدات المتقدمة والتحليلات، و3 أجهزة. أكواد الاستشارية القديمة تتحول تلقائيًا إلى الاحترافية. التفعيل صالح سنة كاملة من تاريخ إدخال الكود.',
       lic_activating: 'جارٍ التحقق من توقيع الكود…',
       lic_ok: 'تم التفعيل بنجاح ✓ — فئة {tier} صالحة حتى {date}.',
       lic_err_invalid: 'الكود غير صحيح أو مزوّر أو ناقص — انسخ الكود كاملًا كما وصلك وحاول مجددًا. لم يتم أي تفعيل.',
       lic_err_device: 'هذا الكود مفعّل على جهاز آخر. تواصل مع المالك لنقل التفعيل.',
       lic_demo_limit: 'وصلت لحد النسخة التجريبية: 10 سجلات رصد كحد أقصى. فعّل ترخيصًا من «المزيد ← الترخيص» لإضافة المزيد.',
-      lic_ai_locked_basic: 'تحليل الذكاء الاصطناعي غير مشمول في الفئة الأساسية — متاح في الاحترافية والاستشارية. اللقطات موثقة ويمكنك إضافة النتائج يدويًا.',
-      lic_brand_title: 'هوية شركتك على التقارير (الفئة الاستشارية)',
+      lic_ai_locked_basic: '🔒 تحليل الذكاء الاصطناعي غير مشمول في الأساسية — متاح في الاحترافية. فحصك اليومي ولقطاتك وبياناتك القديمة كما هي، ويمكنك إضافة النتائج يدويًا أو الترقية من «الترخيص والتفعيل».',
+      lic_brand_title: 'اسم وشعار شركتك على التقارير (الأساسية والاحترافية)',
       lic_brand_name: 'اسم الشركة', lic_brand_logo: 'شعار الشركة (صورة اختيارية)', lic_brand_save: 'حفظ الهوية', lic_brand_saved: 'تم حفظ هوية الشركة على هذا الجهاز ✓',
-      lic_brand_locked: 'إظهار اسم/شعار شركتك على التقارير متاح في الفئة الاستشارية فقط.',
+      lic_brand_locked: '🔒 إظهار اسم/شعار شركتك على التقارير متاح في الأساسية والاحترافية. فعّل باقة أو رقِّ من «الترخيص والتفعيل» — بياناتك الحالية لا تُحذف.',
+      lic_locked_title: '🔒 متاح في الاحترافية',
+      lic_locked_text: 'هذه الوحدة المتقدمة أو التحليلات غير مشمولة في الأساسية. بياناتك القديمة محفوظة ويمكنك قراءتها وتصديرها، والترقية تفتح كل شيء دون حذف أي بيانات.',
+      lic_upgrade_btn: 'الترقية إلى الاحترافية',
       lic_device_note: 'التفعيل مرتبط ببصمة هذا الجهاز ويعمل دون اتصال. مسح بيانات المتصفح/التطبيق قد يمحو التفعيل — احتفظ بكودك، وعند الحاجة تواصل مع المالك.'
     },
     en: {
@@ -1218,16 +1253,19 @@
       lic_overview_demo: 'Plan: Demo — activate your licence via “More → Licence & activation” to remove the demo stamp and the record limit.',
       lic_overview_active: 'Plan: {tier} · valid until {date}',
       lic_features_title: 'Plans & features',
-      lic_features_text: 'Demo: full checklist + camera & AI trial, with a “Demo” stamp on reports and a 10-record monitoring limit. · Basic: clean inspections & reports with no stamp and no record limit, without AI analysis. · Professional: everything, including Gemini analysis of photos & video. · Consultant: Professional + your company name & logo on your reports. Activation is valid for one full year from the day the code is entered on this device.',
+      lic_features_text: 'Demo: the existing trial, with its Demo stamp and current limits; your data is never deleted. · Basic: daily inspection and clean unstamped reports, name/logo/signature, up to 5 of your own forms, 3 projects and 2 devices for the same person; no AI, advanced modules or analytics, and older data stays readable and exportable. · Professional: everything with no Basic limits, including AI, advanced modules and analytics, on 3 devices. Legacy Consultant codes convert automatically to Professional. Activation is valid for one full year from the day the code is entered.',
       lic_activating: 'Verifying the code signature…',
       lic_ok: 'Activated successfully ✓ — {tier} plan, valid until {date}.',
       lic_err_invalid: 'The code is incorrect, forged or incomplete — copy the code exactly as received and try again. Nothing was activated.',
       lic_err_device: 'This code is already activated on another device. Contact the owner to transfer the activation.',
       lic_demo_limit: 'You reached the Demo limit: a maximum of 10 monitoring records. Activate a licence via “More → Licence” to add more.',
-      lic_ai_locked_basic: 'AI analysis is not included in the Basic plan — it is available in Professional and Consultant. Frames are documented and you can add findings manually.',
-      lic_brand_title: 'Your company identity on reports (Consultant plan)',
+      lic_ai_locked_basic: '🔒 AI analysis is not included in Basic — it is available in Professional. Your daily inspection, frames and older data stay as they are; add findings manually or upgrade via Licence & activation.',
+      lic_brand_title: 'Your company name and logo on reports (Basic and Professional)',
       lic_brand_name: 'Company name', lic_brand_logo: 'Company logo (optional image)', lic_brand_save: 'Save identity', lic_brand_saved: 'Company identity saved on this device ✓',
-      lic_brand_locked: 'Showing your company name/logo on reports is available on the Consultant plan only.',
+      lic_brand_locked: '🔒 Showing your company name/logo on reports is available on Basic and Professional. Activate or upgrade via Licence & activation — your current data is not deleted.',
+      lic_locked_title: '🔒 Available in Professional',
+      lic_locked_text: 'This advanced module or analytics view is not included in Basic. Your older data is kept and can be read and exported; upgrading opens everything without deleting any data.',
+      lic_upgrade_btn: 'Upgrade to Professional',
       lic_device_note: 'Activation is bound to this device\u2019s local fingerprint and works offline. Clearing the browser/app data may erase the activation — keep your code, and contact the owner if needed.'
     }
   };
@@ -1236,5 +1274,5 @@
     SEVERITIES, SEVERITY_EN, DEADLINE_HOURS, RECORD_STATUSES, STATUS_EN, allItems, itemByKey, deadlineFor, createRecordFromFinding,
     refreshRecord, refreshRecords, setRecordStatus, closeRecord, summarizeRecords, groupActions, attentionItems, parseAiFindings, buildObservationReport,
     catName, itemText, priorityLabel, severityLabel, statusLabel, recordTypeLabel, I18N,
-    LICENCE_PUBLIC_JWK, LICENCE_TIERS, DEMO_RECORD_LIMIT, parseLicenceCode, verifyLicenceCode, activateLicence, licenceStatus, tierFeatures, tierLabel, PIN_MIN_LEN, PIN_MAX_LEN, PIN_TIMEOUTS_MIN, PIN_PBKDF2_ITERATIONS, PIN_ALGO, validPinFormat, derivePinHash, pinHashEquals, verifyPinHash, pinLockDelayMs, pinRecordLooksValid, registerPinFailure, registerPinSuccess, pinWaitRemainingMs, pinShouldRelock };
+    LICENCE_PUBLIC_JWK, LICENCE_TIERS, DEMO_RECORD_LIMIT, normalizeTier, parseLicenceCode, verifyLicenceCode, activateLicence, licenceStatus, tierFeatures, featureAllowed, planLimitState, tierLabel, PIN_MIN_LEN, PIN_MAX_LEN, PIN_TIMEOUTS_MIN, PIN_PBKDF2_ITERATIONS, PIN_ALGO, validPinFormat, derivePinHash, pinHashEquals, verifyPinHash, pinLockDelayMs, pinRecordLooksValid, registerPinFailure, registerPinSuccess, pinWaitRemainingMs, pinShouldRelock };
 });

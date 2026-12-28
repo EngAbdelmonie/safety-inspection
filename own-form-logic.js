@@ -2,9 +2,11 @@
    the app detects fillable fields, auto-fills from project data, engineer
    reviews/edits, exports filled .docx keeping his original layout/logo/
    tables. File never leaves the device. No macros ever run: .docm/.doc
-   rejected. Demo: 1 template, 3 fills, stamped; paid clean/unlimited. */
+   rejected. Demo: 1 template, 3 fills, stamped. Basic: up to 5 own forms,
+   clean fills. Professional (incl. legacy consultant): unlimited.
+   Existing forms over a limit stay readable/fillable/exportable. */
 (function(root,factory){const api=factory();if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HSEyeOwnForm=api;})(typeof self!=='undefined'?self:this,function(){
-const DEMO_TEMPLATES=1,DEMO_FILLS=3,MAX_BYTES=10*1024*1024;
+const DEMO_TEMPLATES=1,DEMO_FILLS=3,BASIC_TEMPLATES=5,MAX_BYTES=10*1024*1024;
 const DEMO_STAMP='نسخة تجريبية — HSEye Demo';
 function validateUpload(name,size){
  const n=String(name||'').toLowerCase();
@@ -166,8 +168,15 @@ function stampDocumentXml(xml,text){
   if(sect>0&&sect<bodyEnd)return s.slice(0,sect)+p+s.slice(sect);
   return s.replace('</w:body>',p+'</w:body>');}
  return s+p;}
-function canAddTemplate(count,paid){return paid||count<DEMO_TEMPLATES;}
-function canFill(count,paid){return paid||count<DEMO_FILLS;}
+function normalizeTier(tier){return tier==='basic'?'basic':(tier==='pro'||tier==='consultant')?'pro':'demo';}
+function templateLimit(tier){const t=normalizeTier(tier);return t==='basic'?BASIC_TEMPLATES:t==='pro'?null:DEMO_TEMPLATES;}
+/* paid boolean kept for backward compatibility (true = Professional). */
+function canAddTemplate(count,paidOrTier){
+ const tier=typeof paidOrTier==='string'?normalizeTier(paidOrTier):(paidOrTier?'pro':'demo');
+ const limit=templateLimit(tier);return limit==null||count<limit;}
+function canFill(count,paidOrTier){
+ const tier=typeof paidOrTier==='string'?normalizeTier(paidOrTier):(paidOrTier?'pro':'demo');
+ return tier!=='demo'||count<DEMO_FILLS;}
 function reportText(templateName,fields,opts){
  opts=opts||{};const c=completeness(fields);
  const lines=['نموذجك أنت — HSEye — '+templateName,
@@ -176,6 +185,6 @@ function reportText(templateName,fields,opts){
   'تنبيه: النموذج ملف المهندس نفسه بلا أي رفع لخادم؛ التعبئة التلقائية من بيانات مشروعه، والمراجعة والاعتماد مسؤوليته قبل التصدير أو التوقيع.'];
  if(opts.demo)lines.push(DEMO_STAMP);
  return lines.join('\n');}
-return{DEMO_TEMPLATES,DEMO_FILLS,MAX_BYTES,DEMO_STAMP,validateUpload,mapLabel,detectFields,
+return{DEMO_TEMPLATES,DEMO_FILLS,BASIC_TEMPLATES,MAX_BYTES,DEMO_STAMP,normalizeTier,templateLimit,validateUpload,mapLabel,detectFields,
  autofill,completeness,fillDocumentXml,listEntries,extractEntry,buildStoredZip,crc32,
  stampDocumentXml,canAddTemplate,canFill,reportText};});

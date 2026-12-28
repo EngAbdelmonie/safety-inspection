@@ -57,6 +57,7 @@ function apply(messageOverride){
   if(typeof MARKETS!=='undefined'&&typeof market!=='undefined'&&MARKETS[market]){
     document.querySelectorAll('[data-price]').forEach(function(el){
       var original=MARKETS[market].prices[+el.dataset.price];
+      if(original==null)return; /* two plans only: data-price 0=Basic, 1=Professional */
       if(state.discount){
         var numeric=parseFloat(String(original).replace(/,/g,''));
         el.innerHTML='<s>'+original+'</s> '+formatPrice(discountedPrice(numeric));
