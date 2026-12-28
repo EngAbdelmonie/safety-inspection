@@ -69,6 +69,6 @@ ok(idx.includes('phase-zero.js')&&idx.includes('Content-Security-Policy'),'app w
 ok(!idx.includes('generateContent?key='),'Gemini key not in URL');
 ok(idx.includes("'x-goog-api-key':key"),'Gemini key header only');
 ok(sales.includes('pendingVerification')&&sales.includes('state.discount')&&sales.includes('id="refInput"'),'sales pending referral no final discount');
-ok(sw.includes('v46-two-plans-basic-pro')&&sw.includes('phase-zero.js'),'offline cache includes phase zero');
+ok(sw.includes('v47-vertical-menu')&&sw.includes('phase-zero.js'),'offline cache includes phase zero');
 ok(sales.includes('899')&&sales.includes('5,900')&&sales.includes('249'),'two-plan prices');
 console.log('ALL PASS',n);

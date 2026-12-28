@@ -7,12 +7,12 @@
   'use strict';
   var L = {
     ar: { back: 'رجوع', fwd: 'تقدم', prev: 'السابق', next: 'التالي', home: 'الرئيسية', page: 'صفحة', of: 'من', pages: 'صفحات هذا القسم',
-      today: 'اليوم في الموقع', score: 'النتيجة والعدادات', data: 'بيانات المشروع', tools: 'الأدوات', ownform: 'نموذجك',
+      today: 'اليوم', score: 'النتيجة', data: 'بيانات المشروع', offline: 'دون اتصال', tools: 'الأدوات', ownform: 'نموذجك',
       inspect: 'الفحص', camera: 'الكاميرا', actions: 'الإجراءات', modules: 'الأدوات والوحدات', report: 'التقرير',
       features: 'المميزات', how: 'كيف يعمل', dash: 'لوحة المتابعة', pricing: 'الأسعار', faq: 'أسئلة وأقسام', overview: 'الرئيسية',
       aisettings: 'إعدادات الذكاء', licence: 'الترخيص', pinsettings: 'قفل PIN', dataPage: 'البيانات', saved: 'المحفوظ', stats: 'أرقام سريعة', attachments: 'المرفقات', items: 'البنود' },
     en: { back: 'Back', fwd: 'Forward', prev: 'Previous', next: 'Next', home: 'Home', page: 'Page', of: 'of', pages: 'Pages in this section',
-      today: 'Today on site', score: 'Score and counters', data: 'Project data', tools: 'Tools', ownform: 'Your form',
+      today: 'Today', score: 'Score', data: 'Project data', offline: 'Offline', tools: 'Tools', ownform: 'Your form',
       inspect: 'Inspection', camera: 'Camera', actions: 'Actions', modules: 'Tools and modules', report: 'Report',
       features: 'Features', how: 'How it works', dash: 'Dashboard', pricing: 'Pricing', faq: 'Questions and sections', overview: 'Home',
       aisettings: 'AI settings', licence: 'Licence', pinsettings: 'PIN lock', dataPage: 'Data', saved: 'Saved', stats: 'Quick numbers', attachments: 'Attachments', items: 'Items' }
@@ -30,18 +30,18 @@
   style.textContent =
     '.sp-hide{display:none!important}' +
     '.sp-bar{position:sticky;top:52px;z-index:18;background:#fff;border-bottom:1px solid #d9e7e1;padding:6px 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}' +
-    '.sp-bar button{min-height:48px;min-width:48px;border:1px solid #b7cdc4;background:#f0f7f3;color:#071630;border-radius:9px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;padding:6px 10px}' +
+    '.sp-bar button{min-height:48px;min-width:48px;border:1px solid #b7cdc4;background:#f0f7f3;color:#071630;border-radius:9px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;padding:7px 11px}' +
     '.sp-bar button:disabled{opacity:.4;cursor:default}' +
-    '.sp-title{font-weight:900;color:#071630;font-size:15px;flex:1;min-width:110px}' +
-    '.sp-index{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;background:#f7fbf9;border-bottom:1px solid #d9e7e1;scrollbar-width:none}' +
-    '.sp-index::-webkit-scrollbar{display:none}' +
-    '.sp-index button{flex:0 0 auto;min-height:48px;border:1px solid #b7cdc4;background:#fff;color:#071630;border-radius:99px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;padding:6px 12px}' +
+    '.sp-title{font-weight:900;color:#071630;font-size:16px;flex:1;min-width:110px}' +
+    '.sp-index{display:flex;flex-wrap:wrap;gap:6px;overflow-x:hidden;overflow-y:visible;padding:6px 10px;background:#f7fbf9;border-bottom:1px solid #d9e7e1}' +
+    
+    '.sp-index button{flex:1 1 130px;white-space:normal;min-height:48px;border:1px solid #b7cdc4;background:#fff;color:#071630;border-radius:99px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer;padding:7px 12px}' +
     '.sp-index button.on{background:#0e6b52;color:#fff;border-color:#0e6b52}' +
     '.sp-hub{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}' +
     '.sp-hub a{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #d9e7e1;border-radius:14px;padding:14px;font-weight:900;color:#071630;text-decoration:none;min-height:56px;box-shadow:0 1px 2px rgba(10,30,66,.05)}' +
     '@media(min-width:641px){.sp-bar,.sp-index{padding-inline:clamp(18px,2.5vw,40px)}.sp-hub{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;width:100%}.sp-hub a{min-height:72px}}' +
     '@media(min-width:1200px){.sp-bar,.sp-index{padding-inline:clamp(40px,3vw,72px)}.sp-hub{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}' +
-    '@media(max-width:640px){.sp-bar{top:52px}.sp-title{order:-1;flex-basis:100%}.hero{padding-top:12px}.full-logo{max-height:128px;width:auto}.hero h1{font-size:26px;line-height:1.35}}' +
+    '@media(max-width:640px){.sp-bar{top:52px;flex-wrap:nowrap;padding:5px 8px}.sp-bar button{min-width:44px;min-height:48px;padding:5px 7px;font-size:13.5px}.sp-title{order:0;flex:1;min-width:0;font-size:14.5px;line-height:1.35}.sp-index{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 8px}.sp-index button{width:100%;padding:6px 2px;font-size:13.5px}.hero{padding-top:12px}.full-logo{max-height:128px;width:auto}.hero h1{font-size:26px;line-height:1.35}}' +
     '@media print{.sp-bar,.sp-index,.sp-hub{display:none!important}}';
   document.head.appendChild(style);
 
@@ -154,13 +154,11 @@
     if (panelName === 'report') return reportPages(panel);
     var pages = [];
     if (panelName === 'overview') {
-      var today = ['ctxLine', 'offlineCard', 'attnCard'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
-      var big = panel.querySelector('.big-actions'); if (big) today.push(big);
-      var hub = document.getElementById('spHub'); if (hub) today.push(hub);
+      var today = ['ctxLine', 'journeyCard', 'attnCard'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
       pages.push({ title: t('today'), els: today });
       panel.querySelectorAll(':scope > .card').forEach(function (c) {
         if (today.indexOf(c) >= 0) return;
-        pages.push({ title: c.id === 'dataCard' ? t('data') : titleOf(c, t('score')), els: [c] });
+        pages.push({ title: c.id === 'dataCard' ? t('data') : c.id === 'offlineCard' ? t('offline') : titleOf(c, t('score')), els: [c] });
       });
       ['extrasHome', 'ownFormHome'].forEach(function (id) {
         var el = panel.querySelector('#' + id); if (el && el.children.length) pages.push({ title: id === 'extrasHome' ? t('tools') : t('ownform'), els: [el] });
@@ -261,7 +259,7 @@
       hub.appendChild(a);
     });
     if (isSales) { var stats = document.querySelector('#main .stats'); if (stats) stats.parentNode.insertBefore(hub, stats.nextSibling); }
-    else { var big = document.querySelector('.panel[data-panel="overview"] .big-actions'); if (big) big.parentNode.insertBefore(hub, big.nextSibling); }
+    else { return; }
   }
   /* ---------- render ---------- */
   function currentPages() {
@@ -295,10 +293,10 @@
     /* bar */
     bar.innerHTML = '';
     function btn(label, fn, dis) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !!dis; b.addEventListener('click', fn); bar.appendChild(b); return b; }
-    btn('‹ ' + t('back'), function () { history.back(); });
-    btn(t('fwd') + ' ›', function () { history.forward(); });
+    btn('‹', function () { history.back(); }).setAttribute('aria-label', t('back'));
+    btn('›', function () { history.forward(); }).setAttribute('aria-label', t('fwd'));
     var title = document.createElement('span'); title.className = 'sp-title';
-    title.textContent = active.title + ' — ' + t('page') + ' ' + (state.page + 1) + ' ' + t('of') + ' ' + pages.length;
+    title.textContent = active.title + ' (' + (state.page + 1) + '/' + pages.length + ')';
     bar.appendChild(title);
     btn(t('prev'), function () { go(state.section, state.page - 1); }, state.page <= 0);
     btn(t('next'), function () { go(state.section, state.page + 1); }, state.page >= pages.length - 1);
@@ -312,6 +310,7 @@
       index.appendChild(b);
     });
     index.style.display = pages.length > 1 ? '' : 'none';
+    bar.style.display = (!isSales && state.section === 'overview') ? 'none' : '';
     if (push) {
       var h = '#/' + state.section + '/' + state.page;
       if (location.hash !== h) history.pushState(null, '', h);

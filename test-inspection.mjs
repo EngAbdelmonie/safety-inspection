@@ -140,7 +140,7 @@ check('v4 UI: professional score ring + 3 counters present (phase3: open/overdue
 check('v4 UI: no horizontal scroll guard + SVG tab icons', html.includes('overflow-x:hidden') && (html.match(/<svg/g) || []).length >= 5);
 check('v4 UI: v3 features retained (IDB, SHA-256, Gemini, MediaRecorder)', html.includes('indexedDB') && html.includes('SHA-256') && html.includes('generativelanguage.googleapis.com') && html.includes('MediaRecorder'));
 check('v4→v6: manifest carries the HSEye brand name (English install name per owner English-purity law 2026-12-10)', manifest.name === 'HSEye' && manifest.short_name === 'HSEye');
-check('v8: service worker cache is v46-two-plans-basic-pro (local merge, unpublished)', sw.includes("safety-inspection-v46-two-plans-basic-pro"));
+check('v8: service worker cache is v47-vertical-menu (local merge, unpublished)', sw.includes("safety-inspection-v47-vertical-menu"));
 
 /* ===== v5: توسيع البنود 12 قسمًا × 5 = 60 ===== */
 const V4_ORIGINAL = {
@@ -245,13 +245,13 @@ const photoTag=(html.match(/<input[^>]*id="photoInput"[^>]*>/)||[''])[0];
 check('fix: video upload input has NO capture attribute (opens phone file/gallery picker)', videoTag.length>0 && !/\bcapture\b/.test(videoTag));
 check('fix: video upload input accepts video/* only', videoTag.includes('accept="video/*"'));
 check('fix: photo input keeps capture="environment" (single-photo button opens the camera, as intended)', photoTag.includes('capture="environment"') && photoTag.includes('accept="image/*"'));
-check('fix: video-upload cache superseded by v46-two-plans-basic-pro', sw.includes("safety-inspection-v46-two-plans-basic-pro"));
+check('fix: video-upload cache superseded by v47-vertical-menu', sw.includes("safety-inspection-v47-vertical-menu"));
 /* ===== لوحة الهوية المرجعية المعتمدة من المالك (2026-12-09): أبيض غالب + أخضر أساسي + برتقالي قوي + كحلي للنصوص فقط (قياس بكسلات لوحات Safety Eye المرجعية + العلامة) ===== */
 check('brand: app palette = owner reference-board palette (white base, green primary, strong orange, navy text only)', html.includes('--navy:#0a1e42') && html.includes('--green:#1b9475') && html.includes('--green-d:#0e6b52') && html.includes('--mint:#cdebe3') && html.includes('--amber:#f69d12') && html.includes('--amber-l:#f2b01e') && html.includes('--amber-d:#d96d1c') && html.includes('--bg:#ffffff') && !html.includes('#06373f') && !html.includes('#084851') && !html.includes('#f59a00') && !html.includes('#0b2436'));
 check('brand: sales palette matches the reference-board palette too', salesHtml.includes('--navy:#0A1E42') && salesHtml.includes('--green:#1B9475') && salesHtml.includes('--deep:#0E6B52') && salesHtml.includes('--mint:#CDEBE3') && salesHtml.includes('--orange:#F69D12') && !salesHtml.includes('#06373f'));
 check('brand: headers use the owner logo image as-is (no drawn SVG logo)', html.includes('src="logo-mark-source.png"') && salesHtml.includes('alt="عين السلامة HSEye"') && !salesHtml.includes('logo-mark.svg'));
 check('brand: sales hero uses the full owner logo image', salesHtml.includes('src="../logo-full.png"') && !salesHtml.includes('logo-mark.svg'));
-check('brand: sw v7.1 caches the source mark + full logo images', sw.includes("safety-inspection-v46-two-plans-basic-pro") && sw.includes("'./logo-mark-source.png'") && sw.includes("'./logo-full.png'"));
+check('brand: sw v7.1 caches the source mark + full logo images', sw.includes("safety-inspection-v47-vertical-menu") && sw.includes("'./logo-mark-source.png'") && sw.includes("'./logo-full.png'"));
 /* ===== إعادة تصميم صفحة البيع بروح صفحات الهبوط (2026-12-09): بطل بصري + مجسّم هاتف + تنبيهات ولوحة توضيحية ===== */
 check('sales six pages: navigation links and WhatsApp CTA', salesAllHtml.includes('tour/index.html') && salesAllHtml.includes('pricing/index.html') && salesAllHtml.includes('data-wa'));
 check('sales six pages: hero headline and demo CTA', salesHtml.includes('صوّر الخطر اليوم') && salesHtml.includes('https://engabdelmonie.github.io/safety-inspection/'));
@@ -276,17 +276,17 @@ check('livefix: recorder mime picked from preference list (vp9 webm -> webm -> m
 check('livefix: codec rejection gets the dedicated HEVC message (MEDIA_ERR_SRC_NOT_SUPPORTED branch), not the generic one', html.includes('MEDIA_ERR_SRC_NOT_SUPPORTED') && html.includes('v.error.code===4') && html.includes('codecRejected?T.st_video_codec_fail:T.st_video_read_fail') && html.includes('e.userMsg=T.st_video_codec_fail'));
 check('livefix: HEVC guidance messages exist in both languages (HEVC + H.264 + in-app tour alternative)', String(L.I18N.ar.st_video_codec_fail).includes('HEVC') && String(L.I18N.ar.st_video_codec_fail).includes('H.264') && String(L.I18N.ar.st_video_codec_fail).includes('الأكثر توافقًا') && String(L.I18N.en.st_video_codec_fail).includes('HEVC') && String(L.I18N.en.st_video_codec_fail).includes('H.264') && String(L.I18N.en.st_video_codec_fail).includes('Most Compatible'));
 check('livefix: live-captured success message exists in both languages with frame count placeholder', String(L.I18N.ar.st_live_captured).includes('{n}') && String(L.I18N.en.st_live_captured).includes('{n}') && String(L.I18N.ar.st_recording).includes('البث الحي') && String(L.I18N.en.st_recording).includes('live stream'));
-check('livefix: cache superseded by v46-two-plans-basic-pro', sw.includes("safety-inspection-v46-two-plans-basic-pro") && !sw.includes('safety-inspection-v6.6'));
+check('livefix: cache superseded by v47-vertical-menu', sw.includes("safety-inspection-v47-vertical-menu") && !sw.includes('safety-inspection-v6.6'));
 /* ===== تلميع ميداني (2026-12-09): تصنيف فشل رفع HEVC + تلميح التوافق الدائم =====
    بلاغ ميداني: لقطة هاتف المالك أظهرت الرسالة العامة st_video_read_fail بدل رسالة الترميز المخصصة عند فشل رفع فيديو HEVC */
 check('polish: ANY total decode failure of an uploaded phone file shows the dedicated HEVC codec message — the metadata-failure branch forces codec classification for source=video', html.includes("const codecRejected=source==='video'||") && html.includes('codecRejected?T.st_video_codec_fail:T.st_video_read_fail'));
 check('polish: zero-frame playback branch of an uploaded file also classifies as codec failure, while in-app recordings keep the duration message', html.includes("source==='video'?T.st_video_codec_fail:T.st_video_duration_fail"));
 check('polish: permanent compatibility hint sits under the upload-video button with the exact approved wording in both languages', html.includes('data-i18n="hint_video_upload"') && L.I18N.ar.hint_video_upload === 'لأفضل توافق، صوّر الجولة مباشرة من داخل التطبيق' && L.I18N.en.hint_video_upload === 'For best compatibility, record the tour inside the app');
-check('polish: cache now v46-two-plans-basic-pro', sw.includes("safety-inspection-v46-two-plans-basic-pro") && !sw.includes('safety-inspection-v6.7'));
+check('polish: cache now v47-vertical-menu', sw.includes("safety-inspection-v47-vertical-menu") && !sw.includes('safety-inspection-v6.7'));
 /* ===== إعادة الصياغة العالمية — المرحلة ١ (2026-12-10، اعتماد المالك «اعتمد الكل بالترتيب») =====
    الدراسة المرجعية §٤.٤ مرحلة ١: أهداف لمس ٤٨px + تباين الأخضر العميق + خط ١٦ + أيقونات SVG بدل إيموجي.
    نسخة عمل محلية فقط — لا نشر دون اعتماد صريح جديد. */
-check('phase1: base font 16px and secondary text >= 13px (no 10.5-12.5px text left in CSS)', html.includes('body{margin:0;font-size:16px') && !/font-size:(10\.5|11|11\.5|12|12\.5)px/.test(html));
+check('phase1: phone base font 17px and secondary text >= 13px (no 10.5-12.5px text left in CSS)', html.includes('body{font-size:17px;line-height:1.65}') && !/font-size:(10\.5|11|11\.5|12|12\.5)px/.test(html));
 check('phase1: touch targets >= 48px — rating buttons, action buttons, small buttons, inputs, language, more, menu items', html.includes('.opts button{flex:1;') && html.includes('min-height:48px;min-width:48px}') && html.includes('.row button.small{padding:7px 12px;font-size:14px;min-height:48px}') && html.includes('font-size:16px;background:#fff;min-height:48px}') && html.includes('.lang-toggle button{') && html.includes('min-height:48px;min-width:48px}') && html.includes('width:48px;height:48px') && html.includes('.more-menu button{') && !html.includes('min-height:36px') && !html.includes('min-height:42px') && !html.includes('min-height:34px'));
 check('phase1: rating buttons equal width with >= 8px gap (glove/one-hand)', html.includes('.opts{display:flex;gap:8px;') && html.includes('.opts button{flex:1;'));
 check('phase1: deep green #0e6b52 carries primary-button and status text (6.47:1), brand green stays for areas/icons', html.includes('background:var(--green-d);color:#fff;min-height:48px') && html.includes('.opts button.sel-ok{background:var(--green-d)') && html.includes('nav.tabs button.active{color:var(--green-d)') && html.includes('.pill.st-closed{background:var(--green-bg);color:var(--green-d)}') && html.includes('--green:#1b9475; --green-d:#0e6b52'));
@@ -318,7 +318,7 @@ check('en-purity: app EN title + language toggle carry no Arabic; saved message 
 check('en-purity: sales EN pricing visible text has zero Arabic', (()=>{const en=readFileSync(new URL('./sales/en/pricing/index.html',import.meta.url),'utf8').replace(/<script[\s\S]*?<\/script>/g,'');return !AR_RE.test(en);})());
 check('en-purity: sales EN title and WhatsApp source are English', readFileSync(new URL('./sales/en/index.html',import.meta.url),'utf8').includes('HSEye') && readFileSync(new URL('./sales/en/pricing/index.html',import.meta.url),'utf8').includes('I came from the HSEye sales page'));
 check('en-purity: manifest install name/description English (short_name HSEye)', !AR_RE.test(manifest.name) && !AR_RE.test(manifest.description) && manifest.short_name === 'HSEye');
-check('en-purity: service worker cache v46-two-plans-basic-pro so clients receive updates', sw.includes("safety-inspection-v46-two-plans-basic-pro") && !sw.includes('safety-inspection-v6.11'));
+check('en-purity: service worker cache v47-vertical-menu so clients receive updates', sw.includes("safety-inspection-v47-vertical-menu") && !sw.includes('safety-inspection-v6.11'));
 /* ===== إعادة الصياغة العالمية — المرحلة ٢ (2026-12-10) =====
    الدراسة §٤.٤ مرحلة ٢: شريط سفلي + وجهة إجراءات موحدة (متأخر أولًا) + نقل إعدادات AI لـ«المزيد».
    نسخة عمل محلية فقط — لا نشر دون اعتماد صريح من المالك. */
@@ -494,9 +494,9 @@ check('phase4: all-compliant across 12 categories = 60 ok in <=12 applications (
 check('phase4: plan/apply on unknown category = null, complete category fills 0',
   L.planMarkAllCompliant('nope', {}) === null && L.applyMarkAllCompliant('nope', {}) === null
   && L.planMarkAllCompliant('lifting', { 'lifting:0':'ok','lifting:1':'ok','lifting:2':'ok','lifting:3':'ok','lifting:4':'no' }).fillCount === 0);
-check('phase4: sticky category index — 12 chips built from CATEGORIES, internal scroll, >=48px, completion % + bar',
+check('phase4: sticky category index — 12 chips built from CATEGORIES, wraps with no horizontal scroll, >=48px, completion % + bar',
   html.includes('id="catIndex"') && html.includes("chip.className='cat-chip'") && html.includes('chip-pct-') && html.includes('chip-bar-')
-  && html.includes('.cat-index{position:sticky;top:52px') && html.includes('overflow-x:auto')
+  && html.includes('.cat-index{position:sticky;top:52px') && html.includes('flex-wrap:wrap') && html.includes('overflow-x:hidden')
   && html.includes('.cat-chip{') && html.includes('min-height:48px') && html.includes('L.categoryCompletion(answers)'));
 check('phase4: chip tap scrolls to its category section (scroll-margin clears header+index), scrollspy highlights',
   html.includes("catSecRefs[cat.id]") && html.includes("scrollIntoView({behavior:'smooth',block:'start'})")
@@ -520,7 +520,7 @@ check('phase4: new EN strings carry zero Arabic (index/all-compliant/confirm/emp
   ['cat_index_label','chip_completion','all_ok_btn','all_ok_title','all_ok_body','all_ok_preserve','all_ok_confirm','all_ok_cancel','empty_frames_btn','empty_sugg_btn','act_clear_search']
     .every(k => L.I18N.en[k] && !AR_RE.test(L.I18N.en[k]) && L.I18N.ar[k]));
 check('phase-zero local: sw cache v33; manual WhatsApp only, no report numbering',
-  sw.includes('safety-inspection-v46-two-plans-basic-pro') && !sw.includes('safety-inspection-v6.12')
+  sw.includes('safety-inspection-v47-vertical-menu') && !sw.includes('safety-inspection-v6.12')
   && !/رقم التقرير|report number/i.test(html));
 console.log(fails === 0 ? '\nALL TESTS PASSED' : '\n' + fails + ' FAILURES');
 process.exit(fails ? 1 : 0);

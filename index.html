@@ -195,6 +195,13 @@
   .attn-empty{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;color:var(--green-d);line-height:1.7;margin:4px 0}
   .attn-empty svg{width:26px;height:26px;flex-shrink:0}
   .big-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .big-actions{display:none!important}
+  .journey{margin-bottom:12px}.journey h2{margin:0 0 8px;font-size:18px;color:var(--navy2)}
+  .journey-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .journey-grid button{border:1px solid var(--line);background:#fff;color:var(--navy2);border-radius:12px;min-height:64px;padding:10px;font:inherit;font-size:15.5px;font-weight:900;line-height:1.45;cursor:pointer;text-align:start}
+  .journey-grid button:first-child{background:linear-gradient(135deg,var(--amber-l),var(--amber));border-color:var(--amber-d)}
+  .journey-grid button:nth-child(2){background:var(--green-d);color:#fff;border-color:var(--green-d)}
+  @media(max-width:380px){.journey-grid{grid-template-columns:1fr}}
   .big-actions button{border:0;border-radius:var(--radius);min-height:64px;padding:12px 10px;font:inherit;font-size:17px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:var(--shadow)}
   .big-actions button svg{width:24px;height:24px;flex-shrink:0}
   .big-actions .ba-camera{background:linear-gradient(135deg,var(--amber-l),var(--amber) 55%,var(--amber-d));color:var(--navy)}
@@ -202,8 +209,7 @@
   button.counter{font:inherit;cursor:pointer;width:100%}
   .rec-card.flash{outline:3px solid var(--amber)}
   /* مرحلة ٤: فهرس مجالات لاصق + «الكل مطابق» بتأكيد + حالات فارغة بفعل */
-  .cat-index{position:sticky;top:52px;z-index:15;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:8px;margin-bottom:12px;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;max-width:100%;scrollbar-width:none}
-  .cat-index::-webkit-scrollbar{display:none}
+  .cat-index{position:sticky;top:52px;z-index:15;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:8px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;overflow-x:hidden;overflow-y:visible;max-width:100%}
   .cat-chip{flex:0 0 auto;min-height:48px;min-width:48px;border:1px solid #b7cdc4;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13.5px;font-weight:700;color:var(--navy2);cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1.35;text-align:start}
   .cat-chip .chip-top{display:flex;align-items:center;gap:6px;white-space:nowrap}
   .cat-chip .chip-pct{color:var(--green-d);font-weight:900}
@@ -318,13 +324,44 @@
     .frames,.att-grid,.att-marks{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
     .modal-box{max-width:min(760px,100%)}
     .pin-pad{width:min(520px,100%);grid-template-columns:repeat(3,1fr)}
-    .panel.active{display:flex;flex-direction:column;min-height:calc(100dvh - 285px)}
-    .panel.active>.card{flex:1 0 auto}
   }
   @media(min-width:1200px){
     main{padding-inline:clamp(32px,3vw,64px)}
     .card{padding:24px;margin-bottom:16px}
     .mod-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  }
+  /* Owner phone repair 2026-12-28: fill width, never stretch a card's
+     height beyond its content; larger phone type and touch targets. */
+  .panel.active{display:block;min-height:0}
+  .panel.active>.card{height:auto;min-height:0;flex:none}
+  @media(max-width:1023px){
+    body{font-size:17px;line-height:1.65}
+    header h1{font-size:17px}
+    .badge{font-size:14px}
+    .lang-toggle button{font-size:14.5px;min-height:52px}
+    nav.tabs button{font-size:14.5px;min-height:60px}
+    .card{padding:16px;margin-bottom:12px}
+    .card h2{font-size:18px}
+    .card h3{font-size:16px}
+    .tagline,.note,.offline-persist{font-size:15px}
+    .ctx-line{font-size:15.5px;min-height:52px}
+    .attn-item{font-size:16px;min-height:56px}
+    .attn-item .meta{font-size:14.5px}
+    .big-actions button{font-size:18px;min-height:68px}
+    .row button{font-size:16px;min-height:52px}
+    .mod-tile strong{font-size:16px}
+    .mod-tile span{font-size:14px}
+    .cat-chip{font-size:14.5px;min-height:52px}
+    main{padding-top:8px}
+    .offline-card,.attn-card{padding:12px 14px}
+    .offline-card h2,.attn-card h2{margin-bottom:2px}
+    .offline-status{margin:2px 0}
+  }
+  @media(max-width:480px){
+    header h1{font-size:15px}
+    .badge{font-size:13px;padding:2px 4px}
+    .lang-toggle button{font-size:13.5px;min-width:40px;padding:6px 2px}
+    .more-btn{width:44px;height:44px}
   }
 </style>
 </head>
@@ -366,11 +403,14 @@
       <span class="ctx-site" id="ctxSite"></span>
       <span class="ctx-date" id="ctxDate"></span>
     </button>
-    <div class="card offline-card no-print" id="offlineCard">
-      <h2 id="offlineTitle">العمل دون اتصال</h2>
-      <p class="offline-status warn" id="offlineStatus">…</p>
-      <p class="offline-persist" id="offlinePersist"></p>
-      <div class="row"><button type="button" id="offlineUpdateBtn" class="small" style="display:none"></button></div>
+    <div class="card journey no-print" id="journeyCard">
+      <h2 data-i18n="journey_title">ابدأ من هنا</h2>
+      <div class="journey-grid">
+        <button type="button" id="journeyCamera"><span data-i18n="journey_1">١ صوّر الخطر</span></button>
+        <button type="button" id="journeyInspect"><span data-i18n="journey_2">٢ اكتب الملاحظة والمسؤول والمهلة</span></button>
+        <button type="button" id="journeyActions"><span data-i18n="journey_3">٣ تابع وأغلق بصورة بعد الإصلاح</span></button>
+        <button type="button" id="journeyReport"><span data-i18n="journey_4">٤ اطبع أو شارك التقرير</span></button>
+      </div>
     </div>
     <div class="card attn-card" id="attnCard">
       <div class="attn-head">
@@ -386,6 +426,12 @@
       <div class="row no-print" id="attnAllRow" style="display:none">
         <button type="button" id="attnAllBtn" class="small alt" data-i18n="attn_all">عرض كل الإجراءات</button>
       </div>
+    </div>
+    <div class="card offline-card no-print" id="offlineCard">
+      <h2 id="offlineTitle">العمل دون اتصال</h2>
+      <p class="offline-status warn" id="offlineStatus">…</p>
+      <p class="offline-persist" id="offlinePersist"></p>
+      <div class="row"><button type="button" id="offlineUpdateBtn" class="small" style="display:none"></button></div>
     </div>
     <div class="big-actions no-print">
       <button type="button" id="goCamera" class="ba-camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="14" r="3.5"/></svg><span data-i18n="btn_camera_tour">جولة كاميرا</span></button>
@@ -759,6 +805,10 @@
   document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>showPanel(b.getAttribute('data-panel'))));
   $('goInspect').addEventListener('click',()=>showPanel('inspect'));
   $('goCamera').addEventListener('click',()=>showPanel('camera'));
+  $('journeyCamera').addEventListener('click',()=>window.HSEyeShortPages?window.HSEyeShortPages.go('camera',0):showPanel('camera'));
+  $('journeyInspect').addEventListener('click',()=>window.HSEyeShortPages?window.HSEyeShortPages.go('inspect',0):showPanel('inspect'));
+  $('journeyActions').addEventListener('click',()=>window.HSEyeShortPages?window.HSEyeShortPages.go('actions',0):showPanel('actions'));
+  $('journeyReport').addEventListener('click',()=>window.HSEyeShortPages?window.HSEyeShortPages.go('report',0):showPanel('report'));
   $('mReportBtn').addEventListener('click',()=>{ $('moreMenu').classList.remove('show'); showPanel('report'); });
   $('mAiBtn').addEventListener('click',()=>{ $('moreMenu').classList.remove('show'); showPanel('aisettings'); });
   $('actGoCamera').addEventListener('click',()=>showPanel('camera'));
