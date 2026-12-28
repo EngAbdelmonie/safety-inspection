@@ -73,7 +73,7 @@ var css=[
 ".sp-bar{flex-wrap:wrap}.sp-title{white-space:normal;overflow:visible;text-overflow:clip;font-size:15px;flex:1 1 130px;min-width:0;line-height:1.35}",
 "@media(max-width:640px){#licBadge{display:inline-block}header{gap:4px;padding:6px 8px}header h1{white-space:nowrap;font-size:15px}header .logo img.brand-mark{height:28px}}",
 "@media(min-width:1024px){main{padding:20px 26px 40px}.journey-grid{grid-template-columns:1fr 1fr}.journey-grid button:first-child{grid-column:1/-1}.cat-index{flex-wrap:nowrap}.counters .num{font-size:36px}}",
-"@media(max-width:640px){.bm-welcome h2{font-size:25px}.journey-grid button{font-size:17.5px;min-height:72px}.journey-grid button:first-child{font-size:21px;min-height:86px}header h1{font-size:16px}.lang-toggle button{padding:4px 7px}}"
+"@media(max-width:640px){.bm-welcome h2{font-size:25px}.journey-grid button{font-size:17.5px;min-height:72px}.journey-grid button:first-child{font-size:21px;min-height:86px}header h1{font-size:14px;overflow:visible;text-overflow:clip}.badge{font-size:11px;padding:2px 6px}.lang-toggle button{padding:4px 6px;font-size:12px}header .logo img.brand-mark{height:24px}#deskSidebar .ds-scroll{padding-bottom:96px!important}}"
 ].join('\n');
 var st=document.createElement('style');st.id='brandMatchCss';st.textContent=css;document.head.appendChild(st);
 function lang(){return document.documentElement.lang==='en'?'en':'ar';}
@@ -107,6 +107,11 @@ document.addEventListener('click',function(e){
  var panel=b.id==='journeyCamera'?'inspect':'camera';
  var tab=document.querySelector('nav.tabs button[data-panel="'+panel+'"]');if(tab)tab.click();
 },true);
-document.addEventListener('DOMContentLoaded',function(){decorate();setTimeout(decorate,600);setInterval(decorate,4000);});
+function openParam(){try{var q=new URLSearchParams(location.search).get('open');if(!q)return;
+ var idx=q==='change-gate'?35:(q==='risk-assessment'?36:-1);if(idx<0)return;
+ var tries=0;var iv=setInterval(function(){tries++;var items=document.querySelectorAll('#deskSidebar .ds-item');
+  if(items[idx]){clearInterval(iv);items[idx].click();}
+  if(tries>20)clearInterval(iv);},400);}catch(e){}}
+document.addEventListener('DOMContentLoaded',function(){decorate();setTimeout(decorate,600);setInterval(decorate,4000);openParam();});
 if(document.readyState!=='loading'){decorate();setTimeout(decorate,600);}
 })();
