@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+let pass=0,fail=0;const ok=(c,m)=>{console.log((c?'PASS':'FAIL')+' — '+m);c?pass++:fail++;};
+const files=fs.readdirSync('.').filter(f=>f.endsWith('.js')&&f!=='intl-forms.js');
+const textShare=files.filter(f=>/navigator\.share\(\{text/.test(fs.readFileSync(f,'utf8')));
+ok(textShare.length===0,'no text-only navigator.share outside engine: '+textShare.join(','));
+const intl=fs.readFileSync('intl-forms.js','utf8');
+ok(intl.includes('navigator.canShare({files:[file]})'),'share checks file capability');
+ok(intl.includes("share({files:[file]"),'share sends designed Word file');
+ok(!intl.includes("window.open('','_blank')"),'print does not use blank popup');
+ok(intl.includes('ifxPrintRoot')&&intl.includes('body.ifx-printing'),'same-page print root');
+ok(fs.readFileSync('modules.js','utf8').includes('shareDesigned(lastSpec)'),'modules share designed spec file');
+ok(fs.readFileSync('index.html','utf8').includes('shareFileBtn'),'main report share-file button');
+ok(!fs.readFileSync('phase-zero.js','utf8').includes('whatsappShareUrl(P.'),'phase-zero no WhatsApp text links');
+ok(fs.readFileSync('sw.js','utf8').includes('v59-share-file-print'),'cache bumped v59');
+console.log(`\n${pass} PASS, ${fail} FAIL`);process.exit(fail?1:0);

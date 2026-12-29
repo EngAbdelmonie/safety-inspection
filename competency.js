@@ -16,17 +16,10 @@ const own=()=>store.list.filter(a=>!a.sample);
 const demoNote=()=>isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 ممارسات خاصة.','Demo: stamped reports, up to 10 own practices.')+'</p>':'';
 const personName=p=>p.sample?t('شخص افتراضي','Sample person'):p.person;
 function report(){return C.reportText(store.list,{demo:isDemo(),lang:lang,requiredByTask:store.required});}
-function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
- else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
-const badge=s=>s.level==='green'?'🟢':s.level==='amber'?'🟠':'🔴';
-/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
-   plain-text window fallback if the engine is absent or fails, so printing
-   never breaks on a partial offline cache. Text/share paths unchanged. */
+function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'competency');}
 function printReport(txt){const F=window.HSEyeIntlForms;
  if(F&&F.printDesigned&&F.textToSpec){try{
-  let brand={name:'',logo:''};
-  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
-   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  let brand={name:'',logo:''};if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
   if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:'competency',
    meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
     dateISO:new Date().toISOString().slice(0,10)}})))return;
@@ -43,7 +36,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
   (s.qualified?t('مؤهل','Qualified'):t('غير مؤهل — ناقص ','Not qualified — missing ')+s.missing)+' · '+
   t('آخر ممارسة ','Last ')+esc(s.last||'—')+' · '+t('انتهاء أقدم محسوبة ','Next expiry ')+esc(s.nextExpiry||'—')+'</p></div>';}).join('')
   :'<p class="note">'+t('لا ممارسات موثقة بعد.','No documented practices yet.')+'</p>')+
- '<div class="row"><button type="button" id="cpShare">'+t('مشاركة / نسخ التقرير','Share / copy report')+'</button>'+
+ '<div class="row"><button type="button" id="cpShare">'+t('مشاركة ملف Word — التقرير','Share Word file — report')+'</button>'+
  '<button type="button" class="alt" id="cpCsv">'+t('تنزيل Excel (CSV)','Download Excel (CSV)')+'</button>'+
  '<button type="button" class="alt" id="cpPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<h3>'+t('العدد المطلوب لكل مهمة (تضعه شركتك)','Required count per task (company-set)')+'</h3>'+

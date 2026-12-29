@@ -74,8 +74,7 @@ function reportText(){const d=C.dashboard(store.records,today());
  lines.push('',t('الوحدة توثّق التحقق الميداني ولا تضمن سلامة موقع؛ الحكم الأخير لمهندس السلامة.',
   'This module documents field verification; it does not guarantee site safety. Final judgement is the safety engineer’s.'));
  return lines.join('\n')+stamp();}
-function share(text){if(navigator.share){navigator.share({text}).catch(()=>{});}
- else if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>alert(t('اتنسخ التقرير — الصقه في أي مكان.','Copied — paste it anywhere.'))).catch(()=>{});}}
+function share(text){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(text,lang,'critical-controls');}
 function photoName(input,cb){const f=input.files&&input.files[0];cb(f?f.name:'');}
 /* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
    plain-text window fallback if the engine is absent or fails, so printing
@@ -100,7 +99,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<p class="note">'+t('إجمالي ','Total ')+d.total+' · '+t('يعمل ','Working ')+d.ok+' · '+t('فاشل ','Failing ')+d.failed+
  ' · '+t('متأخر تحقق ','Overdue ')+d.overdue+' · '+t('لم يُتحقق ','Never verified ')+d.never+
  (d.repeatFailures?' · ⚠ '+t('فشل متكرر: ','Repeated failures: ')+d.repeatFailures:'')+'</p>'+
- '<div class="row"><button type="button" id="ccShare">'+t('مشاركة / نسخ تقرير الضوابط','Share / copy controls report')+'</button>'+
+ '<div class="row"><button type="button" id="ccShare">'+t('مشاركة ملف Word — تقرير الضوابط','Share Word file — controls report')+'</button>'+
  '<button type="button" class="alt" id="ccPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<h3>'+t('الضوابط','Controls')+' ('+store.records.length+')</h3>'+store.records.map(card).join('')+
  '<h3>'+t('إضافة ضابط حرج من المكتبة','Add a critical control from the library')+'</h3>'+

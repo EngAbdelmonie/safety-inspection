@@ -22,57 +22,10 @@ const badge=f=>{const s=D.sourceOf(f.originalSource);
   :f.status==='rejected'?t('مرفوضة ✕','Rejected ✕'):t('بانتظار قرارك','Awaiting your decision');
  return '<span class="meta" style="border:1px solid currentColor;border-radius:999px;padding:2px 10px;display:inline-block;margin:2px 0">🏷 '+
   esc(lang==='en'?s.en:s.ar)+' · '+st+'</span>';};
-function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
- else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
-function typeOptions(){const HR=window.HSEyeHazardReference;if(!HR)return '';
- const seen={};return HR.MAP.filter(r=>!seen[r.type]&&(seen[r.type]=1))
-  .map(r=>'<option value="'+esc(r.type)+'">'+esc(lang==='en'?r.en:r.ar)+'</option>').join('');}
-function previousPool(){const approved=store.drafts.filter(d=>d.status==='approved')
-  .map(d=>{const v=k=>{const f=d.fields.find(x=>x.key===k);return f?f.value:'';};
-   return{hazardType:d.hazardType,title:v('title'),location:v('location'),
-    severity:v('severity'),owner:v('owner'),correctiveAction:v('correctiveAction')};});
- return approved.concat(D.SAMPLE_PREVIOUS);}
-function fieldCard(d,f){const dis=d.status!=='draft';
- const val=f.key==='severity'
-  ?'<select id="fv_'+esc(d.uid)+'_'+f.key+'" '+(dis?'disabled':'')+'>'+
-    D.SEVERITIES.map(s=>'<option value="'+s.id+'"'+(f.value===s.id?' selected':'')+'>'+
-    esc(lang==='en'?s.en:s.ar)+'</option>').join('')+'</select>'
-  :'<input id="fv_'+esc(d.uid)+'_'+f.key+'" value="'+esc(f.value)+'" '+(dis?'disabled':'')+
-    (f.key==='due'?' type="date"':'')+'>';
- return '<div class="rec-card" style="word-break:break-word;overflow-wrap:anywhere">'+
-  '<p><strong>'+esc(lang==='en'?f.en:f.ar)+'</strong>'+(f.required?' *':'')+'<br>'+badge(f)+'</p>'+val+
-  (dis?'':'<div class="row"><button type="button" data-fconfirm="'+esc(d.uid)+'|'+f.key+'">✓ '+
-   t('تأكيد الخانة','Confirm field')+'</button>'+
-   '<button type="button" class="alt" data-fedit="'+esc(d.uid)+'|'+f.key+'">✎ '+
-   t('حفظ تعديلي','Save my edit')+'</button></div>'+
-   '<label>'+t('سبب الرفض','Reject reason')+'</label><select id="fr_'+esc(d.uid)+'_'+f.key+'">'+
-   D.REASONS.map(r=>'<option value="'+r.id+'">'+esc(lang==='en'?r.en:r.ar)+'</option>').join('')+'</select>'+
-   '<label>'+t('نص السبب إن كانت أخرى','Reason text if other')+'</label>'+
-   '<input id="fn_'+esc(d.uid)+'_'+f.key+'">'+
-   '<div class="row"><button type="button" class="alt" data-freject="'+esc(d.uid)+'|'+f.key+'">✕ '+
-   t('رفض الخانة بسبب','Reject field with reason')+'</button></div>')+'</div>';}
-function draftCard(d){const p=D.progress(d);const can=D.canApprove(d);
- return '<div class="card"><h3>'+esc((d.fields.find(f=>f.key==='title')||{}).value||d.hazardType)+
-  (d.sample?' <span class="meta">'+t('(عينة افتراضية)','(sample)')+'</span>':'')+'</h3>'+
-  '<p class="note">'+(d.status==='approved'
-   ?'✅ '+t('معتمدة بتوقيع ','Approved, signed by ')+esc(d.signedBy)+' · '+esc(d.signedAt||'')
-   :'⏳ '+t('مسودة غير معتمدة — قررت ','Draft, not approved — decided ')+p.decided+'/'+p.total+
-    ' '+t('خانة، باقي ','fields, ')+p.pending+' '+t('بانتظارك','awaiting you'))+'</p>'+
-  d.fields.map(f=>fieldCard(d,f)).join('')+
-  (d.status==='draft'?'<label>'+t('اسم المهندس الموقّع','Signing engineer name')+'</label>'+
-   '<input id="sign_'+esc(d.uid)+'">'+
-   '<div class="row"><button type="button" data-approve="'+esc(d.uid)+'" '+(can.ok?'':'disabled')+
-   ' style="font-size:19px;padding:14px 20px">🖊 '+t('اعتماد وتوقيع المسودة','Approve & sign draft')+'</button></div>'+
-   (can.ok?'':'<p class="note">'+t('الاعتماد مقفول لحد ما تقرر كل خانة، والخانة الإلزامية لا تُرفض.','Approval stays locked until every field is decided; a required field cannot be rejected.')+'</p>')
-   :'')+'</div>';}
-/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
-   plain-text window fallback if the engine is absent or fails, so printing
-   never breaks on a partial offline cache. Text/share paths unchanged. */
+function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'photo-draft');}
 function printReport(txt){const F=window.HSEyeIntlForms;
  if(F&&F.printDesigned&&F.textToSpec){try{
-  let brand={name:'',logo:''};
-  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
-   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  let brand={name:'',logo:''};if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
   if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:'photo-draft',
    meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
     dateISO:new Date().toISOString().slice(0,10)}})))return;
@@ -108,7 +61,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  (a.acceptRate==null?'':' · '+t('نسبة القبول ','Accept rate ')+a.acceptRate+'%')+'</p>'+
  D.SOURCES.map(s=>{const b=a.bySource[s.id];
   return '<p class="meta">🏷 '+esc(lang==='en'?s.en:s.ar)+': ✓ '+b.confirmed+' · ✎ '+b.edited+' · ✕ '+b.rejected+'</p>';}).join('')+
- '<div class="row"><button type="button" id="pdShare">'+t('مشاركة / نسخ التقرير بالمصادر','Share / copy report with sources')+'</button>'+
+ '<div class="row"><button type="button" id="pdShare">'+t('مشاركة ملف Word — التقرير بالمصادر','Share Word file — report with sources')+'</button>'+
  '<button type="button" class="alt" id="pdPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div></div>';
  $('pdBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();
  let gpsLoc='';

@@ -564,6 +564,7 @@
       <div class="row no-print" style="margin-top:0">
         <button type="button" id="reportBtn" data-i18n="btn_update_report">تحديث التقرير</button>
         <button type="button" id="printBtn" class="alt" data-i18n="btn_print">طباعة / حفظ PDF</button>
+        <button type="button" id="shareFileBtn" class="alt">مشاركة ملف Word</button>
         <button type="button" id="txtBtn" class="alt" data-i18n="btn_download">تنزيل التقرير .txt</button>
       </div>
       <div id="reportBrand" style="display:none;text-align:center;margin-top:12px">
@@ -1540,9 +1541,15 @@
 
   /* ---------- التقرير والأزرار العامة ---------- */
   $('reportBtn').addEventListener('click',genReport);
-  function doPrint(){ showPanel('report'); genReport();
+  function reportSpec(){ genReport(); const F=window.HSEyeIntlForms;
+    return F?F.textToSpec($('report').textContent,{lang:lang,id:'inspection-report',
+      meta:{demo:!['basic','pro','consultant'].includes(currentTier()),dateISO:new Date().toISOString().slice(0,10)}}):null; }
+  function doPrint(){ showPanel('report'); const spec=reportSpec();
+    if(spec&&window.HSEyeIntlForms.printDesigned(spec))return;
     document.body.classList.remove('print-module'); document.body.classList.add('print-report');
-    window.print(); }
+    requestAnimationFrame(()=>requestAnimationFrame(()=>window.print())); }
+  $('shareFileBtn').addEventListener('click',async()=>{ const spec=reportSpec();
+    if(spec)await window.HSEyeIntlForms.shareDesigned(spec); });
   window.addEventListener('afterprint',()=>document.body.classList.remove('print-report','print-module'));
   function doTxt(){ genReport(); const blob=new Blob([$('report').textContent],{type:'text/plain;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='safety-inspection-report.txt'; a.click(); URL.revokeObjectURL(a.href); }
   $('printBtn').addEventListener('click',doPrint); $('printBtn2').addEventListener('click',doPrint);

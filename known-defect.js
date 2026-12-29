@@ -23,8 +23,7 @@ function ensureSamples(){lang=detectLang();
 save();
 const own=()=>store.defects.filter(d=>!d.sample);
 const demoNote=()=>isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 عيوب خاصة.','Demo: stamped reports, up to 10 own defects.')+'</p>':'';
-function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
- else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
+function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'known-defect');}
 function download(name,txt){const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob(['\ufeff'+txt],{type:'text/csv;charset=utf-8'}));
  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
@@ -94,7 +93,7 @@ function render(){ensureSamples();lang=detectLang();
  '<div class="card"><h3>'+t('التقرير الأسبوعي — أقدم 5 عيوب معروفة','Weekly report — oldest 5 known defects')+'</h3>'+
  '<pre style="white-space:pre-wrap;word-break:break-word">'+
  esc(D.weeklyText(store.defects,{demo:isDemo(),lang,now}))+'</pre>'+
- '<div class="row"><button type="button" id="kdShare">'+t('مشاركة / نسخ التقرير الأسبوعي','Share / copy weekly report')+'</button>'+
+ '<div class="row"><button type="button" id="kdShare">'+t('مشاركة ملف Word — التقرير الأسبوعي','Share Word file — weekly report')+'</button>'+
  '<button type="button" class="alt" id="kdCsv">'+t('تنزيل CSV','Download CSV')+'</button></div></div>';
  $('kdBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();
  $('kdAdd').onclick=()=>{if(!D.canSave(own().length,!isDemo())){

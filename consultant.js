@@ -55,8 +55,7 @@ function reportText(){const s=C.packSummary(store.records,today());
   lines.push('  '+t('سلسلة الإثبات ','Evidence chain ')+ch.done+'/'+ch.total);});
  lines.push('',t('الملف يوثّق الإشراف ولا يمنح حصانة قانونية ولا يضمن قرار أي جهة رقابية.','This file documents supervision; it grants no legal immunity and guarantees no regulator decision.'));
  return lines.join('\n')+stamp();}
-function share(text){if(navigator.share){navigator.share({text}).catch(()=>{});}
- else if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>alert(t('اتنسخ الملف — الصقه في أي مكان.','Copied — paste it anywhere.'))).catch(()=>{});}}
+function share(text){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(text,lang,'consultant');}
 function photoName(input,cb){const f=input.files&&input.files[0];cb(f?f.name:'');}
 /* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
    plain-text window fallback if the engine is absent or fails, so printing
@@ -78,7 +77,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<p class="tagline">'+t('سلسلة إثبات كاملة لكل زيارة: صورة موثقة، مرجع اشتراط، إخطار مقاول مؤرخ باسم مستلمه، مهلة تصحيح، ثم إغلاق بصورة «بعد» أو تصعيد/إيقاف عمل موثق، باسم الاستشاري المشرف. لو دخل مفتش موقعك بكرة، توريه في دقيقة أنك بلّغت وأوقفت الخطر.',
   'A complete evidence chain per visit: documented photo, requirement reference, dated contractor notice with recipient name, correction deadline, then closure with an after-photo or documented escalation/stop-work, signed by the supervising consultant.')+'</p>'+demoNote()+
  '<p class="note">'+t('السجلات: ','Records: ')+s.total+' · '+t('مفتوح: ','Open: ')+s.open+' · '+t('متأخر: ','Overdue: ')+s.overdue+' · '+t('مغلق: ','Closed: ')+s.closed+' · '+t('نسبة الإغلاق: ','Closure: ')+s.closureRate+'% · '+t('اكتمال الإثبات: ','Evidence: ')+s.evidenceRate+'%</p>'+
- '<div class="row"><button type="button" id="csShare">'+t('مشاركة / نسخ ملف الإثبات','Share / copy evidence file')+'</button>'+
+ '<div class="row"><button type="button" id="csShare">'+t('مشاركة ملف Word — ملف الإثبات','Share Word file — evidence file')+'</button>'+
  '<button type="button" class="alt" id="csPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<h3>'+t('السجلات','Records')+' ('+store.records.length+')</h3>'+store.records.map(card).join('')+
  '<h3>'+t('تسجيل زيارة / ملاحظة جديدة','Record a new visit / observation')+'</h3>'+

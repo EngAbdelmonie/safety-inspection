@@ -13,16 +13,10 @@ const own=()=>store.pool.filter(e=>!e.sample);
 const demoNote=()=>isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة وإضافة مجهّلة حتى 10 مشاركات خاصة. العينة الافتراضية 12 مشاركًا مجهّلًا للمراجعة.','Demo: stamped reports, up to 10 own anonymous entries. A 12-person anonymous sample is included for review.')+'</p>':'';
 let lastScore=null;
 function groupRep(){return W.groupReport(store.pool,W.readinessScore(store.ready),lang,{demo:isDemo()});}
-function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
- else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
-/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
-   plain-text window fallback if the engine is absent or fails, so printing
-   never breaks on a partial offline cache. Text/share paths unchanged. */
+function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'wellness');}
 function printReport(txt){const F=window.HSEyeIntlForms;
  if(F&&F.printDesigned&&F.textToSpec){try{
-  let brand={name:'',logo:''};
-  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
-   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  let brand={name:'',logo:''};if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
   if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:'wellness',
    meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
     dateISO:new Date().toISOString().slice(0,10)}})))return;
@@ -57,7 +51,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<button type="button" class="alt" id="welBaseline">'+t('ثبّت الأساس لإعادة القياس','Set baseline for re-measurement')+'</button></div>'+
  '<h3>'+t('خطة تحسين 30 يومًا','30-day improvement plan')+'</h3>'+
  W.plan30(agg,ready).map(x=>'<p class="meta">• '+esc(lang==='en'?x.en:x.ar)+' — '+esc(lang==='en'?x.ownerEn:x.ownerAr)+' · '+t('يوم ','day ')+x.dueDay+'</p>').join('')+
- '<div class="row"><button type="button" id="welShare">'+t('مشاركة / نسخ التقرير الجماعي','Share / copy group report')+'</button>'+
+ '<div class="row"><button type="button" id="welShare">'+t('مشاركة ملف Word — التقرير الجماعي','Share Word file — group report')+'</button>'+
  '<button type="button" class="alt" id="welCsv">'+t('تنزيل Excel (CSV) جماعي','Download group Excel (CSV)')+'</button>'+
  '<button type="button" class="alt" id="welPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div></div>';
  $('welBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();

@@ -26,9 +26,7 @@ const nm=o=>lang==='en'?(o.nameEn||o.name):o.name;
 const loc=o=>lang==='en'?(o.locationEn||o.location||''): (o.location||'');
 function backBtn(){return'<div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="xBack">← '+t('رجوع','Back')+'</button></div>';}
 function wireBack(){const b=$('xBack');if(b)b.onclick=()=>{if(window.HSEyeModulesUI)window.HSEyeModulesUI.renderHome();};}
-function shareReport(text){
- if(navigator.share){navigator.share({text}).catch(()=>{});}
- else if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>alert(t('اتنسخ التقرير — الصقه في أي مكان.','Report copied — paste it anywhere.'))).catch(()=>{});}}
+function shareReport(text){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(text,lang,'extras');}
 
 /* ---------- International form (HSEyeIntlForms) from visible data ----------
    Every extras tool gets: show designed form / print A4 / Word / Excel,

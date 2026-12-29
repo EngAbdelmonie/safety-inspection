@@ -244,7 +244,7 @@ function mountHome(root){
  '<div id="pzReminderList"></div>'+
  '<div class="row"><button type="button" id="pzReminderEnable">'+t('تفعيل إشعار الجهاز المحلي','Enable local device notification')+'</button>'+
  '<button type="button" class="alt" id="pzReminderCheck">'+t('مراجعة المستحق الآن','Check due items now')+'</button>'+
- '<a id="pzWhatsApp" class="alt" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:48px;padding:10px 14px;border-radius:9px;background:#e4f4ed;color:#0B2144;font-weight:700;text-decoration:none">'+t('مشاركة التذكير واتساب يدويًا','Share reminder manually on WhatsApp')+'</a></div>'+
+ '<button type="button" class="alt" id="pzWhatsApp">'+t('مشاركة ملف Word — التذكير','Share Word file — reminder')+'</button></div>'+
  '<div id="pzReminderStatus" class="warn"></div></div>'+
 
  '<div class="card"><h2>'+t('سجل أجهزة الترخيص','Licence device register')+'</h2><div id="pzLicenceList"></div>'+
@@ -254,11 +254,11 @@ function mountHome(root){
  '<div id="pzLicenceStatus" class="warn"></div></div>'+
 
  '<div class="card"><h2>'+t('ملف الإدارة الأسبوعي','Weekly management pack')+'</h2>'+
- '<p class="tagline">'+t('Excel واحد فيه الملخص وسجل الإجراءات وجرد كل الوحدات الحديثة، ونص واتساب يدوي مختصر للإدارة.',
- 'One Excel file with summary, action register and inventory of every current module, plus a short manual WhatsApp text for management.')+'</p>'+
+ '<p class="tagline">'+t('Excel واحد فيه الملخص وسجل الإجراءات وجرد كل الوحدات الحديثة، وملف Word مصمم للمشاركة مع الإدارة.',
+ 'One Excel file with summary, action register and inventory of every current module, plus a designed Word file to share with management.')+'</p>'+
  (isBasic()?lockedNote():'')+
  '<div class="row"><button type="button" id="pzWeeklyExcel">'+t('تنزيل Excel الأسبوعي','Download weekly Excel')+'</button>'+
- '<a id="pzWeeklyWhatsApp" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:48px;padding:10px 14px;border-radius:9px;background:#e4f4ed;color:#0B2144;font-weight:700;text-decoration:none">'+t('مشاركة ملخص الإدارة واتساب','Share management summary on WhatsApp')+'</a></div>'+
+ '<button type="button" class="alt" id="pzWeeklyWhatsApp">'+t('مشاركة ملف Word — ملخص الإدارة','Share Word file — management summary')+'</button></div>'+
  '<div id="pzWeeklyStatus" class="warn"></div></div>';
  /* each Phase Zero card is its own short page in modules home */
  Array.from(wrap.children).forEach(card=>root.appendChild(card));
@@ -269,9 +269,8 @@ function mountHome(root){
  $('pzCsvImport').onclick=importCsv;
  $('pzReminderEnable').onclick=enableReminders;
  $('pzReminderCheck').onclick=()=>notifyDue(true);
- const refreshLinks=()=>{ $('pzWhatsApp').href=P.whatsappShareUrl(P.reminderText(reminderItems(),lang()));
-  $('pzWeeklyWhatsApp').href=P.whatsappShareUrl(P.weeklyText(stores(),lang())); };
- refreshLinks();renderReminders();renderLicenceRegister();
+ $('pzWhatsApp').onclick=()=>{if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(P.reminderText(reminderItems(),lang()),lang(),'reminder');};
+ $('pzWeeklyWhatsApp').onclick=()=>{if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(P.weeklyText(stores(),lang()),lang(),'weekly-summary');};renderReminders();renderLicenceRegister();
  $('pzDeviceAdd').onclick=addDevice;
  $('pzWeeklyExcel').onclick=weeklyExcel;
  if(isBasic()){const w=$('pzWeeklyExcel');if(w)w.textContent='🔒 '+t('ملف الإدارة الأسبوعي — احترافي','Weekly management pack — Professional');}

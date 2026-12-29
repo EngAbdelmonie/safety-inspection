@@ -24,8 +24,7 @@ function ensureSamples(){lang=detectLang();
 save();
 const own=()=>store.sites.filter(s=>!s.sample);
 const demoNote=()=>isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 مواقع خاصة.','Demo: stamped reports, up to 10 own sites.')+'</p>':'';
-function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
- else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
+function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'outside-hoarding');}
 function download(name,txt){const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob(['\ufeff'+txt],{type:'text/csv;charset=utf-8'}));
  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
@@ -152,7 +151,7 @@ function render(){ensureSamples();lang=detectLang();
  '<div class="card"><h3>'+t('تقرير خارج السور','Outside-the-hoarding report')+'</h3>'+
  '<pre style="white-space:pre-wrap;word-break:break-word">'+
  esc(D.reportText(store.sites,{demo:isDemo(),lang,now}))+'</pre>'+
- '<div class="row"><button type="button" id="ohShare">'+t('مشاركة / نسخ التقرير','Share / copy report')+'</button>'+
+ '<div class="row"><button type="button" id="ohShare">'+t('مشاركة ملف Word — التقرير','Share Word file — report')+'</button>'+
  '<button type="button" class="alt" id="ohCsv">'+t('تنزيل CSV','Download CSV')+'</button></div></div>';
  $('ohBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();
  $('ohAdd').onclick=()=>{if(!D.canSave(own().length,!isDemo())){

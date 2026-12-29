@@ -35,16 +35,10 @@ function chipHtml(f){const c=f.citation;const s=H.suggest(f.hazardType,f.country
  (c&&c.note?'<p class="meta">'+t('ملاحظة المهندس: ','Engineer note: ')+esc(c.note)+'</p>':'')+'</div>';}
 function statusLabel(s){return{compliant:t('ممتثل ✓','Compliant ✓'),partial:t('جزئي ⚠','Partial ⚠'),
  noncompliant:t('غير ممتثل ⛔','Noncompliant ⛔'),na:t('لا ينطبق','Not applicable'),unassessed:t('غير مقيّم','Unassessed')}[s]||s;}
-function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
- else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
-/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
-   plain-text window fallback if the engine is absent or fails, so printing
-   never breaks on a partial offline cache. Text/share paths unchanged. */
-function printText(txt,id){const F=window.HSEyeIntlForms;
+function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'hazard-reference');}
+function printReport(txt){const F=window.HSEyeIntlForms;
  if(F&&F.printDesigned&&F.textToSpec){try{
-  let brand={name:'',logo:''};
-  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
-   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  let brand={name:'',logo:''};if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
   if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:id||'hazard-reference',
    meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
     dateISO:new Date().toISOString().slice(0,10)}})))return;
@@ -55,7 +49,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  $('modulesRoot').innerHTML='<div class="card"><div class="row"><button type="button" class="small alt" id="hrBack">← '+t('رجوع','Back')+'</button></div>'+
  '<h2>🔖 '+t('مرجع الخطر — سعودي ومصري','Hazard reference — Saudi & Egypt')+'</h2>'+
  '<p class="tagline">'+t('صوّر ووثّق كالعادة، والذكاء يقترح نوع الخطر فقط؛ المرجع يأتي من خريطة موثقة يدويًا من المصدر الرسمي، والمهندس يعتمده أو يعدل ملاحظته أو يرفضه قبل التقرير. لا مرجع موثق يعني نكتبها صراحة ولا نخترع رقمًا.','Capture and document as usual; AI suggests the hazard type only. The citation comes from a manually verified official-source map, and the engineer approves, edits the note, or rejects it before the report. No verified reference is stated plainly — never invented.')+'</p>'+demoNote()+
- '<div class="row"><button type="button" id="hrShare">'+t('مشاركة / نسخ تقرير الملاحظات','Share / copy findings report')+'</button>'+
+ '<div class="row"><button type="button" id="hrShare">'+t('مشاركة ملف Word — تقرير الملاحظات','Share Word file — findings report')+'</button>'+
  '<button type="button" class="alt" id="hrPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<h3>'+t('بطاقة خطر جديدة','New finding card')+'</h3>'+
  '<label>'+t('عنوان الملاحظة','Finding title')+'</label><input id="hrTitle" value="'+esc(t('مخرج نجاة مسدود — مثال','Blocked escape exit — example'))+'">'+
@@ -84,7 +78,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<p class="note">'+t('إجمالي ','Total ')+d.total+' · '+t('ممتثل ','Compliant ')+d.compliant+' · '+t('جزئي ','Partial ')+d.partial+
  ' · '+t('غير ممتثل ','Noncompliant ')+d.noncompliant+' · '+t('امتثال ','Compliance ')+d.compliancePercent+'% · '+
  t('مراجعات متأخرة ','Overdue reviews ')+d.overdueReviews+'</p>'+
- '<div class="row"><button type="button" id="eoShare">'+t('مشاركة / نسخ التقرير','Share / copy report')+'</button>'+
+ '<div class="row"><button type="button" id="eoShare">'+t('مشاركة ملف Word — التقرير','Share Word file — report')+'</button>'+
  '<button type="button" class="alt" id="eoCsv">'+t('تنزيل Excel (CSV)','Download Excel (CSV)')+'</button>'+
  '<button type="button" class="alt" id="eoPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<h3>'+t('مكتبة الالتزامات المصرية','Egypt obligations library')+' ('+E.OBLIGATIONS.length+')</h3>'+

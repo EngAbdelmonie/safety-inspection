@@ -16,8 +16,7 @@ save();
 const own=()=>store.items.filter(a=>!a.sample);
 const demoNote=()=>isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 إجراءات خاصة.','Demo: stamped reports, up to 10 own actions.')+'</p>':'';
 const opts=(list,sel)=>list.map(o=>'<option value="'+o.id+'"'+(o.id===sel?' selected':'')+'>'+esc(lang==='en'?o.en:o.ar)+'</option>').join('');
-function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
- else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
+function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'capa-board');}
 function card(a){const overdue=a.status!=='closed'&&a.due<new Date().toISOString().slice(0,10);
  return '<div class="rec-card" style="word-break:break-word;overflow-wrap:anywhere"><p><strong>'+
   esc(lang==='en'?(a.titleEn||a.title):a.title)+'</strong>'+(a.sample?' <span class="meta">'+t('(عينة افتراضية)','(sample)')+'</span>':'')+
@@ -66,7 +65,7 @@ function render(){lang=detectLang();
   (r.ok?'<p class="note">TRIR '+r.trir+' · DART '+r.dart+' · LTIFR '+r.ltifr+' · '+t('شدة ','Severity ')+r.severity+
     (r.smallHoursWarning?'<br>⚠ '+t('ساعات أقل من 200 ألف: المعدل متقلب، اقرأه مع عدد الحالات نفسه.','Under 200,000 hours: the rate is volatile — read it beside the case count itself.'):'')+'</p>'
    :'<p class="note">'+t('ادخل أرقام الفترة لحساب TRIR لكل 200 ألف ساعة وLTIFR لكل مليون.','Enter period numbers for TRIR per 200,000 hours and LTIFR per million.')+'</p>')+
-  '<div class="row"><button type="button" id="cbShare">📤 '+t('مشاركة التقرير','Share report')+'</button>'+
+  '<div class="row"><button type="button" id="cbShare">📤 '+t('مشاركة ملف Word','Share Word file')+'</button>'+
   '<button type="button" class="alt" id="cbCsv">⬇ CSV</button></div></div>';
  $('cbBack').onclick=()=>{if(window.HSEyeModulesHome)window.HSEyeModulesHome();};
  $('cbAdd').onclick=()=>{if(!C.canSave(own().length,!isDemo())){$('cbMsg').textContent=t('وصلت حد النسخة التجريبية 10 إجراءات خاصة.','Demo limit of 10 own actions reached.');return;}

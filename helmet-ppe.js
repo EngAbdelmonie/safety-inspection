@@ -24,9 +24,7 @@ function chip(s){const HR=window.HSEyeHazardReference;
  return '<p class="meta">🔖 '+esc(lang==='en'?r.row.docEn:r.row.docAr)+' — '+t('المادة ','Article ')+esc(r.row.clause)+
   ' · '+t('فُحص ','Checked ')+esc(r.row.checked)+' · <a href="'+esc(r.row.url)+'" target="_blank" rel="noopener">'+
   t('المصدر الرسمي','Official source')+'</a>'+(s.companyClause?' · '+t('بند الشركة: ','Company clause: ')+esc(s.companyClause):'')+'</p>';}
-function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
- else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
-function printHtml(html){const w=window.open('','_blank');if(w){w.document.write(html);w.document.close();w.focus();w.print();}}
+function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'helmet-ppe');}
 function labelsHtml(){const rows=H.labelRows(store.codes);
  return '<html dir="'+(lang==='en'?'ltr':'rtl')+'"><body style="font-family:sans-serif">'+
  '<h2>'+t('ملصقات أكواد الخوذة والسترة — اطبع والزق','Helmet & vest code labels — print and stick')+'</h2>'+
@@ -95,7 +93,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  H.TYPES.map(x=>{const b=a.byType[x.id]||{confirmed:0,dismissed:0,pending:0};
   return '<p class="meta">'+esc(lang==='en'?x.en:x.ar)+': ✓ '+b.confirmed+' · ✕ '+b.dismissed+' · ⏳ '+b.pending+'</p>';}).join('')+
  Object.keys(a.byReason).map(r=>'<p class="meta">'+t('سبب رفض: ','Dismiss reason: ')+esc(reasonLabel(r))+': '+a.byReason[r]+'</p>').join('')+
- '<div class="row"><button type="button" id="hpShare">'+t('مشاركة / نسخ التقرير','Share / copy report')+'</button>'+
+ '<div class="row"><button type="button" id="hpShare">'+t('مشاركة ملف Word — التقرير','Share Word file — report')+'</button>'+
  '<button type="button" class="alt" id="hpPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<h2>🏷 '+t('مولد أكواد الخوذة والسترة','Helmet & vest code generator')+'</h2>'+
  '<p class="tagline">'+t('البرنامج يولد كودًا فريدًا لكل عامل أو معدة ويسجل إسناده، والشركة تطبع الملصق الكبير وتلصقه على الخوذة والسترة.','The program generates a unique code per worker or equipment and registers its assignment; the company prints the large label and sticks it on the helmet and vest.')+'</p>'+

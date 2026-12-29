@@ -13,36 +13,10 @@ function own(){return store.list.filter(a=>!a.sample);}
 function demoNote(){return isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 فترات خاصة.','Demo: stamped reports, up to 10 own periods.')+'</p>':'';}
 function siteName(p){return p.sample?t('موقع افتراضي أ','Sample site A'):p.site;}
 function report(){return S.reportText(store.list,{demo:isDemo(),lang:lang});}
-function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
- else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
-const F=[['site','الموقع','Site','text'],['from','من','From','date'],['to','إلى','To','date'],
-['manHours','ساعات عمل فعلية','Actual man-hours','number'],['recordable','حالات مسجلة','Recordable cases','number'],
-['lti','حوادث وقت ضائع','Lost-time injuries','number'],['lostDays','أيام ضائعة','Lost days','number'],
-['nearMiss','بلاغات وشيك','Near-miss reports','number'],['hoursSinceLti','ساعات آمنة منذ آخر حادث وقت ضائع','Safe hours since last LTI','number'],
-['plannedInspections','جولات مخططة','Planned rounds','number'],['doneInspections','جولات منجزة','Done rounds','number'],
-['inspectionMinutes','دقائق التفتيش الكلية','Total inspection minutes','number'],['itemsChecked','بنود مفحوصة','Items checked','number'],
-['findings','ملاحظات مكتشفة','Findings','number'],['actionsDue','إجراءات مستحقة','Actions due','number'],
-['actionsClosedOnTime','أُغلقت في الموعد','Closed on time','number'],['overdueActions','إجراءات متأخرة','Overdue actions','number']];
-function kpi(p){const i=S.indicators(p);if(!i.ok)return'';
- const cells=[[t('ساعات آمنة','Safe hours'),i.safeHoursSinceLti],
- [t('الهدف التالي','Next milestone'),i.nextMilestone+' ('+i.milestoneProgressPct+'%)'],
- [t('معدل الحوادث /200 ألف ساعة','Incidence /200k hours'),i.incidenceRate200k],
- ['LTIFR /1,000,000',i.ltifr1m],
- [t('إنجاز التفتيش','Inspection completion'),(i.inspectionCompletionPct==null?'—':i.inspectionCompletionPct+'%')],
- [t('متوسط الجولة','Avg round'),(i.avgInspectionMinutes==null?'—':i.avgInspectionMinutes+' '+t('دقيقة','min'))],
- [t('ملاحظات/ساعة تفتيش','Findings/inspection hour'),(i.findingsPerInspectionHour==null?'—':i.findingsPerInspectionHour)],
- [t('إغلاق في الموعد','On-time closure'),(i.onTimeClosurePct==null?'—':i.onTimeClosurePct+'%')]];
- return '<div class="mod-grid">'+cells.map(c=>'<div class="rec-card" style="text-align:center"><p><strong style="font-size:20px">'+esc(c[1])+'</strong></p><p class="meta">'+esc(c[0])+'</p></div>').join('')+'</div>'+
- (i.smallHoursWarning?'<p class="note">⚠ '+t('ساعات الفترة أقل من 200,000 — المعدل حساس جدًا لحالة واحدة، قارنه بحذر.','Period hours below 200,000 — the rate is highly sensitive to one case; compare with care.')+'</p>':'')+
- (i.zeroRecordable?'<p class="note">'+t('صفر حالات لا يعني صفر مخاطر؛ راجعه مع بلاغات الوشيك واكتمال التفتيش والإغلاق.','Zero cases does not mean zero risk; read it with near-miss reporting, inspection completion and closure.')+'</p>':'');}
-/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
-   plain-text window fallback if the engine is absent or fails, so printing
-   never breaks on a partial offline cache. Text/share paths unchanged. */
+function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'safe-hours');}
 function printReport(txt){const F=window.HSEyeIntlForms;
  if(F&&F.printDesigned&&F.textToSpec){try{
-  let brand={name:'',logo:''};
-  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
-   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  let brand={name:'',logo:''};if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
   if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:'safe-hours',
    meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
     dateISO:new Date().toISOString().slice(0,10)}})))return;
@@ -54,7 +28,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<h2>⏱ '+t('مؤشرات ساعات السلامة ووقت التفتيش','Safe-hours and inspection-time indicators')+'</h2>'+
  '<p class="tagline">'+t('كل رقم من إدخالك وسجلات موقعك؛ ساعات العمل الفعلية تستبعد الإجازات والغياب. المعدل لكل 200,000 ساعة بمنهج مكتب إحصاءات العمل الأمريكي، وLTIFR والشدة لكل 1,000,000 ساعة. لا تكافئ قلة البلاغات وحدها حتى لا تُخفى الحوادث.','Every figure comes from your input and site records; actual hours exclude leave and absence. Incidence per 200,000 hours follows the U.S. Bureau of Labor Statistics method; LTIFR and severity per 1,000,000 hours. Never reward low reporting alone.')+'</p>'+demoNote()+
  (latest?'<h3>'+esc(siteName(latest))+(latest.sample?' — '+t('عينة افتراضية','sample'):'')+' ('+esc(latest.from)+' ← '+esc(latest.to)+')</h3>'+kpi(latest):'')+
- '<div class="row"><button type="button" id="shShare">'+t('مشاركة / نسخ التقرير','Share / copy report')+'</button>'+
+ '<div class="row"><button type="button" id="shShare">'+t('مشاركة ملف Word — التقرير','Share Word file — report')+'</button>'+
  '<button type="button" class="alt" id="shCsv">'+t('تنزيل Excel (CSV)','Download Excel (CSV)')+'</button>'+
  '<button type="button" class="alt" id="shPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<h3>'+t('الفترات المحفوظة','Saved periods')+' ('+store.list.length+')</h3>'+

@@ -15,16 +15,10 @@ function demoNote(){return isDemo()?'<p class="note">'+t('نسخة تجريبي�
 function statusLabel(s){return{compliant:t('ممتثل ✓','Compliant ✓'),partial:t('جزئي ⚠','Partial ⚠'),
  noncompliant:t('غير ممتثل ⛔','Noncompliant ⛔'),na:t('لا ينطبق','Not applicable'),unassessed:t('غير مقيّم','Unassessed')}[s]||s;}
 function report(){return S.reportText(store.list,today(),{demo:isDemo(),lang:lang});}
-function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
- else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
-/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
-   plain-text window fallback if the engine is absent or fails, so printing
-   never breaks on a partial offline cache. Text/share paths unchanged. */
+function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'saudi-obligations');}
 function printReport(txt){const F=window.HSEyeIntlForms;
  if(F&&F.printDesigned&&F.textToSpec){try{
-  let brand={name:'',logo:''};
-  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
-   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  let brand={name:'',logo:''};if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
   if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:'saudi-obligations',
    meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
     dateISO:new Date().toISOString().slice(0,10)}})))return;
@@ -39,7 +33,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<p class="note">'+t('إجمالي ','Total ')+d.total+' · '+t('ممتثل ','Compliant ')+d.compliant+' · '+t('جزئي ','Partial ')+d.partial+
  ' · '+t('غير ممتثل ','Noncompliant ')+d.noncompliant+' · '+t('امتثال ','Compliance ')+d.compliancePercent+'% · '+
  t('مراجعات متأخرة ','Overdue reviews ')+d.overdueReviews+'</p>'+
- '<div class="row"><button type="button" id="soShare">'+t('مشاركة / نسخ التقرير','Share / copy report')+'</button>'+
+ '<div class="row"><button type="button" id="soShare">'+t('مشاركة ملف Word — التقرير','Share Word file — report')+'</button>'+
  '<button type="button" class="alt" id="soCsv">'+t('تنزيل Excel (CSV)','Download Excel (CSV)')+'</button>'+
  '<button type="button" class="alt" id="soPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<h3>'+t('مكتبة الالتزامات','Obligations library')+' ('+S.OBLIGATIONS.length+')</h3>'+

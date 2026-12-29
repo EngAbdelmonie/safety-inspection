@@ -577,12 +577,37 @@ function capaSpec(store,lang,meta){
 
 /* ---------- browser: button beside every visible report <pre> ---------- */
 function printDesigned(spec){
- const m=buildModel(spec);
- const w=window.open('','_blank');if(!w)return false;
- w.document.write('<!DOCTYPE html><html lang="'+m.lang+'" dir="'+(m.en?'ltr':'rtl')+'"><head><meta charset="utf-8">'+
-  '<title>'+esc(m.docNo)+'</title><style>@page{size:A4;margin:12mm}body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif}</style></head><body>'+
-  render(spec)+'<script>window.onload=function(){window.print();}<\/script></body></html>');
- w.document.close();w.focus();return true;}
+ if(typeof document==='undefined'||!spec)return false;
+ const old=document.getElementById('ifxPrintRoot');if(old)old.remove();
+ const root=document.createElement('div');root.id='ifxPrintRoot';
+ root.innerHTML=render(spec)+'<style>@media screen{#ifxPrintRoot{display:none!important}}'+
+ '@media print{body.ifx-printing>*:not(#ifxPrintRoot){display:none!important}'+
+ 'body.ifx-printing #ifxPrintRoot{display:block!important;position:static!important}'+
+ 'body.ifx-printing{background:#fff!important;padding:0!important;margin:0!important}'+'body.ifx-printing #ifxPrintRoot .ifx{width:100%!important;max-width:none!important;box-sizing:border-box}}</style>';
+ document.body.appendChild(root);
+ document.body.classList.add('ifx-printing');
+ const cleanup=()=>{document.body.classList.remove('ifx-printing');root.remove();
+  window.removeEventListener('afterprint',cleanup);};
+ window.addEventListener('afterprint',cleanup);
+ /* Same-page print root: phone browsers blank/block document.write popups.
+    Wait two frames so the designed form is laid out before printing. */
+ requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>window.print(),60)));
+ setTimeout(()=>{if(document.body.contains(root)&&!window.matchMedia('print').matches)cleanup();},120000);
+ return true;}
+async function shareDesigned(spec){
+ if(!spec)return'none';
+ const w=wordBytes(spec);
+ const type='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+ try{
+  const file=new File([w.bytes],w.filename,{type});
+  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+   await navigator.share({files:[file],title:buildModel(spec).title});return'shared';}
+ }catch(e){if(e&&e.name==='AbortError')return'cancelled';}
+ downloadBytes(w.filename,w.bytes,type);return'downloaded';}
+async function shareTextAsFile(txt,lang,id){
+ const um=uiMeta();
+ const spec=textToSpec(String(txt||''),{lang:lang==='en'?'en':'ar',id:id||'report',meta:um.meta});
+ spec.project=um.project;return shareDesigned(spec);}
 function downloadBytes(name,bytes,type){const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;
  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);}
@@ -608,6 +633,7 @@ function actionRow(getSpec,lang){
   holder.innerHTML=render(spec);holder.style.display='block';shown=true;
   holder.scrollIntoView({behavior:'smooth',block:'start'});});
  mk(en?'Print A4':'طباعة A4',()=>{const spec=getSpec();if(spec)printDesigned(spec);},true);
+ mk(en?'Share Word file':'مشاركة ملف Word',()=>{const spec=getSpec();if(spec)shareDesigned(spec);},true);
  mk('Word',()=>{const spec=getSpec();if(!spec)return;const w=wordBytes(spec);
   downloadBytes(w.filename,w.bytes,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');},true);
  mk('Excel',()=>{const spec=getSpec();if(!spec||!window.HSEyeExcel)return;
@@ -655,5 +681,5 @@ if(typeof document!=='undefined'){
  else mountObserver();}
 
 return{render,buildModel,tables,excelBytes,wordBytes,docNoFor,score,bandKey,bandLabel,
- textToSpec,capaSpec,statusBadge,printDesigned,mountObserver,CSS};
+ textToSpec,capaSpec,statusBadge,printDesigned,shareDesigned,shareTextAsFile,mountObserver,CSS};
 });

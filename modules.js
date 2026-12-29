@@ -185,7 +185,7 @@ function reportActionsHTML(){return '<div class="row"><button type="button" id="
  '<div class="row" id="modReportBtns" style="display:none"><button type="button" class="small" id="modPrint">'+t('طباعة / PDF','Print / PDF')+'</button>'+
  '<button type="button" class="small alt" id="modWord">'+t('تنزيل Word','Download Word')+'</button>'+
  '<button type="button" class="small alt" id="modExcel">'+t('تنزيل Excel','Download Excel')+'</button>'+
- '<button type="button" class="small alt" id="modShare">'+t('مشاركة / نسخ','Share / copy')+'</button>'+
+ '<button type="button" class="small alt" id="modShare">'+t('مشاركة ملف Word','Share Word file')+'</button>'+
  '<button type="button" class="small alt" id="modDownload">'+t('تنزيل .txt','Download .txt')+'</button></div>';}
 function wireReport(getReport,getActions,getSpec){
  let lastSpec=null;
@@ -204,11 +204,15 @@ function wireReport(getReport,getActions,getSpec){
  const excelBtn=$('modExcel');if(excelBtn)excelBtn.onclick=()=>{show();
   if(!downloadExcel(lastSpec))$('modMsg').textContent=t('تعذر إنشاء ملف Excel على هذا الجهاز.','Could not create the Excel file on this device.');};
  $('modReportBtn').onclick=show;
- $('modPrint').onclick=()=>{show();document.body.classList.remove('print-report');
-  document.body.classList.add('print-module');window.print();};
- $('modShare').onclick=async()=>{const r=show();
-  if(navigator.share){try{await navigator.share({text:r});return;}catch(e){}}
-  try{await navigator.clipboard.writeText(r);$('modMsg').textContent=t('اتنسخ التقرير.','Report copied.');}catch(e){}};
+ $('modPrint').onclick=()=>{show();
+  if(lastSpec&&window.HSEyeIntlForms)window.HSEyeIntlForms.printDesigned(lastSpec);
+  else{document.body.classList.remove('print-report');
+   document.body.classList.add('print-module');window.print();}};
+ $('modShare').onclick=async()=>{show();
+  const res=lastSpec&&window.HSEyeIntlForms?await window.HSEyeIntlForms.shareDesigned(lastSpec):'none';
+  $('modMsg').textContent=res==='downloaded'
+   ?t('جهازك لا يدعم مشاركة الملفات مباشرة، فنزل ملف Word المصمم — أرفقه في واتساب.','Direct file sharing is unavailable, so the designed Word file was downloaded — attach it in WhatsApp.')
+   :res==='shared'?t('تمت مشاركة ملف Word المصمم.','Designed Word file shared.'):$('modMsg').textContent;};
  $('modDownload').onclick=()=>{const r=show();const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([r],{type:'text/plain;charset=utf-8'}));a.download='hseye-report.txt';a.click();};
  $('modFollow').onclick=()=>{

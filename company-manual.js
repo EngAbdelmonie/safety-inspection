@@ -14,16 +14,10 @@ if(!store.clauses){store.clauses=C.SAMPLE_CLAUSES.map((c,i)=>Object.assign({uid:
 function own(){return store.clauses.filter(c=>!c.sample);}
 function demoNote(){return isDemo()?'<p class="note">'+t('نسخة تجريبية: دليل واحد وحتى 10 بنود خاصة وتقرير مختوم. الجولة المجانية للقياس: 30 وحدة أدلة و5 ملاحظات صوتية وتقرير واحد — ليست سعرًا.','Demo: one manual, up to 10 own clauses, stamped report. Free tour for measurement: 30 evidence units, 5 voice notes, one report — not a price.')+'</p>':'';}
 function report(){return C.reportText(store,{today:today(),demo:isDemo(),lang:lang});}
-function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
- else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
-/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
-   plain-text window fallback if the engine is absent or fails, so printing
-   never breaks on a partial offline cache. Text/share paths unchanged. */
+function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'company-manual');}
 function printReport(txt){const F=window.HSEyeIntlForms;
  if(F&&F.printDesigned&&F.textToSpec){try{
-  let brand={name:'',logo:''};
-  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
-   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  let brand={name:'',logo:''};if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
   if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:'company-manual',
    meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
     dateISO:new Date().toISOString().slice(0,10)}})))return;
@@ -51,7 +45,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<div class="row"><button type="button" id="cmMatch">'+t('طابق مع الدليل واعرض القرار','Match against manual')+'</button></div><div id="cmResult"></div>'+
  '<h3>'+t('ملاحظات معتمدة','Approved findings')+' ('+store.findings.length+')</h3>'+
  store.findings.map(f=>'<div class="rec-card"><p>'+esc(f.observation)+'</p><p class="meta">'+esc(f.reference)+' · '+esc(sv(f.severity))+' · '+esc(f.owner||'—')+' · '+esc(f.due||'—')+'</p></div>').join('')+
- '<div class="row"><button type="button" id="cmShare">'+t('مشاركة / نسخ التقرير','Share / copy report')+'</button>'+
+ '<div class="row"><button type="button" id="cmShare">'+t('مشاركة ملف Word — التقرير','Share Word file — report')+'</button>'+
  '<button type="button" class="alt" id="cmPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<p class="note">'+t('حدود صادقة: لا قراءة آلية لملفات PDF ولا تفريغ صوت في هذه المرحلة؛ النص والصوت يُدخلان يدويًا، والمطابقة اقتراح يحتاج قرار المهندس، ولا ضمان امتثال قانوني.','Honest limits: no automatic PDF parsing or voice transcription in this phase; matching is a suggestion needing the engineer decision, with no legal-compliance guarantee.')+'</p></div>';
  $('cmBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();

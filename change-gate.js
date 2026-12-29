@@ -23,8 +23,7 @@ function ensureSamples(){lang=detectLang();
 save();
 const own=()=>store.changes.filter(c=>!c.sample);
 const demoNote=()=>isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 تغييرات خاصة.','Demo: stamped reports, up to 10 own changes.')+'</p>':'';
-function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
- else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
+function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'change-gate');}
 function download(name,txt){const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob(['\ufeff'+txt],{type:'text/csv;charset=utf-8'}));
  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
@@ -126,7 +125,7 @@ function render(){ensureSamples();lang=detectLang();
  '<div class="card"><h3>'+t('تقرير البوابة','Gate report')+'</h3>'+
  '<pre style="white-space:pre-wrap;word-break:break-word">'+
  esc(D.shareText(store.changes,{demo:isDemo(),lang,now}))+'</pre>'+
- '<div class="row"><button type="button" id="cgShare">'+t('مشاركة / نسخ التقرير','Share / copy report')+'</button>'+
+ '<div class="row"><button type="button" id="cgShare">'+t('مشاركة ملف Word — التقرير','Share Word file — report')+'</button>'+
  '<button type="button" class="alt" id="cgCsv">'+t('تنزيل CSV','Download CSV')+'</button></div></div>';
  $('cgBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();
  $('cgAdd').onclick=()=>{if(!D.canSave(own().length,!isDemo())){

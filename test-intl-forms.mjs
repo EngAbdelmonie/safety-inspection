@@ -200,10 +200,10 @@ check('capa AR renders Arabic register',
 
 /* --- wiring: modules.js / index.html / sw.js --- */
 const mods = read('modules.js'), html = read('index.html'), sw = read('sw.js'), intl = read('intl-forms.js');
-check('modules wireReport designed container + word/excel, text kept for share',
+check('modules wireReport designed container + word/excel, designed file share',
   mods.includes('id="modFormDoc"') && mods.includes('HSEyeIntlForms.render') &&
   mods.includes('id="modWord"') && mods.includes('id="modExcel"') &&
-  mods.includes('navigator.share') && mods.includes('formSpec(kind,id,collect())') &&
+  mods.includes('shareDesigned(lastSpec)') && mods.includes('formSpec(kind,id,collect())') &&
   mods.includes('inspectionSpec(cat,answers,acts'));
 check('legacy read designed + word/excel',
   mods.includes('data-legacy-word') && mods.includes('data-legacy-excel') &&
@@ -221,7 +221,7 @@ check('observer: button beside visible pre + capa storage button',
   intl.includes('hseye-capa-board-local-v1') && intl.includes("getElementById('cbShare')") &&
   intl.includes("pre.id==='modReport'"));
 check('sw cache v57 + assets intl/dashboard',
-  sw.includes('safety-inspection-v58-2-intl-forms-dashboard-camera') &&
+  sw.includes('safety-inspection-v59-share-file-print') &&
   sw.includes("'./intl-forms.js'") && sw.includes("'./dashboard.js'"));
 
 console.log(fails ? ('FAILURES: ' + fails + '/' + total) : ('ALL INTL-FORMS TESTS PASSED (' + total + '/' + total + ')'));

@@ -46,8 +46,7 @@ function reportText(){
   lines.push('Note: internal status register for organisation and follow-up only; no medical data or test results, and no claim of an official link to Seha or any authority. Official documentation happens through the official channels themselves; the fitness decision belongs to the official medical body alone.');
   return lines.join('\n')+stamp();}
  return F.reportText(store.workers,today(),{demo:isDemo()});}
-function share(text){if(navigator.share){navigator.share({text}).catch(()=>{});}
- else if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>alert(t('اتنسخ التقرير — الصقه في أي مكان.','Copied — paste it anywhere.'))).catch(()=>{});}}
+function share(text){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(text,lang,'fitness-readiness');}
 function gateHTML(){return '<h3>'+t('بوابة التصريح من جهة توثيق اللياقة — بلا زر تجاوز','Permit gate (fitness documentation) — no override button')+'</h3>'+
  '<label>'+t('العمال في التصريح','Workers on the permit')+'</label>'+
  store.workers.map(w=>'<label style="display:block;font-weight:400"><input type="checkbox" data-fgw="'+esc(w.id)+'" style="width:auto"> '+esc(sv(w.name))+' — '+esc(sv(w.role))+'</label>').join('')+
@@ -86,7 +85,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<p class="note">'+t('إجمالي ','Total ')+d.total+' · '+t('موثّق ','Documented ')+d.documented+
  ' · '+t('قرب الانتهاء ','Expiring ')+d.expiring+' · '+t('منتهٍ ','Expired ')+d.expired+
  ' · '+t('غير موثّق ','Undocumented ')+d.undocumented+' · '+t('جاهزية ','Readiness ')+d.readinessPercent+'%</p>'+
- '<div class="row"><button type="button" id="frShare">'+t('مشاركة / نسخ تقرير الجاهزية','Share / copy readiness report')+'</button>'+
+ '<div class="row"><button type="button" id="frShare">'+t('مشاركة ملف Word — تقرير الجاهزية','Share Word file — readiness report')+'</button>'+
  '<button type="button" class="alt" id="frPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<h3>'+t('العمال','Workers')+' ('+store.workers.length+')</h3>'+store.workers.map(card).join('')+
  '<h3>'+t('إضافة عامل','Add worker')+'</h3>'+
