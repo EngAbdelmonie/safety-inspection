@@ -1,8 +1,7 @@
 /* HSEye Risk Assessment UI — local prototype, unpublished. */
 (function(){'use strict';const D=window.HSEyeRiskAssessment;if(!D)return;
 const LS='hseye-risk-assessment-local-v1';
-function detectLang(){try{const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ar')return q;}catch(e){}
- return localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';}
+function detectLang(){try{const saved=localStorage.getItem('safety-inspection-lang');if(saved==='en'||saved==='ar')return saved;const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ar')return q;}catch(e){}return document.documentElement.lang==='en'?'en':'ar';}
 let lang=detectLang(),store={items:null,current:null};
 try{store=Object.assign(store,JSON.parse(localStorage.getItem(LS)||'{}'));}catch(e){}
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -10,7 +9,8 @@ const t=(a,e)=>lang==='en'?e:a,today=()=>new Date().toISOString().slice(0,10);
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 function isDemo(){try{return['basic','pro','consultant'].indexOf(window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo')<0;}catch(e){return true;}}
 function ensure(){lang=detectLang();if(!store.items){store.items=[D.sample(lang,today())];store.sampleLang=lang;}
- if(store.sampleLang!==lang){store.items=[D.sample(lang,today())].concat(store.items.filter(x=>!x.sample));store.sampleLang=lang;}
+ if(store.sampleLang!==lang){store.items=[D.sample(lang,today())].concat(store.items.filter(x=>!x.sample));store.sampleLang=lang;
+  if(store.current&&store.current.sample)store.current=JSON.parse(JSON.stringify(store.items[0]));}
  if(!store.current)store.current=JSON.parse(JSON.stringify(store.items[0]));save();}
 ensure();
 const demoNote=()=>isDemo()?'<p class="note">'+t('نسخة تجريبية: النماذج مختومة والحفظ حتى 10 تقييمات خاصة.','Demo: stamped forms, up to 10 own assessments.')+'</p>':'';

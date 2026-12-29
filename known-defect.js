@@ -5,9 +5,7 @@
    failed verification reopens. On-device only. */
 (function(){'use strict';const D=window.HSEyeKnownDefect;if(!D)return;
 const LS='hseye-known-defect-local-v1';
-function detectLang(){try{const q=new URLSearchParams(location.search).get('lang');
- if(q==='en'||q==='ar')return q;}catch(e){}
- return localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';}
+function detectLang(){try{const saved=localStorage.getItem('safety-inspection-lang');if(saved==='en'||saved==='ar')return saved;const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ar')return q;}catch(e){}return document.documentElement.lang==='en'?'en':'ar';}
 let lang=detectLang();
 let store={defects:null};
 try{store=Object.assign(store,JSON.parse(localStorage.getItem(LS)||'{}'));}catch(e){}

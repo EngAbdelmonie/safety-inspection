@@ -2,7 +2,7 @@
    Device-local register; effectiveness check separate from closure. */
 (function(){'use strict';const C=window.HSEyeCapaBoard;if(!C)return;
 const LS='hseye-capa-board-local-v1';
-function detectLang(){try{const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ar')return q;}catch(e){}return localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';}
+function detectLang(){try{const saved=localStorage.getItem('safety-inspection-lang');if(saved==='en'||saved==='ar')return saved;const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ar')return q;}catch(e){}return document.documentElement.lang==='en'?'en':'ar';}
 let lang=detectLang();
 let store={items:null,rates:{manHours:'',recordable:'',lti:'',restricted:'',lostDays:''}};
 try{store=Object.assign(store,JSON.parse(localStorage.getItem(LS)||'{}'));}catch(e){}
@@ -17,15 +17,16 @@ const own=()=>store.items.filter(a=>!a.sample);
 const demoNote=()=>isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 إجراءات خاصة.','Demo: stamped reports, up to 10 own actions.')+'</p>':'';
 const opts=(list,sel)=>list.map(o=>'<option value="'+o.id+'"'+(o.id===sel?' selected':'')+'>'+esc(lang==='en'?o.en:o.ar)+'</option>').join('');
 function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'capa-board');}
+const lbl=(list,id)=>{const o=(list||[]).find(x=>x.id===id);return o?(lang==='en'?o.en:o.ar):(id||'');};
 function card(a){const overdue=a.status!=='closed'&&a.due<new Date().toISOString().slice(0,10);
  return '<div class="rec-card" style="word-break:break-word;overflow-wrap:anywhere"><p><strong>'+
   esc(lang==='en'?(a.titleEn||a.title):a.title)+'</strong>'+(a.sample?' <span class="meta">'+t('(عينة افتراضية)','(sample)')+'</span>':'')+
-  '<br><span class="meta">'+esc(a.uid)+' · '+esc(a.source)+' · '+esc(a.type)+' · '+esc(a.priority)+'</span>'+
+  '<br><span class="meta">'+esc(a.uid)+' · '+esc(lbl(C.SOURCES,a.source))+' · '+esc(lbl(C.TYPES,a.type))+' · '+esc(lbl(C.PRIORITIES,a.priority))+'</span>'+
   '<br>'+t('السبب الجذري: ','Root cause: ')+esc(clean(lang==='en'?(a.rootCauseEn||a.rootCause):a.rootCause))+'<br>'+t('الإجراء: ','Action: ')+esc(clean(lang==='en'?(a.actionEn||a.action):a.action))+
   '<br>'+t('المسؤول: ','Owner: ')+esc(clean(lang==='en'?(a.ownerEn||a.owner):a.owner))+' · '+t('الموعد: ','Due: ')+esc(a.due)+
   (overdue?' <strong style="color:#b00020">'+t('متأخر','Overdue')+'</strong>':'')+
-  '<br>'+t('الحالة: ','Status: ')+esc(a.status)+(a.closedAt?' · '+esc(a.closedAt):'')+
-  '<br>'+t('الفعالية: ','Effectiveness: ')+esc(a.effectiveness)+(a.effChecker?' · '+esc(clean(lang==='en'?(a.effCheckerEn||a.effChecker):a.effChecker))+' '+esc(a.effDate):'')+'</p>'+
+  '<br>'+t('الحالة: ','Status: ')+esc(lbl([{id:'open',ar:'مفتوح',en:'Open'},{id:'closed',ar:'مغلق',en:'Closed'}],a.status))+(a.closedAt?' · '+esc(a.closedAt):'')+
+  '<br>'+t('الفعالية: ','Effectiveness: ')+esc(lbl([{id:'pending',ar:'بانتظار التحقق',en:'Pending'},{id:'effective',ar:'فعالة',en:'Effective'},{id:'not-effective',ar:'غير فعالة',en:'Not effective'}],a.effectiveness))+(a.effChecker?' · '+esc(clean(lang==='en'?(a.effCheckerEn||a.effChecker):a.effChecker))+' '+esc(a.effDate):'')+'</p>'+
   (a.status!=='closed'
    ?'<label>'+t('دليل الإغلاق','Closure evidence')+'</label><input id="ev_'+esc(a.uid)+'">'+
     '<div class="row"><button type="button" data-close="'+esc(a.uid)+'">✓ '+t('إغلاق بالدليل','Close with evidence')+'</button></div>'

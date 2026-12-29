@@ -457,6 +457,7 @@
       var pad = function (n) { return String(n).padStart(2, '0'); };
       var stamp = pad(now.getHours()) + ':' + pad(now.getMinutes());
       rootEl.setAttribute('dir', lang() === 'en' ? 'ltr' : 'rtl');
+      rootEl.setAttribute('aria-label', lang()==='en'?'Dashboard':'لوحة المتابعة');
       rootEl.innerHTML = renderHTML(agg, lang(), stamp);
     }
     function ensure() {
@@ -477,7 +478,7 @@
         rootEl = document.createElement('section');
         rootEl.id = 'hseyeDashboard';
         rootEl.className = 'no-print';
-        rootEl.setAttribute('aria-label', 'Dashboard');
+        rootEl.setAttribute('aria-label', lang()==='en'?'Dashboard':'لوحة المتابعة');
         panel.insertBefore(rootEl, panel.firstChild);
       } else if (rootEl.parentNode !== panel) {
         panel.insertBefore(rootEl, panel.firstChild);

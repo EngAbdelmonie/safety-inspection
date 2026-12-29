@@ -12,7 +12,8 @@ const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<
 const t=(a,e)=>lang==='en'?e:a;
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 function isDemo(){try{return['basic','pro','consultant'].indexOf(window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo')<0;}catch(e){return true;}}
-if(!store.drafts)store.drafts=D.SAMPLE.map(a=>JSON.parse(JSON.stringify(a)));
+if(!store.drafts)store.drafts=D.sampleFor(lang);
+if(store.sampleLang!==lang){store.drafts=D.sampleFor(lang).concat(store.drafts.filter(d=>!d.sample));store.sampleLang=lang;}
 save();
 const own=()=>store.drafts.filter(d=>!d.sample);
 const demoNote=()=>isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 مسودات خاصة.','Demo: stamped reports, up to 10 own drafts.')+'</p>':'';
@@ -58,6 +59,7 @@ function printReport(txt){const F=window.HSEyeIntlForms;
  }catch(e){}}
  const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;word-break:break-word;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(txt)+'</pre>');w.document.close();w.focus();w.print();}}
 function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
+ if(store.sampleLang!==lang){store.drafts=D.sampleFor(lang).concat(store.drafts.filter(d=>!d.sample));store.sampleLang=lang;save();}
  const a=D.accuracy(store.drafts);
  const speechOK=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
  $('modulesRoot').innerHTML='<div class="card"><div class="row"><button type="button" class="small alt" id="pdBack">← '+t('رجوع','Back')+'</button></div>'+

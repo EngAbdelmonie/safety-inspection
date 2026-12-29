@@ -130,7 +130,7 @@ const DOCUMENTS=[
  doc('E4','E','سجل تدريب سلامة','Safety training record',[F('trainer','المدرب','Trainer'),F('topic','موضوع التدريب','Training topic')]),
  doc('E5','E','كشف حضور اجتماع / توعية','Attendance sheet',[F('topic','الموضوع','Topic')]),
  doc('E6','E','محضر اجتماع سلامة','Safety meeting minutes',[F('attendees','الحضور','Attendees','textarea'),F('decisions','القرارات','Decisions','textarea')]),
- doc('E7','E','اجتماع سلامة قصير Toolbox Talk','Toolbox talk',[F('topic','الموضوع','Topic'),F('attendees','الحضور','Attendees','textarea')]),
+ doc('E7','E','اجتماع سلامة قصير قبل الوردية','Toolbox talk',[F('topic','الموضوع','Topic'),F('attendees','الحضور','Attendees','textarea')]),
  doc('E8','E','سجل صرف مهمات وقاية PPE','PPE issue register'),
  doc('E9','E','سجل فحص معدات وأدوات','Equipment and tool inspection register'),
  doc('E10','E','خطة تدريب سنوية','Annual training plan'),

@@ -2,7 +2,7 @@
 (function(){'use strict';
 const P=window.HSEyePhaseZero;if(!P)return;
 const $=id=>document.getElementById(id);
-const lang=()=>{try{const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ar')return q;}catch(e){}return localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';};
+const lang=()=>{try{const saved=localStorage.getItem('safety-inspection-lang');if(saved==='en'||saved==='ar')return saved;const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ar')return q;}catch(e){}return document.documentElement.lang==='en'?'en':'ar';};
 const t=(ar,en)=>lang()==='en'?en:ar;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function read(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}

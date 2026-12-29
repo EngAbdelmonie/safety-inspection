@@ -111,4 +111,10 @@ function reportText(list,register,opts){opts=opts||{};const en=opts.lang==='en';
  return L.join('\n');}
 return{DEMO_LIMIT,TYPES,REASONS,typeOf,reasonOf,makeSuggestion,decide,closeWithAfter,
  accuracy,confirmedFindings,makeCode,validCode,nextCode,assign,retire,lookup,labelRows,
- canSave,SAMPLE,SAMPLE_CODES,reportText};});
+ canSave,SAMPLE,SAMPLE_CODES,
+ sampleFor:lang=>{const en=lang!=='ar';return{
+  list:SAMPLE.map(s=>Object.assign({},s,{
+   location:en?s.location:(s.location==='Sample zone A'?'منطقة افتراضية أ':'منطقة افتراضية ب'),
+   owner:en?s.owner:'مشرف افتراضي',decider:en?s.decider:'مهندس افتراضي'})),
+  codes:SAMPLE_CODES.map(r=>Object.assign({},r,{name:en?r.name:'عامل افتراضي'}))};},
+ reportText};});

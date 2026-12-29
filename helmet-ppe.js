@@ -10,8 +10,9 @@ const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<
 const t=(a,e)=>lang==='en'?e:a;
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 function isDemo(){try{return['basic','pro','consultant'].indexOf(window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo')<0;}catch(e){return true;}}
-if(!store.list)store.list=H.SAMPLE.map(a=>Object.assign({},a));
-if(!store.codes)store.codes=H.SAMPLE_CODES.map(a=>Object.assign({},a));
+if(!store.list)store.list=H.sampleFor(lang).list;
+if(!store.codes)store.codes=H.sampleFor(lang).codes;
+if(store.sampleLang!==lang){const sm=H.sampleFor(lang);store.list=sm.list.concat(store.list.filter(a=>!a.sample));store.codes=sm.codes.concat(store.codes.filter(r=>r.code!==sm.codes[0].code));store.sampleLang=lang;}
 save();
 const own=()=>store.list.filter(a=>!a.sample);
 const demoNote=()=>isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 اقتراحات خاصة.','Demo: stamped reports, up to 10 own suggestions.')+'</p>':'';
@@ -48,6 +49,7 @@ function printReport(txt){const F=window.HSEyeIntlForms;
  }catch(e){}}
  const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;word-break:break-word;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(txt)+'</pre>');w.document.close();w.focus();w.print();}}
 function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
+ if(store.sampleLang!==lang){const sm=H.sampleFor(lang);store.list=sm.list.concat(store.list.filter(a=>!a.sample));store.codes=sm.codes.concat(store.codes.filter(r=>r.code!==sm.codes[0].code));store.sampleLang=lang;save();}
  const a=H.accuracy(store.list);
  $('modulesRoot').innerHTML='<div class="card"><div class="row"><button type="button" class="small alt" id="hpBack">← '+t('رجوع','Back')+'</button></div>'+
  '<h2>⛑ '+t('جولة الخوذة ومهمات الوقاية','Helmet & PPE walk')+'</h2>'+

@@ -125,10 +125,15 @@ const SAMPLE_PREVIOUS=[
  {hazardType:'blocked-fire-exit',title:'مخرج نجاة مسدود بألواح — عينة افتراضية',
   location:'Sample zone A',severity:'high',owner:'Sample supervisor',
   correctiveAction:'Remove the boards today and keep the exit route clear.'}];
-function sampleDraft(){const r=buildDraft({hazardType:'blocked-fire-exit',country:'SA',
-  capturedAt:'2026-12-25T09:00',location:'Sample zone A',locationSource:'photo',
-  evidence:'sample-frame.jpg',dictation:'Boards blocking the fire exit door.',
-  engineerNote:'',due:'2026-12-26',previous:SAMPLE_PREVIOUS,lang:'en',
+const SAMPLE_PREVIOUS_AR=[
+ {hazardType:'blocked-fire-exit',title:'مخرج نجاة مسدود بألواح — عينة افتراضية',
+  location:'منطقة افتراضية أ',severity:'high',owner:'مشرف افتراضي',
+  correctiveAction:'أزل الألواح اليوم وخلِّ مسار الخروج خاليًا.'}];
+function sampleDraft(lang){const en=lang!=='ar';
+ const r=buildDraft({hazardType:'blocked-fire-exit',country:'SA',
+  capturedAt:'2026-12-25T09:00',location:en?'Sample zone A':'منطقة افتراضية أ',locationSource:'photo',
+  evidence:'sample-frame.jpg',dictation:en?'Boards blocking the fire exit door.':'ألواح تسد باب مخرج النجاة.',
+  engineerNote:'',due:'2026-12-26',previous:en?SAMPLE_PREVIOUS:SAMPLE_PREVIOUS_AR,lang:en?'en':'ar',
   refRow:{ar:'مخرج نجاة مسدود',en:'Blocked fire exit',docAr:'نظام العمل السعودي',
    docEn:'Saudi Labour Law',clause:'123',checked:'2026-12-25',
    url:'https://laws.boe.gov.sa/',sumAr:'ملخص مبسط بصياغتنا.',
@@ -137,7 +142,7 @@ function sampleDraft(){const r=buildDraft({hazardType:'blocked-fire-exit',countr
  d.fields.forEach(f=>{const dec=f.key==='engineerNote'
    ?decideField(d,f.key,'reject',{reason:'not-applicable'})
    :decideField(d,f.key,'confirm',{});if(dec.ok)d=dec.draft;});
- return approve(d,'Sample engineer','2026-12-25T09:10').draft;}
+ return approve(d,en?'Sample engineer':'مهندس افتراضي','2026-12-25T09:10').draft;}
 const SAMPLE=[sampleDraft()];
 function fieldValue(draft,key){const f=(draft.fields||[]).find(x=>x.key===key);
  return f?f.value:'';}
@@ -169,4 +174,4 @@ function reportText(drafts,opts){opts=opts||{};const en=opts.lang==='en';const L
  return L.join('\n');}
 return{DEMO_LIMIT,SOURCES,REASONS,SEVERITIES,sourceOf,reasonOf,severityOf,similar,
  buildDraft,decideField,progress,canApprove,approve,accuracy,canSave,
- SAMPLE,SAMPLE_PREVIOUS,reportText};});
+ SAMPLE,SAMPLE_PREVIOUS,sampleFor:lang=>[sampleDraft(lang)],reportText};});

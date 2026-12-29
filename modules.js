@@ -3,7 +3,7 @@
 'use strict';
 const M=window.HSEyeModules, IL=window.InspectionLogic;
 const LS='hseye-modules-v7';
-let lang=(function(){try{const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ar')return q;}catch(e){}return localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';})();
+let lang=(function(){try{const saved=localStorage.getItem('safety-inspection-lang');if(saved==='en'||saved==='ar')return saved;const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ar')return q;}catch(e){}return 'ar';})();
 let store={}; try{store=JSON.parse(localStorage.getItem(LS)||'{}');}catch(e){store={};}
 let view={kind:'home'}; // home|module|doc|inspect
 const $=id=>document.getElementById(id);

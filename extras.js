@@ -11,6 +11,7 @@ if(!store.workers){store.workers=X.SAMPLE_WORKERS.slice();store.chemicals=X.SAMP
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const t=(ar,en)=>lang==='en'?en:ar;
+const countryLabel=c=>lang==='en'?c:({SA:'السعودية',EG:'مصر',WORLD:'العالم'}[c]||c);
 const today=()=>new Date().toISOString().slice(0,10);
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 const DEMO_LIMIT=10;
@@ -401,7 +402,7 @@ function renderQr(){const root=$('modulesRoot');let stream=null;
 /* ---------- References ---------- */
 function refCard(r){return'<div class="rec-card"><p><strong>'+esc(lang==='en'?(r.codeEn||r.code):r.code)+'</strong></p>'+
  '<p>'+esc(lang==='en'?r.titleEn:r.title)+'</p>'+
- '<p class="meta">'+esc(lang==='en'?(r.sourceEn||r.source):r.source)+' · '+esc(r.date)+' · '+esc(r.country)+'</p>'+
+ '<p class="meta">'+esc(lang==='en'?(r.sourceEn||r.source):r.source)+' · '+esc(r.date)+' · '+esc(countryLabel(r.country))+'</p>'+
  '<p>'+esc(lang==='en'?r.lessonEn:r.lesson)+'</p>'+
  '<p><a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+t('افتح المصدر الرسمي','Open the official source')+'</a></p></div>';}
 function renderRefs(){const root=$('modulesRoot');
@@ -418,7 +419,7 @@ function renderRefs(){const root=$('modulesRoot');
 function renderNews(){const root=$('modulesRoot');
  const fresh=X.feedFreshness(X.FEED,today(),lang);
  const item=i=>'<div class="rec-card"><p><strong>'+esc(lang==='en'?i.titleEn:i.title)+'</strong></p>'+
-  '<p class="meta">'+esc(i.date)+' · '+esc(lang==='en'?(i.sourceEn||i.source):i.source)+' · '+esc(i.country)+'</p>'+
+  '<p class="meta">'+esc(i.date)+' · '+esc(lang==='en'?(i.sourceEn||i.source):i.source)+' · '+esc(countryLabel(i.country))+'</p>'+
   '<p><strong>'+t('الدرس لموقعك: ','Lesson for your site: ')+'</strong>'+esc(lang==='en'?i.lessonEn:i.lesson)+'</p>'+
   '<p><a href="'+esc(i.url)+'" target="_blank" rel="noopener">'+t('المصدر الرسمي','Official source')+'</a></p></div>';
  root.innerHTML='<div class="card">'+backBtn()+'<h2>📰 '+t('حوادث ودروس وأخبار السلامة','Incidents, lessons and safety news')+'</h2>'+
