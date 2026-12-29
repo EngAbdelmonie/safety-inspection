@@ -87,6 +87,7 @@ function render(){lang=detectLang();
   store.items[i]=r2.item;save();render();});
  $('cbRates').onclick=()=>{['manHours','recordable','lti','restricted','lostDays'].forEach(k=>store.rates[k]=$('rt_'+k).value);save();render();};
  $('cbShare').onclick=()=>share(C.reportText(store.items,{demo:isDemo(),lang}));
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('cbShare'),()=>C.reportText(store.items,{demo:isDemo(),lang}),lang,'capa-board');
  $('cbCsv').onclick=()=>{const blob=new Blob(['\ufeff'+C.csv(store.items,lang)],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hseye-capa.csv';a.click();};
  window.scrollTo({top:0});}

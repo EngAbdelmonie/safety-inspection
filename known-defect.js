@@ -117,6 +117,7 @@ function render(){ensureSamples();lang=detectLang();
    'Closure needs after-repair evidence, a repairer, a verifier who is not the repairer, and a verification result.'));return;}
   store.defects[i]=r.defect;save();render();});
  $('kdShare').onclick=()=>share(D.weeklyText(store.defects,{demo:isDemo(),lang}));
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('kdShare'),()=>D.weeklyText(store.defects,{demo:isDemo(),lang}),lang,'known-defect');
  $('kdCsv').onclick=()=>download('hseye-known-defects.csv',
   D.csv(store.defects,{demo:isDemo(),lang}));
  window.scrollTo({top:0});}

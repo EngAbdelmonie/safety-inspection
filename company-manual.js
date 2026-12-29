@@ -75,6 +75,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
     severity:$('cmSev').value,owner:$('cmOwner').value.trim(),due:$('cmDue').value});save();render();};
   $('cmReject').onclick=()=>{$('cmResult').innerHTML='<p class="note">'+t('اترفض الاقتراح ولم يدخل التقرير.','Suggestion rejected; not in report.')+'</p>';};};
  $('cmShare').onclick=()=>share(report());
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('cmShare'),()=>report(),lang,'company-manual');
  $('cmPrint').onclick=()=>printReport(report());
  window.scrollTo({top:0});}
 function mountHome(el){if(!el)return;lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';

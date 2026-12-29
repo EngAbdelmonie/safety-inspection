@@ -93,6 +93,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
   'Deadlines: critical/high 1 day, medium 3 days, low 7 days. A critical observation records an immediate stop-work. This file documents supervision; it grants no legal immunity.')+'</p></div>';
  $('csBack').onclick=()=>{if(window.HSEyeModulesUI)window.HSEyeModulesUI.renderHome();};
  $('csShare').onclick=()=>share(reportText());
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('csShare'),()=>reportText(),lang,'consultant');
  $('csPrint').onclick=()=>printReport(reportText());
  $('csAdd').onclick=()=>{if(demoFull()){$('csMsg').textContent=t('وصلت لحد النسخة التجريبية (10 سجلات).','Demo limit reached (10 records).');return;}
   photoName($('csPhoto'),name=>{const r=C.recordVisit({photoRef:name,observation:$('csObs').value,location:$('csLoc').value,

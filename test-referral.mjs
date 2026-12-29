@@ -15,7 +15,7 @@ t('pending arabic page and WhatsApp',js.includes('غير مسجل عندنا ب�
 t('pending english page and WhatsApp',js.includes('not registered with us yet')&&js.includes('Referral code to verify before discount'));
 t('registered list empty in sales and logic',/REGISTERED_REFERRALS=\[\]/.test(js)&&/REGISTERED_REFERRALS=\[\]/.test(logic));
 t('two-plan prices',ar.includes('"prices": ["1,499", "5,900"]')&&ar.includes('"prices": ["249", "899"]')&&ar.includes('"prices": ["69", "249"]'));
-t('service worker referral cache',sw.includes('v59-share-file-print')&&sw.includes('./sales/referral.js'));
+t('service worker referral cache',sw.includes('v60-menu-forms-compact-brand')&&sw.includes('./sales/referral.js'));
 const sandbox={module:{exports:{}},console};vm.runInNewContext(js,sandbox);
 const api=sandbox.module.exports;
 t('clean valid code',api.cleanReferral(' hse-test1 ')==='HSE-TEST1');

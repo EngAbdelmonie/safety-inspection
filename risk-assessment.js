@@ -101,7 +101,12 @@ function render(){ensure();const a=store.current,state=D.reviewState(a,today());
   if(!copy.uid)copy.uid='RA-'+Date.now().toString(36).toUpperCase();
   const i=store.items.findIndex(x=>x.uid&&x.uid===copy.uid);if(i>=0)store.items[i]=copy;else store.items.unshift(copy);
   store.current=copy;save();render();};
- $('raPrint').onclick=printForm;$('raExcel').onclick=excel;
+ $('raPrint').onclick=()=>{collect();const F=window.HSEyeIntlForms;
+   if(F&&F.printDesigned){const um=F.textToSpec(D.reportText(store.current,{demo:isDemo(),lang}),{lang,id:'risk-assessment',meta:{demo:isDemo(),dateISO:today()}});
+    if(F.printDesigned(um))return;} printForm();};
+ $('raExcel').onclick=excel;
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)
+  window.HSEyeIntlForms.mountActions($('raPrint'),()=>{collect();return D.reportText(store.current,{demo:isDemo(),lang});},lang,'risk-assessment');
  $('raCsv').onclick=()=>download('hseye-risk-assessment.csv',D.csv(collect(),{demo:isDemo(),lang}),'text/csv;charset=utf-8');
  window.scrollTo({top:0});}
 function mountHome(el){if(!el)return;ensure();const div=document.createElement('div');div.className='card';

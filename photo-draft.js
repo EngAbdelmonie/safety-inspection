@@ -23,6 +23,32 @@ const badge=f=>{const s=D.sourceOf(f.originalSource);
  return '<span class="meta" style="border:1px solid currentColor;border-radius:999px;padding:2px 10px;display:inline-block;margin:2px 0">🏷 '+
   esc(lang==='en'?s.en:s.ar)+' · '+st+'</span>';};
 function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'photo-draft');}
+function typeOptions(){const HR=window.HSEyeHazardReference;
+ const types=HR&&HR.TYPES?HR.TYPES:['blocked-fire-exit'];
+ return types.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');}
+function previousPool(){const out=[];
+ store.drafts.forEach(d=>{const v=k=>{const f=(d.fields||[]).find(y=>y.key===k);return f?f.value:'';};
+  out.push({hazardType:d.hazardType,title:v('title'),location:v('location'),
+   severity:v('severity'),owner:v('owner'),correctiveAction:v('correctiveAction')});});
+ return out.concat(D.SAMPLE_PREVIOUS||[]);}
+function draftCard(d){const uid=esc(d.uid||'');
+ const fields=(d.fields||[]).map(f=>{
+  const val=f.key==='severity'&&D.severityOf(f.value)?(lang==='en'?D.severityOf(f.value).en:D.severityOf(f.value).ar):f.value;
+  return '<div class="rec-card"><p><strong>'+esc(lang==='en'?f.en:f.ar)+'</strong> '+badge(f)+'</p>'+
+   '<textarea id="fv_'+uid+'_'+esc(f.key)+'" rows="2" style="width:100%;box-sizing:border-box">'+esc(val)+'</textarea>'+
+   (d.status==='draft'?'<div class="row"><button type="button" class="small" data-fconfirm="'+uid+'|'+esc(f.key)+'">'+t('أكّد','Confirm')+'</button>'+
+   '<button type="button" class="small alt" data-fedit="'+uid+'|'+esc(f.key)+'">'+t('عدّل','Edit')+'</button>'+
+   '<select id="fr_'+uid+'_'+esc(f.key)+'">'+D.REASONS.map(r=>'<option value="'+r.id+'">'+esc(lang==='en'?r.en:r.ar)+'</option>').join('')+'</select>'+
+   '<input id="fn_'+uid+'_'+esc(f.key)+'" placeholder="'+t('سبب آخر','Other reason')+'">'+
+   '<button type="button" class="small danger2" data-freject="'+uid+'|'+esc(f.key)+'">'+t('ارفض','Reject')+'</button></div>':'')+
+   '</div>';}).join('');
+ return '<div class="card"><h3>'+esc((d.fields&&d.fields[2]?d.fields[2].value:'')||d.hazardType)+
+  (d.sample?' — '+t('عينة افتراضية','sample'):'')+'</h3><p class="meta">'+
+  (d.status==='approved'?t('معتمدة بتوقيع ','Approved, signed by ')+esc(d.signedBy)+' · '+esc(d.signedAt)
+   :t('مسودة غير معتمدة','Draft, not approved'))+'</p>'+fields+
+  (d.status==='draft'?'<label>'+t('اسم المهندس الموقّع','Signing engineer')+'</label><input id="sign_'+uid+'" type="text">'+
+   '<div class="row"><button type="button" data-approve="'+uid+'">'+t('اعتمد ووقّع','Approve and sign')+'</button></div>':'')+
+  '</div>';}
 function printReport(txt){const F=window.HSEyeIntlForms;
  if(F&&F.printDesigned&&F.textToSpec){try{
   let brand={name:'',logo:''};if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
@@ -112,6 +138,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
   if(!r.ok){alert(t('لازم تقرر كل خانة وتكتب اسم المهندس الموقّع.','Decide every field and write the signing engineer name.'));return;}
   store.drafts[i]=r.draft;save();render();});
  $('pdShare').onclick=()=>share(D.reportText(store.drafts,{demo:isDemo(),lang}));
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('pdShare'),()=>D.reportText(store.drafts,{demo:isDemo(),lang}),lang,'photo-draft');
  $('pdPrint').onclick=()=>printReport(D.reportText(store.drafts,{demo:isDemo(),lang}));
  window.scrollTo({top:0});}
 function mountHome(el){if(!el)return;lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';

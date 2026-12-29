@@ -54,7 +54,7 @@ ok('wired in app+modules+sw v19',()=>{
  for(const f of['company-manual-logic.js','company-manual.js','saudi-obligations-logic.js','saudi-obligations.js']){
   assert.ok(index.includes(f),f);assert.ok(sw.includes('./'+f),f);}
  assert.ok(modules.includes('HSEyeCompanyManualUI'));assert.ok(modules.includes('HSEyeSaudiObligationsUI'));
- assert.ok(sw.includes('v59-share-file-print'))});
+ assert.ok(sw.includes('v60-menu-forms-compact-brand'))});
 ok('no price/publish claim in new UI',()=>{const ui=fs.readFileSync(new URL('./company-manual.js',import.meta.url),'utf8')+
  fs.readFileSync(new URL('./saudi-obligations.js',import.meta.url),'utf8');
  assert.doesNotMatch(ui,/ريال|SAR|EGP|\$[0-9]|اشترك الآن/);assert.match(ui,/ليست سعرًا/)});

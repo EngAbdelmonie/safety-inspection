@@ -208,6 +208,7 @@ function render(){ensureSamples();lang=detectLang();
     by:$('rb_'+uid).value,at:today()}),
    t('إعادة الفتح تحتاج شروطًا مستوفاة ودليلًا واسمًا.','Reopening needs conditions met, evidence and a name.'));});
  $('ohShare').onclick=()=>share(D.reportText(store.sites,{demo:isDemo(),lang}));
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('ohShare'),()=>D.reportText(store.sites,{demo:isDemo(),lang}),lang,'outside-hoarding');
  $('ohCsv').onclick=()=>download('hseye-outside-hoarding.csv',
   D.csv(store.sites,{demo:isDemo(),lang}));
  window.scrollTo({top:0});}

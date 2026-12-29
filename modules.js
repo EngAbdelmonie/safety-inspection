@@ -86,7 +86,7 @@ function lockedHTML(onlyKey){
  items.forEach((item,n)=>{h+='<div class="rec-card"><p><strong>'+esc(item.entry.title||item.key)+'</strong></p>'+
   '<p class="meta">'+esc(item.key)+' · '+esc(item.entry.savedAt||'')+'</p>'+
   '<div class="row"><button type="button" class="small alt" data-legacy-read="'+n+'">'+t('قراءة','Read')+'</button>'+
-  '<button type="button" class="small alt" data-legacy-export="'+n+'">'+t('تصدير .txt','Export .txt')+'</button>'+
+
   '<button type="button" class="small alt" data-legacy-word="'+n+'">Word</button>'+
   '<button type="button" class="small alt" data-legacy-excel="'+n+'">Excel</button></div>'+
   '<div id="legacyDoc'+n+'" style="display:none"></div>'+
@@ -114,9 +114,7 @@ function wireLocked(onlyKey){
   else pre.style.display='block';});
  document.querySelectorAll('[data-legacy-word]').forEach(b=>b.onclick=()=>downloadWord(legacySpec(items[+b.dataset.legacyWord])));
  document.querySelectorAll('[data-legacy-excel]').forEach(b=>b.onclick=()=>downloadExcel(legacySpec(items[+b.dataset.legacyExcel])));
- document.querySelectorAll('[data-legacy-export]').forEach(b=>b.onclick=()=>{
-  const item=items[+b.dataset.legacyExport];
-  downloadText('hseye-legacy-'+item.key.replace(/[^a-z0-9]+/gi,'-')+'-'+(item.index+1)+'.txt',legacyReport(item));});}
+}
 function savedEntryCount(){return Object.keys(store).filter(k=>k.indexOf('module:')===0||k.indexOf('doc:')===0).reduce((n,k)=>n+(Array.isArray(store[k])?store[k].length:0),0);}
 function demoLimitReached(){return isDemo()&&savedEntryCount()>=DEMO_ENTRY_LIMIT;}
 function demoStampText(){return isDemo()?'\n\n'+t('نسخة تجريبية — HSEye Demo','Demo version — HSEye Demo'):'';}
@@ -186,7 +184,7 @@ function reportActionsHTML(){return '<div class="row"><button type="button" id="
  '<button type="button" class="small alt" id="modWord">'+t('تنزيل Word','Download Word')+'</button>'+
  '<button type="button" class="small alt" id="modExcel">'+t('تنزيل Excel','Download Excel')+'</button>'+
  '<button type="button" class="small alt" id="modShare">'+t('مشاركة ملف Word','Share Word file')+'</button>'+
- '<button type="button" class="small alt" id="modDownload">'+t('تنزيل .txt','Download .txt')+'</button></div>';}
+'</div>';}
 function wireReport(getReport,getActions,getSpec){
  let lastSpec=null;
  const show=()=>{const r=getReport()+(window.HSEyeAttachments?window.HSEyeAttachments.indexText(lang):'')+demoStampText();
@@ -213,8 +211,6 @@ function wireReport(getReport,getActions,getSpec){
   $('modMsg').textContent=res==='downloaded'
    ?t('جهازك لا يدعم مشاركة الملفات مباشرة، فنزل ملف Word المصمم — أرفقه في واتساب.','Direct file sharing is unavailable, so the designed Word file was downloaded — attach it in WhatsApp.')
    :res==='shared'?t('تمت مشاركة ملف Word المصمم.','Designed Word file shared.'):$('modMsg').textContent;};
- $('modDownload').onclick=()=>{const r=show();const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([r],{type:'text/plain;charset=utf-8'}));a.download='hseye-report.txt';a.click();};
  $('modFollow').onclick=()=>{
   const acts=getActions?getActions():[];
   if(!acts.length){$('modMsg').textContent=t('لا إجراءات بمسؤول/موعد لإرسالها.','No actions to send.');return;}

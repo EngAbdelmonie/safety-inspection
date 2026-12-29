@@ -75,6 +75,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  $('welBaseline').onclick=()=>{const a=W.aggregate(store.pool);
   if(a.ok){store.baseline=a;save();render();}};
  $('welShare').onclick=()=>share(groupRep());
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('welShare'),()=>groupRep(),lang,'wellness');
  $('welCsv').onclick=()=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([W.csv(store.pool,W.readinessScore(store.ready),lang)],{type:'text/csv;charset=utf-8'}));
   a.download='hseye-wellness-group.csv';a.click();};

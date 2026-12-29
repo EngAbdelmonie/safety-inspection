@@ -120,6 +120,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  $('ccScen').onchange=fillTpl;fillTpl();
  $('ccBack').onclick=()=>{if(window.HSEyeModulesUI)window.HSEyeModulesUI.renderHome();};
  $('ccShare').onclick=()=>share(reportText());
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('ccShare'),()=>reportText(),lang,'critical-controls');
  $('ccPrint').onclick=()=>printReport(reportText());
  $('ccAdd').onclick=()=>{if(demoFull()){$('ccMsg').textContent=t('وصلت لحد النسخة التجريبية (10 ضوابط).','Demo limit reached (10 controls).');return;}
   const r=C.addControl({scenarioId:$('ccScen').value,templateId:$('ccTpl').value,

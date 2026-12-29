@@ -104,6 +104,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  preview();$('hrType').onchange=preview;$('hrCountry').onchange=preview;
  $('hrBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();
  $('hrShare').onclick=()=>share(H.reportText(store.list,lang,{demo:isDemo()}));
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('hrShare'),()=>H.reportText(store.list,lang,{demo:isDemo()}),lang,'hazard-reference');
  $('hrPrint').onclick=()=>printText(H.reportText(store.list,lang,{demo:isDemo()}),'hazard-reference');
  function addFinding(decision){if(!H.canSave(own().length,!isDemo())){$('hrMsg').textContent=t('وصلت لحد النسخة التجريبية (10 ملاحظات).','Demo limit reached (10 findings).');return;}
   const f={title:$('hrTitle').value.trim()||typeLabel($('hrType').value),hazardType:$('hrType').value,country:$('hrCountry').value,

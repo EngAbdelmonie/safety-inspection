@@ -26,7 +26,7 @@ const riskData = { activity: 'Scaffold erection', location: 'Tower A', assessor:
     resLikelihood: 1, resSeverity: 4, action: 'Lanyards', owner: 'Sami', due: '2027-01-06' }] };
 const riskHtml = F.render(spec('module', 'risk', riskData));
 check('risk header: logo/company/project/docno/date/revision',
-  riskHtml.includes('logo-mark-2026.svg') && riskHtml.includes('Acme Contracting') &&
+  !riskHtml.includes('logo-mark-2026.svg') && !riskHtml.includes('HSEye') && riskHtml.includes('Acme Contracting') &&
   riskHtml.includes('Tower A') && riskHtml.includes('HSE-RA-20261229') &&
   riskHtml.includes('2026-12-29') && riskHtml.includes('R00'));
 check('risk EN no Arabic', !AR.test(riskHtml));
@@ -218,10 +218,10 @@ check('index print: designed only, empty-print rule fixed',
   !html.includes('.card>*:not(#modReport)'));
 check('observer: button beside visible pre + capa storage button',
   intl.includes('MutationObserver') && intl.includes('نموذج دولي للطباعة') &&
-  intl.includes('hseye-capa-board-local-v1') && intl.includes("getElementById('cbShare')") &&
+  intl.includes('mountActions') &&
   intl.includes("pre.id==='modReport'"));
 check('sw cache v57 + assets intl/dashboard',
-  sw.includes('safety-inspection-v59-share-file-print') &&
+  sw.includes('safety-inspection-v60-menu-forms-compact-brand') &&
   sw.includes("'./intl-forms.js'") && sw.includes("'./dashboard.js'"));
 
 console.log(fails ? ('FAILURES: ' + fails + '/' + total) : ('ALL INTL-FORMS TESTS PASSED (' + total + '/' + total + ')'));

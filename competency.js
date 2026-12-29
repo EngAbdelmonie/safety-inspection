@@ -16,6 +16,7 @@ const own=()=>store.list.filter(a=>!a.sample);
 const demoNote=()=>isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 ممارسات خاصة.','Demo: stamped reports, up to 10 own practices.')+'</p>':'';
 const personName=p=>p.sample?t('شخص افتراضي','Sample person'):p.person;
 function report(){return C.reportText(store.list,{demo:isDemo(),lang:lang,requiredByTask:store.required});}
+const badge=s=>'<span style="border-radius:999px;padding:1px 9px;font-weight:800;background:'+(s.qualified?'#bbf7d0':'#fca5a5')+'">'+(s.qualified?t('مؤهل ✓','Qualified ✓'):t('غير مؤهل ✗','Not qualified ✗'))+'</span>';
 function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'competency');}
 function printReport(txt){const F=window.HSEyeIntlForms;
  if(F&&F.printDesigned&&F.textToSpec){try{
@@ -56,6 +57,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<div class="row"><button type="button" id="cpAdd">'+t('احفظ الممارسة','Save practice')+'</button></div><p class="note" id="cpMsg"></p></div>';
  $('cpBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();
  $('cpShare').onclick=()=>share(report());
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('cpShare'),()=>report(),lang,'competency');
  $('cpCsv').onclick=()=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([C.csv(store.list,store.required,lang)],{type:'text/csv;charset=utf-8'}));
   a.download='hseye-competency-practice.csv';a.click();};

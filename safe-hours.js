@@ -13,6 +13,22 @@ function own(){return store.list.filter(a=>!a.sample);}
 function demoNote(){return isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 فترات خاصة.','Demo: stamped reports, up to 10 own periods.')+'</p>':'';}
 function siteName(p){return p.sample?t('موقع افتراضي أ','Sample site A'):p.site;}
 function report(){return S.reportText(store.list,{demo:isDemo(),lang:lang});}
+const F=[['site','الموقع','Site','text'],['from','من','From','date'],['to','إلى','To','date'],
+ ['manHours','ساعات عمل فعلية','Actual man-hours','number'],['recordable','حالات مسجلة','Recordable cases','number'],
+ ['lti','حوادث وقت ضائع','Lost-time injuries','number'],['lostDays','أيام ضائعة','Lost days','number'],
+ ['nearMiss','بلاغات وشيك','Near-miss reports','number'],['hoursSinceLti','ساعات آمنة منذ آخر حادث وقت ضائع','Safe hours since last LTI','number'],
+ ['plannedInspections','جولات تفتيش مخططة','Planned inspections','number'],['doneInspections','جولات منجزة','Done inspections','number'],
+ ['inspectionMinutes','دقائق التفتيش','Inspection minutes','number'],['itemsChecked','بنود مفحوصة','Items checked','number'],
+ ['findings','ملاحظات','Findings','number'],['actionsDue','إجراءات مستحقة','Actions due','number'],
+ ['actionsClosedOnTime','أُغلق في الموعد','Closed on time','number'],['overdueActions','إجراءات متأخرة','Overdue actions','number']];
+function kpi(p){const i=S.indicators(p);if(!i.ok)return '<p class="note">'+esc(i.errors.join(' — '))+'</p>';
+ const cell=(v,l)=>'<div style="border:1px solid #d8e6df;border-radius:8px;padding:5px;text-align:center"><strong style="display:block;font-size:18px">'+esc(v==null?'—':v)+'</strong><span class="meta">'+esc(l)+'</span></div>';
+ return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:5px;margin:5px 0">'+
+  cell(i.safeHoursSinceLti,t('ساعات آمنة','Safe hours'))+cell(i.incidenceRate200k,t('معدل / 200 ألف','Rate / 200k'))+
+  cell(i.ltifr1m,'LTIFR / 1M')+cell(i.severity1m,t('شدة / مليون','Severity / 1M'))+
+  cell(i.inspectionCompletionPct==null?null:i.inspectionCompletionPct+'%',t('إنجاز التفتيش','Inspection done'))+
+  cell(i.onTimeClosurePct==null?null:i.onTimeClosurePct+'%',t('إغلاق في الموعد','On-time closure'))+
+  cell(i.overdueActions,t('متأخر','Overdue'))+'</div>';}
 function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'safe-hours');}
 function printReport(txt){const F=window.HSEyeIntlForms;
  if(F&&F.printDesigned&&F.textToSpec){try{
@@ -40,6 +56,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<div class="row"><button type="button" id="shAdd">'+t('احسب واحفظ','Calculate and save')+'</button></div><p class="note" id="shMsg"></p></div>';
  $('shBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();
  $('shShare').onclick=()=>share(report());
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('shShare'),()=>report(),lang,'safe-hours');
  $('shCsv').onclick=()=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([S.csv(store.list,lang)],{type:'text/csv;charset=utf-8'}));
   a.download='hseye-safe-hours.csv';a.click();};

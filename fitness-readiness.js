@@ -102,6 +102,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
   'No medical data or test results are stored here, and the fitness decision belongs to the official medical body alone; this register organises status and dates only and does not automatically verify documentation with its source.')+'</p></div>';
  $('frBack').onclick=()=>{if(window.HSEyeModulesUI)window.HSEyeModulesUI.renderHome();};
  $('frShare').onclick=()=>share(reportText());
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('frShare'),()=>reportText(),lang,'fitness-readiness');
  $('frPrint').onclick=()=>printReport(reportText());
  $('frAdd').onclick=()=>{if(demoFull()){$('frMsg').textContent=t('وصلت لحد النسخة التجريبية (10 سجلات).','Demo limit reached (10 records).');return;}
   const w={name:$('frName').value.trim(),role:$('frRole').value.trim(),site:$('frSite').value.trim(),

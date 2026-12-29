@@ -63,6 +63,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
    '<p class="note">'+esc(lang==='en'?g.warnEn:g.warnAr)+'</p>'
    :'<p class="note">'+t('شكل الكود غير صحيح — مثال 4543C، وX تعني غير مختبر.','Invalid code format — e.g. 4543C; X means not tested.')+'</p>';};
  $('ppeShare').onclick=()=>share(report());
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('ppeShare'),()=>report(),lang,'ppe');
  $('ppeCsv').onclick=()=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([P.csv(store.list,lang)],{type:'text/csv;charset=utf-8'}));
   a.download='hseye-ppe-checks.csv';a.click();};

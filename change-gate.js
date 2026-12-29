@@ -178,6 +178,7 @@ function render(){ensureSamples();lang=detectLang();
    'Proving implementation needs an after photo and the verifier name.'));return;}
   store.changes[i]=r.change;save();render();});
  $('cgShare').onclick=()=>share(D.shareText(store.changes,{demo:isDemo(),lang}));
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('cgShare'),()=>D.shareText(store.changes,{demo:isDemo(),lang}),lang,'change-gate');
  $('cgCsv').onclick=()=>download('hseye-change-gate.csv',
   D.csv(store.changes,{demo:isDemo(),lang}));
  window.scrollTo({top:0});}

@@ -416,7 +416,7 @@
     <button type="button" id="licBtn" data-i18n="m_licence">الترخيص والتفعيل</button>
     <button type="button" id="demoBtn" data-i18n="m_demo">تعبئة تجريبية للمعاينة</button>
     <button type="button" id="printBtn2" data-i18n="m_print">طباعة / حفظ PDF</button>
-    <button type="button" id="txtBtn2" data-i18n="m_download">تنزيل التقرير .txt</button>
+    <button type="button" id="txtBtn2">تنزيل Word</button>
     <button type="button" id="clearBtn" class="danger" data-i18n="m_clear">مسح الكل والبدء من جديد</button>
   </div>
 </header>
@@ -565,7 +565,7 @@
         <button type="button" id="reportBtn" data-i18n="btn_update_report">تحديث التقرير</button>
         <button type="button" id="printBtn" class="alt" data-i18n="btn_print">طباعة / حفظ PDF</button>
         <button type="button" id="shareFileBtn" class="alt">مشاركة ملف Word</button>
-        <button type="button" id="txtBtn" class="alt" data-i18n="btn_download">تنزيل التقرير .txt</button>
+        <button type="button" id="txtBtn" class="alt">تنزيل Word</button>
       </div>
       <div id="reportBrand" style="display:none;text-align:center;margin-top:12px">
         <img id="reportLogo" alt="" style="max-height:64px;max-width:220px">
@@ -1551,7 +1551,10 @@
   $('shareFileBtn').addEventListener('click',async()=>{ const spec=reportSpec();
     if(spec)await window.HSEyeIntlForms.shareDesigned(spec); });
   window.addEventListener('afterprint',()=>document.body.classList.remove('print-report','print-module'));
-  function doTxt(){ genReport(); const blob=new Blob([$('report').textContent],{type:'text/plain;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='safety-inspection-report.txt'; a.click(); URL.revokeObjectURL(a.href); }
+  function doTxt(){ const spec=reportSpec(); const F=window.HSEyeIntlForms; if(!spec||!F)return;
+    const w=F.wordBytes(spec); const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([w.bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
+    a.download=w.filename; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),600); }
   $('printBtn').addEventListener('click',doPrint); $('printBtn2').addEventListener('click',doPrint);
   $('txtBtn').addEventListener('click',doTxt); $('txtBtn2').addEventListener('click',doTxt);
   $('clearBtn').addEventListener('click',async ()=>{ if(!confirm(T.confirm_clear)) return;

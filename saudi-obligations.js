@@ -57,6 +57,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<div class="row"><button type="button" id="soAdd">'+t('حفظ التقييم','Save assessment')+'</button></div><p class="note" id="soMsg"></p></div>';
  $('soBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();
  $('soShare').onclick=()=>share(report());
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('soShare'),()=>report(),lang,'saudi-obligations');
  $('soCsv').onclick=()=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([S.csv(store.list,lang)],{type:'text/csv;charset=utf-8'}));
   a.download='hseye-saudi-obligations.csv';a.click();};

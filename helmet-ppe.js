@@ -147,6 +147,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
   if(!r.ok){alert(t('لازم دليل صورة بعد للإغلاق.','After-photo evidence is required to close.'));return;}
   store.list[i]=r.suggestion;save();render();});
  $('hpShare').onclick=()=>share(H.reportText(store.list,store.codes,{demo:isDemo(),lang}));
+ if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('hpShare'),()=>H.reportText(store.list,store.codes,{demo:isDemo(),lang}),lang,'helmet-ppe');
  $('hpPrint').onclick=()=>printReport(H.reportText(store.list,store.codes,{demo:isDemo(),lang}));
  $('cdGen').onclick=()=>{const code=H.nextCode(store.codes,$('cdKind').value==='vest'?'VST':'HLM');
   const r=H.assign(store.codes,{code,name:$('cdName').value,employeeNo:$('cdNo').value,
