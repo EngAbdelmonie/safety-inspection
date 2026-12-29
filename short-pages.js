@@ -66,7 +66,9 @@
     if (!root || !root.children.length) return [{ title: t('modules'), els: [] }];
     var pages = [];
     var form = root.querySelector('#modForm');
-    var card = root.querySelector(':scope > .card');
+    var card = form ? form.closest('.card') : root.querySelector(':scope > .card:not(.form-options-card)');
+    var optCard = root.querySelector(':scope > .form-options-card');
+    if (root.querySelector('#ofFile') && card) return [{ title: t('ownform'), els: [card].concat(kids(card)) }];
     if (!form && card && root.children.length === 1 && card.querySelector('.item')) {
       /* separate-inspection view: header + 2 items per page + score/actions */
       var head = [], items = [], tail = [];
@@ -82,7 +84,7 @@
     }
     if (form && card) {
       /* tool/document form: header always, 6 fields/page, group/page, report, saved */
-      var header = [], after = [];
+      var header = optCard ? [optCard] : [], after = [];
       kids(card).forEach(function (c) {
         if (c === form) return;
         if (!after.length && c.id !== 'modSaved' && !c.querySelector('#modSave,#modReportBtn')) header.push(c);
