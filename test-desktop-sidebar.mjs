@@ -6,13 +6,13 @@ const sb = fs.readFileSync(new URL('./desktop-sidebar.js', import.meta.url), 'ut
 const sw = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
 ok(idx.includes('desktop-sidebar.js'), 'app loads sidebar');
 ok(sb.includes('@media(min-width:1024px)'), 'desktop only breakpoint');
-ok(sb.includes('position:sticky;top:52px') && sb.includes('ds-scroll{display:block;overflow-x:hidden;overflow-y:auto') && sb.includes("className = 'no-print collapsed'"), 'phone clear button opens vertical dropdown, no horizontal menu');
+ok(sb.includes('position:relative') && sb.includes('ds-scroll{display:block;overflow-x:hidden;overflow-y:auto') && sb.includes("className = 'no-print collapsed'"), 'phone clear button opens vertical dropdown, no horizontal menu');
 ok(sb.includes("sales/en/") && sb.includes("sales/"), 'app links visibly to sales prices both languages');
 ok(sb.includes('padding-inline-start:284px'), 'content fills rest');
 ok(sb.includes('mod-tile') && sb.includes('dataset.doc') && sb.includes('dataset.insp'), 'harvests services fields documents');
 ok(sb.includes('history.back()') && sb.includes('history.forward()'), 'back forward');
 ok(!/face|biometric/i.test(sb), 'no face recognition');
-ok(sw.includes('v51-en-sales-shots') && sw.includes('./desktop-sidebar.js'), 'sw cache and asset');
+ok(sw.includes('v52-compact-vertical-menu') && sw.includes('./desktop-sidebar.js'), 'sw cache and asset');
 for (const rel of ['sales/index.html', 'sales/tour/index.html', 'sales/pricing/index.html',
   'sales/en/index.html', 'sales/en/tour/index.html', 'sales/en/pricing/index.html']) {
   const s = fs.readFileSync(new URL('./' + rel, import.meta.url), 'utf8');

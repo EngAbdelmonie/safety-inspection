@@ -18,8 +18,8 @@ var css=[
 ".sp-bar{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:8px 10px;margin:0 0 10px}",
 ".sp-bar button{min-height:40px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;color:#0f2d5b;font-weight:800;padding:6px 14px}",
 ".sp-title{font-weight:900;color:#0f2d5b;flex:1;text-align:center}",
-".sp-index{display:flex!important;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-height:64px;gap:8px;margin:0 0 12px}",
-".sp-index button{flex:0 0 auto;white-space:nowrap;border:1px solid #e2e8f0;background:#fff;color:#0f2d5b;border-radius:14px;min-height:52px;text-align:start;padding:8px 16px;font-weight:800;font-size:14.5px}",
+".sp-index{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));overflow:visible;max-height:none;gap:8px;margin:0 0 12px}",
+".sp-index button{white-space:normal;overflow-wrap:anywhere;border:1px solid #e2e8f0;background:#fff;color:#0f2d5b;border-radius:14px;min-height:52px;text-align:start;padding:8px 16px;font-weight:800;font-size:14.5px}",
 ".sp-index button.on{background:#15803d;border-color:#15803d;color:#fff}",
 /* overview = reference home */
 ".bm-welcome{margin:4px 2px 12px}.bm-welcome h2{margin:0;font-size:28px;font-weight:900;color:#0f2d5b}.bm-welcome p{margin:2px 0 0;color:#64748b;font-size:16px}",
@@ -45,8 +45,8 @@ var css=[
 "#cntOverdue{color:#dc2626}",
 ".ring-wrap{width:120px;height:120px}.pct{font-size:34px;font-weight:900;color:#0f2d5b}",
 /* inspect: category rows like reference */
-"#catIndex,.cat-index{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;max-height:98px;gap:10px;margin:0 0 14px}",
-".cat-chip{display:flex!important;width:auto!important;flex:0 0 auto;border-radius:16px!important;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:68px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;color:#0f2d5b;font-size:16.5px;font-weight:900;padding:12px 16px;text-align:start}",
+"#catIndex,.cat-index{display:grid!important;grid-template-columns:1fr;overflow:visible;max-height:none;gap:8px;margin:0 0 14px}",
+".cat-chip{display:flex!important;border-radius:16px!important;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:68px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;color:#0f2d5b;font-size:16.5px;font-weight:900;padding:12px 16px;text-align:start}",
 ".cat-chip.on{border-color:#22c55e;background:#e8f7ee}",
 /* camera */
 "[data-panel=camera] .row button{min-height:60px;border-radius:16px;font-size:17px;font-weight:900}",
@@ -73,7 +73,7 @@ var css=[
 ".sp-bar{flex-wrap:wrap}.sp-title{white-space:normal;overflow:visible;text-overflow:clip;font-size:15px;flex:1 1 130px;min-width:0;line-height:1.35}",
 "@media(max-width:640px){#licBadge{display:inline-block}header{gap:4px;padding:6px 8px}header h1{white-space:nowrap;font-size:15px}header .logo img.brand-mark{height:28px}}",
 "@media(min-width:1024px){main{padding:20px 26px 40px}.journey-grid{grid-template-columns:1fr 1fr}.journey-grid button:first-child{grid-column:1/-1}.cat-index{flex-wrap:nowrap}.counters .num{font-size:36px}}",
-"@media(max-width:640px){.bm-welcome h2{font-size:25px}.journey-grid button{font-size:17.5px;min-height:72px}.journey-grid button:first-child{font-size:21px;min-height:86px}header h1{font-size:14px;overflow:visible;text-overflow:clip}.badge{font-size:11px;padding:2px 6px}.lang-toggle button{padding:4px 6px;font-size:12px}header .logo img.brand-mark{height:24px}#deskSidebar .ds-scroll{padding-bottom:96px!important}}"
+"@media(max-width:640px){header{min-height:52px;height:52px;padding:4px 6px}nav.tabs button{font-size:12.5px;padding-inline:1px}nav.tabs .cnt{inset-inline-end:-8px}#deskSidebar.collapsed{padding:0}#deskSidebar .ds-head{padding:5px 8px}#deskSidebar .ds-toggle{min-height:44px!important}.bm-welcome h2{font-size:25px}.journey-grid button{font-size:17.5px;min-height:72px}.journey-grid button:first-child{font-size:21px;min-height:86px}header h1{font-size:14px;overflow:visible;text-overflow:clip}.badge{font-size:11px;padding:2px 6px}.lang-toggle button{padding:4px 6px;font-size:12px}header .logo img.brand-mark{height:24px}#deskSidebar .ds-scroll{padding-bottom:96px!important}}"
 ].join('\n');
 var st=document.createElement('style');st.id='brandMatchCss';st.textContent=css;document.head.appendChild(st);
 function lang(){return document.documentElement.lang==='en'?'en':'ar';}

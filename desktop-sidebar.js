@@ -20,28 +20,29 @@
 
   var style = document.createElement('style');
   style.textContent =
-    '#deskSidebar{display:flex;flex-direction:column;position:sticky;top:52px;z-index:19;width:100%;' +
-    'background:linear-gradient(90deg,#0B2144,#0f2d5b);color:#fff;box-shadow:0 5px 16px rgba(7,22,48,.22)}' +
+    '#deskSidebar{display:flex;flex-direction:column;position:relative;z-index:19;width:100%;' +
+    'background:#fff;color:#0f2d5b;border-bottom:1px solid #dbe7df;box-shadow:none}' +
     '#deskSidebar .ds-brand,#deskSidebar .ds-navbtns{display:none}' +
-    '#deskSidebar .ds-head{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:8px 10px}' +
+    '#deskSidebar .ds-head{display:block;padding:6px 10px;background:#fff}' +
     '#deskSidebar .ds-head strong{display:none}' +
-    '#deskSidebar .ds-toggle{order:-1;grid-column:1/-1;width:100%;min-height:52px;border:2px solid #fff;background:#f97316;color:#231600;border-radius:12px;' +
-    'font:inherit;font-size:17px;font-weight:1000;padding:10px 14px;cursor:pointer;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.18)}' +
+    '#deskSidebar .ds-toggle{order:-1;grid-column:1/-1;width:100%;min-height:44px;border:1.5px solid #15803d;background:#e8f7ee;color:#0f2d5b;border-radius:12px;' +
+    'font:inherit;font-size:16px;font-weight:900;padding:8px 12px;cursor:pointer;text-align:center;box-shadow:none}' +
     '#deskSidebar .ds-actions{display:grid;gap:7px;margin:0 0 10px}' +
     '#deskSidebar .ds-offers,#deskSidebar .ds-wa,#deskSidebar .ds-sales{min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;' +
     'text-decoration:none;font-size:15px;font-weight:900;line-height:1.3;border-radius:10px;padding:7px 5px;white-space:normal;overflow-wrap:anywhere}' +
     '#deskSidebar .ds-offers,#deskSidebar .ds-wa{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.4)}' +
     '#deskSidebar .ds-sales{background:#fff;color:#15803d;border:1px solid #fff}' +
+    '#deskSidebar:not(.collapsed){background:#0f2d5b;color:#fff}'+
     '#deskSidebar .ds-search{margin:0 10px 8px;width:calc(100% - 20px);min-height:48px;border-radius:10px;border:1px solid rgba(255,255,255,.35);' +
     'background:rgba(255,255,255,.13);color:#fff;padding:9px 12px;font:inherit;font-size:16px}' +
     '#deskSidebar .ds-search::placeholder{color:#dff5e6}' +
-    '#deskSidebar .ds-scroll{display:block;overflow-x:hidden;overflow-y:auto;max-height:calc(100dvh - 225px);padding:2px 10px 16px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}' +
+    '#deskSidebar .ds-scroll{display:block;overflow-x:hidden;overflow-y:auto;max-height:min(62dvh,560px);padding:2px 10px 16px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}' +
     '#deskSidebar .ds-group{display:block;margin:0 0 8px}' +
     '#deskSidebar h3{display:block;margin:14px 4px 7px;font-size:14px;color:#fdba74;white-space:normal}' +
     '#deskSidebar .ds-item{display:block;width:100%;max-width:none;text-align:start;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.20);' +
     'color:#fff;font:inherit;font-size:16px;font-weight:800;line-height:1.4;padding:11px 13px;min-height:48px;margin:0 0 6px;border-radius:10px;cursor:pointer;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}' +
     '#deskSidebar .ds-item.on{background:#f97316;color:#231600;border-color:#fff}' +
-    '#deskSidebar.collapsed .ds-search,#deskSidebar.collapsed .ds-scroll{display:none}' +
+    '#deskSidebar.collapsed .ds-search,#deskSidebar.collapsed .ds-scroll,#deskSidebar.collapsed .ds-navbtns{display:none!important}' +
     'body.pin-locked #deskSidebar{visibility:hidden}' +
     '@media(min-width:1024px){' +
     'body{padding-inline-start:284px}' +
@@ -180,7 +181,6 @@
     
     var offers = document.createElement('a'); offers.className = 'ds-offers';
     offers.href = lang() === 'en' ? 'sales/en/' : 'sales/'; offers.textContent = t('offers');
-    head.appendChild(offers);
     var wa = document.createElement('a'); wa.className = 'ds-wa';
     wa.href = 'https://wa.me/201156307605?text=' + encodeURIComponent(lang() === 'en' ? 'I came from the HSEye tool — I want to buy or follow up' : 'أنا جاي من أداة عين السلامة — عايز أشتري أو أتابع');
     wa.textContent = t('wa');
@@ -188,6 +188,7 @@
     toggle.textContent = '☰ ' + t('all') + (aside.classList.contains('collapsed') ? ' ▾' : ' ▴');
     toggle.setAttribute('aria-expanded', aside.classList.contains('collapsed') ? 'false' : 'true'); toggle.setAttribute('aria-controls', 'deskSidebarMenu');
     toggle.addEventListener('click', function () {
+      if (aside.classList.contains('collapsed') && harvest()) { build(); aside.classList.remove('collapsed'); var nt=aside.querySelector('.ds-toggle'); if(nt){nt.textContent='☰ '+t('all')+' ▴';nt.setAttribute('aria-expanded','true');} return; }
       var collapsed = aside.classList.toggle('collapsed');
       toggle.textContent = '☰ ' + t('all') + (collapsed ? ' ▾' : ' ▴');
       toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
@@ -255,7 +256,7 @@
   function refresh() { if (harvest()) build(); else mark(); }
 
   build();
-  [150, 700, 1600].forEach(function (ms) { setTimeout(refresh, ms); });
+  [150,700,1600,3000,5000,8000].forEach(function (ms) { setTimeout(refresh, ms); });
   window.addEventListener('hashchange', function () {
     var m = /^#\/([a-z]+)/.exec(location.hash || '');
     if (m && m[1] !== 'modules') activeKey = 'sec:' + m[1];
@@ -271,6 +272,6 @@
     }
   }).observe(document.documentElement, { attributes: true });
   var mr = document.getElementById('modulesRoot');
-  if (mr) new MutationObserver(function () { setTimeout(refresh, 120); }).observe(mr, { childList: true, subtree: false });
+  if (mr) new MutationObserver(function () { setTimeout(refresh, 120); }).observe(mr, { childList: true, subtree: true });
   window.HSEyeDesktopSidebar = { build: build, refresh: refresh, items: function () { return tileCache.items.slice(); } };
 })();
