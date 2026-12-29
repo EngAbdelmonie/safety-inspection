@@ -14,15 +14,15 @@ t('registered-only discount',js.includes('state.discount')&&js.includes('*0.9'))
 t('pending arabic page and WhatsApp',js.includes('غير مسجل عندنا بعد')&&js.includes('كود ترشيح للتحقق قبل الخصم'));
 t('pending english page and WhatsApp',js.includes('not registered with us yet')&&js.includes('Referral code to verify before discount'));
 t('registered list empty in sales and logic',/REGISTERED_REFERRALS=\[\]/.test(js)&&/REGISTERED_REFERRALS=\[\]/.test(logic));
-t('two-plan prices',ar.includes('"prices": ["1,499", "5,900"]')&&ar.includes('"prices": ["249", "899"]')&&ar.includes('"prices": ["69", "249"]'));
-t('service worker referral cache',sw.includes('v63-activation-gate')&&sw.includes('./sales/referral.js'));
+t('two-plan prices',ar.includes('"prices": ["1,499", "3,900"]')&&ar.includes('"prices": ["249", "899"]')&&ar.includes('"prices": ["69", "249"]'));
+t('service worker referral cache',sw.includes('v66-plan-compare-3900')&&sw.includes('./sales/referral.js'));
 const sandbox={module:{exports:{}},console};vm.runInNewContext(js,sandbox);
 const api=sandbox.module.exports;
 t('clean valid code',api.cleanReferral(' hse-test1 ')==='HSE-TEST1');
 t('clean invalid code',api.cleanReferral('x!')==='');
 t('unregistered never discounts',api.referralState('HSE-TEST1').discount===false&&api.referralState('HSE-TEST1').pendingVerification===true);
 t('registered fixture discounts',api.referralState('HSE-TEST1',['HSE-TEST1']).discount===true);
-t('discount math Egypt professional',api.discountedPrice(5900)===5310);
+t('discount math Egypt professional',api.discountedPrice(3900)===3510);
 t('discount math Gulf professional',api.discountedPrice(899)===809.1);
 t('discount math world basic',api.discountedPrice(69)===62.1);
 console.log(pass+'/'+(pass+fail));if(fail)process.exit(1);

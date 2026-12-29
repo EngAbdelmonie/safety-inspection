@@ -12,7 +12,7 @@ ok(sb.includes('padding-inline-start:284px'), 'content fills rest');
 ok(sb.includes('mod-tile') && sb.includes('dataset.doc') && sb.includes('dataset.insp'), 'harvests services fields documents');
 ok(sb.includes('history.back()') && sb.includes('history.forward()'), 'back forward');
 ok(!/face|biometric/i.test(sb), 'no face recognition');
-ok(sw.includes('v63-activation-gate') && sw.includes('./desktop-sidebar.js'), 'sw cache and asset');
+ok(sw.includes('v66-plan-compare-3900') && sw.includes('./desktop-sidebar.js'), 'sw cache and asset');
 for (const rel of ['sales/index.html', 'sales/tour/index.html', 'sales/pricing/index.html',
   'sales/en/index.html', 'sales/en/tour/index.html', 'sales/en/pricing/index.html']) {
   const s = fs.readFileSync(new URL('./' + rel, import.meta.url), 'utf8');
@@ -22,6 +22,6 @@ const css = fs.readFileSync(new URL('./sales/desktop-sidebar.css', import.meta.u
 ok(css.includes('@media(min-width:1024px)') && css.includes('position:fixed'), 'sales desktop sidebar');
 ok(css.includes('@media(max-width:1023px)') && css.includes('header.menu-open nav{display:flex}') && css.includes('overflow-x:hidden;overflow-y:auto') && !css.includes('overflow-x:auto'), 'sales phone vertical dropdown, no horizontal menu');
 const pricing = fs.readFileSync(new URL('./sales/pricing/index.html', import.meta.url), 'utf8');
-for (const price of ['1,499', '5,900', '249', '899']) ok(pricing.includes(price), 'price ' + price);
+for (const price of ['1,499', '3,900', '249', '899']) ok(pricing.includes(price), 'price ' + price);
 console.log('desktop-sidebar ' + pass + '/' + (pass + fail));
 if (fail) process.exit(1);
