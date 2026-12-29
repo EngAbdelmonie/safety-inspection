@@ -35,9 +35,14 @@
   }
   function session() { return read(LS_SESSION); }
   async function post(path, payload) {
-    var r = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
-    var data = await r.json().catch(function () { return {}; });
-    return { status: r.status, data: data };
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+    try {
+      var r = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined });
+      var data = await r.json().catch(function () { return {}; });
+      return { status: r.status, data: data };
+    } finally { if (timer) clearTimeout(timer); }
   }
   function errText(code) {
     var m = {
@@ -49,19 +54,29 @@
     return m[code] || t('تعذر الاتصال بالخادم، جرّب وأنت متصل بالإنترنت.', 'Could not reach the server, try while online.');
   }
   function goActions() { var b = document.querySelector('[data-panel="actions"].tabs button, .tabs [data-panel="actions"]'); if (b) b.click(); }
+  function linkedText(s) {
+    var list = (s && s.linkedLicences) || [];
+    if (!list.length) return t('لا كود مربوط بحسابك بعد — أدخل كود التفعيل لفتح البرنامج الكامل.', 'No code linked to your account yet — enter the activation code to open the full program.');
+    return list.map(function (l) {
+      return t('كود مربوط: ', 'Linked code: ') + esc(l.serial) + ' — ' + esc(l.tier) + ' — ' +
+        t('أجهزة ', 'devices ') + l.devicesUsed + '/' + l.deviceLimit + ' — ' + t('ينتهي ', 'expires ') + esc(String(l.expiresAt || '').slice(0, 10));
+    }).join('<br>');
+  }
   function render() {
     var host = document.getElementById('accountHome');
     if (!host) return;
     var s = session(), st = stats();
     var accountHtml = s && s.email
       ? '<p><strong>' + t('مسجل الدخول: ', 'Signed in: ') + esc(s.email) + '</strong></p>' +
-        '<p class="note">' + t('حسابك للهوية والدخول. فتح الباقة الكاملة بكود التفعيل وحده، وشغل الموقع محفوظ على هذا الجهاز.', 'Your account is for identity and sign-in. Full plan opens by activation code only, and site work is saved on this device.') + '</p>' +
-        '<div class="row"><button type="button" class="small alt" id="ahLogout">' + t('تسجيل الخروج', 'Sign out') + '</button></div>'
+        '<p class="note">' + t('إنشاء الحساب وحده لا يفتح البرنامج الكامل. الدخول الكامل بكود التفعيل فقط، ويُربط الكود بحسابك وأجهزتك المسجلة.', 'An account alone does not open the full program. Full access is by activation code only, linked to your account and registered devices.') + '</p>' +
+        '<p id="ahLinked">' + linkedText(s) + '</p>' +
+        '<div class="row"><button type="button" id="ahGoCode">' + t('إدخال كود التفعيل وربطه', 'Enter and link activation code') + '</button>' +
+        '<button type="button" class="small alt" id="ahLogout">' + t('تسجيل الخروج', 'Sign out') + '</button></div>'
       : '<label>' + t('البريد الإلكتروني', 'Email') + '</label><input id="ahEmail" type="email" autocomplete="email" dir="ltr">' +
         '<label>' + t('كلمة السر', 'Password') + '</label><input id="ahPass" type="password" autocomplete="current-password">' +
         '<div class="row"><button type="button" id="ahLogin">' + t('تسجيل الدخول', 'Sign in') + '</button>' +
         '<button type="button" class="alt" id="ahRegister">' + t('إنشاء حساب', 'Create account') + '</button></div>' +
-        '<p class="note">' + t('الحساب للهوية والدخول، ولا يفتح الباقة المدفوعة؛ كود التفعيل منفصل. شغل الموقع محفوظ على هذا الجهاز.', 'Account is for identity and sign-in; it does not open the paid plan. Activation code is separate. Site work is saved on this device.') + '</p>';
+        '<p class="note">' + t('الخطوات: 1) أنشئ حسابك أو سجّل دخولك. 2) أدخل كود التفعيل فيُربط بحسابك وهذا الجهاز. إنشاء الحساب وحده لا يفتح البرنامج الكامل.', 'Steps: 1) Create an account or sign in. 2) Enter the activation code to link it to your account and this device. An account alone does not open the full program.') + '</p>';
     var alertsHtml = st.alerts.length
       ? st.alerts.slice(0, 8).map(function (a) {
           var label = a.bucket === 'overdue' ? t('متأخر', 'Overdue') : a.bucket === 'today' ? t('اليوم', 'Today') : t('غدًا', 'Tomorrow');
@@ -90,20 +105,43 @@
     host.querySelectorAll('[data-ah-go]').forEach(function (b) { b.onclick = goActions; });
     var status = function (id, msg, ok) { var e = document.getElementById(id); if (e) { e.textContent = msg; e.className = 'warn show' + (ok ? ' ok' : ' err'); } };
     async function auth(path) {
-      var email = (document.getElementById('ahEmail') || {}).value || '';
-      var pass = (document.getElementById('ahPass') || {}).value || '';
+      var emailEl = document.getElementById('ahEmail'), passEl = document.getElementById('ahPass');
+      var email = (emailEl || {}).value || '';
+      var pass = (passEl || {}).value || '';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { status('ahStatus', errText('invalid_email')); if (emailEl) emailEl.focus(); return; }
+      if (pass.length < 8) { status('ahStatus', errText('weak_password')); if (passEl) passEl.focus(); return; }
+      var btns = [document.getElementById('ahLogin'), document.getElementById('ahRegister')];
+      btns.forEach(function (b) { if (b) b.disabled = true; });
+      status('ahStatus', t('جارٍ التنفيذ…', 'Working…'), true);
       try {
         var r = await post(path, { email: email.trim(), password: pass });
         if (r.data && r.data.ok) {
-          localStorage.setItem(LS_SESSION, JSON.stringify({ email: r.data.email, token: r.data.token, at: new Date().toISOString() }));
+          localStorage.setItem(LS_SESSION, JSON.stringify({ email: r.data.email, token: r.data.token,
+            linkedLicences: r.data.linkedLicences || [], at: new Date().toISOString() }));
           render();
-        } else status('ahStatus', errText(r.data && r.data.error));
-      } catch (e) { status('ahStatus', errText('offline')); }
+          status('ahStatus', t('تم الدخول. الحساب وحده لا يفتح الكامل — أدخل كود التفعيل لربطه بحسابك وجهازك.', 'Signed in. The account alone does not open the full program — enter the activation code to link it to your account and device.'), true);
+        } else {
+          btns.forEach(function (b) { if (b) b.disabled = false; });
+          status('ahStatus', errText(r.data && r.data.error));
+        }
+      } catch (e) {
+        btns.forEach(function (b) { if (b) b.disabled = false; });
+        status('ahStatus', errText('offline'));
+      }
     }
     var login = document.getElementById('ahLogin'), reg = document.getElementById('ahRegister'), out = document.getElementById('ahLogout');
     if (login) login.onclick = function () { auth('/auth/login'); };
     if (reg) reg.onclick = function () { auth('/auth/register'); };
     if (out) out.onclick = function () { localStorage.removeItem(LS_SESSION); render(); };
+    var goCode = document.getElementById('ahGoCode');
+    if (goCode) goCode.onclick = function () {
+      var b = document.getElementById('licBtn'); if (b) b.click();
+      setTimeout(function () { var c = document.getElementById('licCode'); if (c) { c.scrollIntoView({ block: 'center' }); c.focus(); } }, 150);
+    };
+    ['ahEmail', 'ahPass'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); auth('/auth/login'); } });
+    });
     var enable = document.getElementById('ahEnableAlerts'), check = document.getElementById('ahCheckAlerts');
     if (enable) enable.onclick = async function () {
       if (!('Notification' in window)) { status('ahAlertStatus', t('المتصفح لا يدعم إشعارات الجهاز؛ تنبيهات التطبيق ظاهرة هنا.', 'Browser has no device notifications; in-app alerts are shown here.')); return; }
@@ -139,7 +177,13 @@
       if (e.target && (e.target.id === 'langAr' || e.target.id === 'langEn')) setTimeout(render, 50);
     });
     window.addEventListener('storage', render);
-    setInterval(render, 60000);
+    setInterval(function () {
+      var a = document.activeElement;
+      if (a && (a.id === 'ahEmail' || a.id === 'ahPass')) return;
+      var e1 = document.getElementById('ahEmail'), e2 = document.getElementById('ahPass');
+      if ((e1 && e1.value) || (e2 && e2.value)) return;
+      render();
+    }, 60000);
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = { stats: stats };
   else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);

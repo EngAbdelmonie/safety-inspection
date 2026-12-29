@@ -41,6 +41,10 @@
       return { valid: true, body: body };
     } catch (e) { return { valid: false, reason: 'crypto' }; }
   }
+  function sessionToken() {
+    try { var s = JSON.parse(localStorage.getItem('hseye-account-session-v1') || 'null'); return s && s.token ? s.token : ''; }
+    catch (e) { return ''; }
+  }
   async function post(path, payload) {
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
@@ -60,11 +64,15 @@
       /* Send only the HSEYE token: engineers paste the code with
          surrounding text and must not be rejected for it. */
       var m = String(code || '').toUpperCase().match(/HSEYE(?:-[0-9A-Z]{1,6})+/);
-      var r = await post('/activate', { code: m ? m[0] : code, deviceId: deviceFp });
+      var r = await post('/activate', { code: m ? m[0] : code, deviceId: deviceFp, sessionToken: sessionToken() });
       if (r.data && r.data.ok) {
         var v = await verifyLease(r.data.lease, deviceFp);
         if (!v.valid) return { ok: false, error: 'lease_invalid' };
-        return { ok: true, tier: r.data.tier, serial: r.data.serial,
+        try {
+          var sess = JSON.parse(localStorage.getItem('hseye-account-session-v1') || 'null');
+          if (sess) { if (r.data.linkedLicences) sess.linkedLicences = r.data.linkedLicences; localStorage.setItem('hseye-account-session-v1', JSON.stringify(sess)); }
+        } catch (e) {}
+        return { ok: true, tier: r.data.tier, serial: r.data.serial, accountEmail: r.data.accountEmail,
           expiresAt: r.data.expiresAt, lease: r.data.lease };
       }
       return { ok: false, error: (r.data && r.data.error) || 'server' };
@@ -75,10 +83,14 @@
   async function checkOnline(record, deviceFp) {
     if (!record || !record.lease) return { ok: false, error: 'no_lease' };
     try {
-      var r = await post('/check', { lease: record.lease, deviceId: deviceFp });
+      var r = await post('/check', { lease: record.lease, deviceId: deviceFp, sessionToken: sessionToken() });
       if (r.data && r.data.ok) {
         var v = await verifyLease(r.data.lease, deviceFp);
         if (!v.valid) return { ok: false, error: 'lease_invalid' };
+        try {
+          var sess = JSON.parse(localStorage.getItem('hseye-account-session-v1') || 'null');
+          if (sess) { if (r.data.linkedLicences) sess.linkedLicences = r.data.linkedLicences; localStorage.setItem('hseye-account-session-v1', JSON.stringify(sess)); }
+        } catch (e) {}
         return { ok: true, lease: r.data.lease, expiresAt: r.data.expiresAt };
       }
       return { ok: false, error: (r.data && r.data.error) || 'server' };

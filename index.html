@@ -1530,31 +1530,33 @@
   }
   $('licBtn').addEventListener('click',()=>{ $('moreMenu').classList.remove('show'); showPanel('licence'); renderLicence(); });
   const aiUp=$('aiUpgradeBtn'); if(aiUp) aiUp.addEventListener('click',()=>window.HSEyeGoUpgrade());
-  $('licActivateBtn').addEventListener('click',async ()=>{
+  async function activateCodeValue(codeValue){
     const w=$('licStatus'); if(w) w.dataset.sticky='1'; setLicStatus(T.lic_activating);
     try{
       if(!deviceFp) deviceFp=await computeDeviceFp();
-      const res=await L.activateLicence($('licCode').value,deviceFp,new Date().toISOString(),licenceRecord);
-      if(!res.ok){ setLicStatus(res.error==='device'?T.lic_err_device:T.lic_err_invalid,'err'); return; }
-      /* Online gate (2026-12-29): register this device against the serial
-         on the free activation server; a shared code stops at its signed
-         device limit. No connection = no unlock, or sharing works again. */
-      const on=window.HSEyeActivation?await window.HSEyeActivation.activateOnline($('licCode').value,deviceFp):{ok:false,error:'offline'};
+      const res=await L.activateLicence(codeValue,deviceFp,new Date().toISOString(),licenceRecord);
+      if(!res.ok){ setLicStatus(res.error==='device'?T.lic_err_device:T.lic_err_invalid,'err'); return {ok:false,error:'invalid_code'}; }
+      const on=window.HSEyeActivation?await window.HSEyeActivation.activateOnline(codeValue,deviceFp):{ok:false,error:'offline'};
       if(!on.ok){ const msgs={device_limit:['هذا الكود مفعّل بالفعل على الحد الأقصى من الأجهزة. تواصل معنا لنقل التفعيل لجهازك الجديد.','This code is already active on its maximum number of devices. Contact us to move activation to your new device.'],
         revoked:['هذا الكود موقوف. تواصل معنا.','This code has been revoked. Please contact us.'],
         expired:['انتهت مدة هذا الكود. تواصل معنا للتجديد.','This code has expired. Please contact us to renew.'],
+        account_required:['سجّل دخولك أو أنشئ حسابك أولًا، ثم أدخل كود التفعيل لربطه بحسابك وهذا الجهاز. الحساب وحده لا يفتح البرنامج الكامل.','Sign in or create an account first, then enter the activation code to link it to your account and this device. An account alone does not open the full program.'],
+        account_mismatch:['هذا الكود مربوط بحساب آخر. سجّل دخولك بالحساب المربوط به الكود.','This code is linked to another account. Sign in with the linked account.'],
         offline:['التفعيل الأول يحتاج اتصالًا بالإنترنت مرة واحدة لتسجيل جهازك، وبعدها يعمل البرنامج دون اتصال. اتصل بالإنترنت وحاول مرة أخرى.','First activation needs an internet connection once to register your device; after that the program works offline. Connect and try again.']};
-        const m=msgs[on.error]||msgs.offline; setLicStatus(lang==='en'?m[1]:m[0],'err'); return; }
-      licenceRecord=res.record; licenceRecord.lease=on.lease; licenceRecord.expiresAt=on.expiresAt; delete licenceRecord.revoked;
+        const m=msgs[on.error]||msgs.offline; setLicStatus(lang==='en'?m[1]:m[0],'err'); return {ok:false,error:on.error||'offline'}; }
+      licenceRecord=res.record; licenceRecord.lease=on.lease; licenceRecord.expiresAt=on.expiresAt; licenceRecord.accountEmail=on.accountEmail; delete licenceRecord.revoked;
       try{ localStorage.setItem(LIC_LS,JSON.stringify(licenceRecord)); }catch(e){}
       if(w) delete w.dataset.sticky;
       refreshLicenceState();
       setLicStatus(fill(T.lic_ok,{tier:L.tierLabel(res.record.tier,lang),date:fmtDateOnly(res.record.expiresAt)}),'ok');
       if(w) w.dataset.sticky='1';
       genReport();
-      if(window.HSEyeModulesUI)window.HSEyeModulesUI.renderHome(); /* unlock advanced immediately after code */
-    }catch(err){ setLicStatus(T.lic_err_invalid,'err'); }
-  });
+      if(window.HSEyeModulesUI)window.HSEyeModulesUI.renderHome();
+      return {ok:true,tier:res.record.tier,expiresAt:res.record.expiresAt};
+    }catch(err){ setLicStatus(T.lic_err_invalid,'err'); return {ok:false,error:'invalid_code'}; }
+  }
+  window.HSEyeActivateWithCode=activateCodeValue;
+  $('licActivateBtn').addEventListener('click',()=>activateCodeValue($('licCode').value));
   $('brandName').addEventListener('input',()=>{ brandNameDirty=true; });
   $('brandLogo').addEventListener('change',async e=>{
     const file=e.target.files[0]; if(!file) return;
@@ -1771,6 +1773,7 @@
 <script src="intl-forms.js"></script>
 <script src="dashboard.js"></script>
 <script src="account-home.js"></script>
+<script src="entry-gate.js"></script>
 <script src="camera-model.js"></script>
 </body>
 </html>
