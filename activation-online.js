@@ -57,7 +57,10 @@
      must NOT unlock locally, or sharing works again. */
   async function activateOnline(code, deviceFp) {
     try {
-      var r = await post('/activate', { code: code, deviceId: deviceFp });
+      /* Send only the HSEYE token: engineers paste the code with
+         surrounding text and must not be rejected for it. */
+      var m = String(code || '').toUpperCase().match(/HSEYE(?:-[0-9A-Z]{1,6})+/);
+      var r = await post('/activate', { code: m ? m[0] : code, deviceId: deviceFp });
       if (r.data && r.data.ok) {
         var v = await verifyLease(r.data.lease, deviceFp);
         if (!v.valid) return { ok: false, error: 'lease_invalid' };

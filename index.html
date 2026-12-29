@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0F2D5B">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://api.whatsapp.com https://wa.me">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://hseye-activation.abdelmoniemdarwish2020.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://api.whatsapp.com https://wa.me">
 <title>عين السلامة | HSEye</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -865,6 +865,8 @@
     document.documentElement.lang=lang; document.documentElement.dir=lang==='ar'?'rtl':'ltr';
     document.title=lang==='ar'?'عين السلامة | HSEye':'HSEye | Safety Inspection';
     $('langAr').classList.toggle('active',lang==='ar'); $('langEn').classList.toggle('active',lang==='en');
+    document.querySelectorAll('.lang-toggle').forEach(el=>el.setAttribute('aria-label',lang==='ar'?'اللغة':'Language'));
+    const moreBtnEl=$('moreBtn'); if(moreBtnEl) moreBtnEl.setAttribute('aria-label',lang==='ar'?'المزيد':'More');
     $('langAr').textContent=lang==='ar'?'عربي':'Arabic';
     const ga=$('goInspectArrow'); if(ga) ga.textContent=lang==='ar'?'←':'→';
     document.querySelectorAll('[data-i18n]').forEach(el=>{ const k=el.getAttribute('data-i18n'); if(T[k]!=null) el.textContent=T[k]; });
@@ -986,6 +988,12 @@
     answers=d.answers||{};
   }catch(e){} }
   ['site','date','inspector','notes'].forEach(id=>$(id).addEventListener('input',save));
+  /* Camera model writes the same store directly; re-read it into memory
+     so Actions/records show the saved observation immediately and a later
+     save() can never overwrite it. No page reload needed. */
+  window.HSEyeReloadStore=function(){ restore(); loadFramesMeta();
+    buildCats(); updateScore(); validateWarn(); renderActions(); renderFrames();
+    renderSuggestions(); renderRecords(); updateCounters(); renderHome(); };
 
   /* ---------- IndexedDB للصور ---------- */
   const IDB={ db:null,

@@ -373,6 +373,18 @@
       el.innerHTML = esc(msg || '') + (actionsHtml || '');
       var go = document.getElementById('cmGoActions');
       if (go) go.addEventListener('click', function () {
+        if (typeof window.HSEyeReloadStore === 'function' &&
+            typeof window.showPanel === 'function') {
+          window.HSEyeReloadStore();
+          window.showPanel('actions');
+          var target = state.savedId && document.getElementById('rec-' + state.savedId);
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            target.style.outline = '3px solid #f97316';
+            setTimeout(function () { target.style.outline = ''; }, 2600);
+          }
+          return;
+        }
         try { sessionStorage.setItem('hseye-camera-model-open', state.savedId || ''); } catch (e) {}
         location.reload();
       });
@@ -638,6 +650,11 @@
           .some(function (r) { return r && r.id === recId; });
         if (!found) throw new Error('saved record not found on re-read');
         state.saving = false; state.savedId = recId; render();
+        /* Sync the main app's in-memory store now: the observation appears
+           in Actions immediately and no later save can overwrite it. */
+        if (typeof window.HSEyeReloadStore === 'function') {
+          try { window.HSEyeReloadStore(); } catch (e) {}
+        }
         var sc = score(state.likelihood, state.severity);
         setStatus(
           t('حُفظ السجل بنجاح: درجة المخاطر ', 'Record saved: risk score ') + sc +
@@ -647,11 +664,11 @@
                 ', and the stamped photo is stored in the device photo database (IndexedDB) and appears in documented frames.')
             : t('، لكن قاعدة صور الجهاز (IndexedDB) لم تقبل الحفظ، فحُفظت الصورة مضغوطة داخل السجل نفسه (dataURL) ولن تظهر في شبكة اللقطات الحالية.',
                 ', but the device photo database (IndexedDB) refused the save, so the photo was stored compressed inside the record itself (dataURL) and will not appear in the current frames grid.')) +
-          t(' لعرضه في «الإجراءات» بأمان يُعاد تحميل الصفحة — أي حفظ آخر من التطبيق قبل إعادة التحميل قد يدهسه.',
-            ' To show it safely in Actions the page reloads — any other save from the app before reloading could overwrite it.'),
+          t(' وهو ظاهر الآن في «الإجراءات» بمسؤوله ومهلته.',
+            ' It is now visible in Actions with its owner and deadline.'),
           'ok',
           '<div class="cm-btns"><button type="button" id="cmGoActions">' +
-            esc(t('عرض في الإجراءات (إعادة تحميل)', 'Show in Actions (reload)')) + '</button>' +
+            esc(t('عرض في الإجراءات', 'Show in Actions')) + '</button>' +
             '<button type="button" id="cmAgain" class="cm-alt">' +
             esc(t('تسجيل ملاحظة أخرى', 'Record another observation')) + '</button></div>');
       }).catch(function (err) {

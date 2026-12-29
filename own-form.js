@@ -175,10 +175,21 @@ async function exportFilled(){
   const parts=[];
   for(const e of entries)parts.push({name:e.name,
    data:e.name==='word/document.xml'?new TextEncoder().encode(xml):await F.extractEntry(current.bytes,e,inflate)});
+  /* Deflate each part when the browser can, so the filled form stays near
+     its original size; stored fallback keeps export working everywhere. */
+  if(typeof CompressionStream!=='undefined'){
+   for(const p of parts){try{
+    const stream=new Blob([p.data]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    const compressed=new Uint8Array(await new Response(stream).arrayBuffer());
+    if(compressed.length<p.data.length){p.compressed=compressed;p.method=8;}
+   }catch(e){}}
+  }
   const out=F.buildStoredZip(parts);
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
-  a.download=current.name.replace(/\.docx$/i,'')+'-'+t('ممتلئ','filled')+'.docx';
+  /* ASCII suffix: an Arabic suffix lost its .docx extension in some
+     download paths, leaving the engineer a file Word would not open. */
+  a.download=current.name.replace(/\.docx$/i,'')+'-filled.docx';
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   meta.fills=(meta.fills||0)+1;saveMeta();

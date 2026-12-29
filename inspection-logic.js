@@ -744,7 +744,12 @@
   }
   function normalizeLicenceCode(code) {
     if (typeof code !== 'string') return '';
-    return code.toUpperCase().replace(/[\s-]/g, '').replace(/^HSEYE/, '');
+    /* Engineers paste the code with surrounding text (generator comment,
+       WhatsApp line) — extract the HSEYE token itself, never reject the
+       paste for extra words around a valid code. */
+    const m = code.toUpperCase().match(/HSEYE(?:-[0-9A-Z]{1,6})+/);
+    const raw = m ? m[0] : code;
+    return raw.toUpperCase().replace(/[\s-]/g, '').replace(/^HSEYE/, '');
   }
   /* v1 payload: [1, tier, serial4] = annual buyer code, plan devices.
      v2 payload: [2, tier, serial4, durationDays u16, deviceLimit u8] —

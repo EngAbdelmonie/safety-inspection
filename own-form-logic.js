@@ -134,21 +134,26 @@ async function extractEntry(bytes,entry,inflate){
  throw new Error('ضغط غير مدعوم داخل الملف: '+entry.name);}
 const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 function crc32(bytes){let c=0xFFFFFFFF;for(const b of bytes)c=CRC_TABLE[(c^b)&0xFF]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
-function buildStoredZip(parts){ /* parts: [{name, data:Uint8Array}] */
+function buildStoredZip(parts){ /* parts: [{name, data, compressed?, method?}]
+   Stored by default; method 8 with pre-deflated bytes keeps a filled
+   engineer form near its original size instead of ballooning uncompressed. */
  const enc=new TextEncoder();const chunks=[];const central=[];let offset=0;
  for(const part of parts){
   const name=enc.encode(part.name),crc=crc32(part.data),size=part.data.length;
+  const method=part.method===8&&part.compressed?8:0;
+  const stored=method===8?part.compressed:part.data;
   const lh=new DataView(new ArrayBuffer(30));
-  lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(8,0,true);
-  lh.setUint32(14,crc,true);lh.setUint32(18,size,true);lh.setUint32(22,size,true);
+  lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(8,method,true);
+  lh.setUint32(14,crc,true);lh.setUint32(18,stored.length,true);lh.setUint32(22,size,true);
   lh.setUint16(26,name.length,true);
-  chunks.push(new Uint8Array(lh.buffer),name,part.data);
+  chunks.push(new Uint8Array(lh.buffer),name,stored);
   const ch=new DataView(new ArrayBuffer(46));
   ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);
-  ch.setUint32(16,crc,true);ch.setUint32(20,size,true);ch.setUint32(24,size,true);
+  ch.setUint16(10,method,true);
+  ch.setUint32(16,crc,true);ch.setUint32(20,stored.length,true);ch.setUint32(24,size,true);
   ch.setUint16(28,name.length,true);ch.setUint32(42,offset,true);
   central.push(new Uint8Array(ch.buffer),name);
-  offset+=30+name.length+size;}
+  offset+=30+name.length+stored.length;}
  const cdSize=central.reduce((a,c)=>a+c.length,0);
  const eo=new DataView(new ArrayBuffer(22));
  eo.setUint32(0,0x06054b50,true);eo.setUint16(8,parts.length,true);eo.setUint16(10,parts.length,true);
