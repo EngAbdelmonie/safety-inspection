@@ -77,6 +77,19 @@ function reportText(){const d=C.dashboard(store.records,today());
 function share(text){if(navigator.share){navigator.share({text}).catch(()=>{});}
  else if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>alert(t('اتنسخ التقرير — الصقه في أي مكان.','Copied — paste it anywhere.'))).catch(()=>{});}}
 function photoName(input,cb){const f=input.files&&input.files[0];cb(f?f.name:'');}
+/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
+   plain-text window fallback if the engine is absent or fails, so printing
+   never breaks on a partial offline cache. Text/share paths unchanged. */
+function printReport(txt){const F=window.HSEyeIntlForms;
+ if(F&&F.printDesigned&&F.textToSpec){try{
+  let brand={name:'',logo:''};
+  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
+   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:'critical-controls',
+   meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
+    dateISO:new Date().toISOString().slice(0,10)}})))return;
+ }catch(e){}}
+ const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(txt)+'</pre>');w.document.close();w.focus();w.print();}}
 function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const root=$('modulesRoot');const d=C.dashboard(store.records,today());
  root.innerHTML='<div class="card"><div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="ccBack">← '+t('رجوع','Back')+'</button></div>'+
@@ -108,7 +121,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  $('ccScen').onchange=fillTpl;fillTpl();
  $('ccBack').onclick=()=>{if(window.HSEyeModulesUI)window.HSEyeModulesUI.renderHome();};
  $('ccShare').onclick=()=>share(reportText());
- $('ccPrint').onclick=()=>{const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(reportText())+'</pre>');w.document.close();w.focus();w.print();}};
+ $('ccPrint').onclick=()=>printReport(reportText());
  $('ccAdd').onclick=()=>{if(demoFull()){$('ccMsg').textContent=t('وصلت لحد النسخة التجريبية (10 ضوابط).','Demo limit reached (10 controls).');return;}
   const r=C.addControl({scenarioId:$('ccScen').value,templateId:$('ccTpl').value,
    owner:$('ccOwner').value,location:$('ccLoc').value});

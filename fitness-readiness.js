@@ -63,6 +63,19 @@ function wireGate(){const btn=$('frGateCheck');if(!btn)return;
   $('frGateResult').innerHTML='<div class="rec-card"><p><strong>'+esc(lang==='en'?(r.issuable?'Permit may be issued (fitness documentation)':'BLOCKED — permit must not be issued: fitness documentation missing or expired, no override'):r.decision)+'</strong></p>'+
    r.results.map(x=>'<p>'+esc(sv(x.worker))+': '+(x.allowed?'✓ '+t('مسموح','allowed'):'⛔ '+t('محظور','blocked'))+
     x.reasons.map(s=>'<br>⛔ '+esc(lang==='en'?(s.includes('غير مسجل')?'Fitness documentation not recorded — do not include in a permit until documented through the official channel':'Fitness documentation expired — renew through the official channel or replace the worker'):s)).join('')+x.warnings.map(s=>'<br>⚠ '+esc(lang==='en'?'Fitness documentation is expiring soon':s)).join('')+'</p>').join('')+'</div>';};}
+/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
+   plain-text window fallback if the engine is absent or fails, so printing
+   never breaks on a partial offline cache. Text/share paths unchanged. */
+function printReport(txt){const F=window.HSEyeIntlForms;
+ if(F&&F.printDesigned&&F.textToSpec){try{
+  let brand={name:'',logo:''};
+  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
+   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:'fitness-readiness',
+   meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
+    dateISO:new Date().toISOString().slice(0,10)}})))return;
+ }catch(e){}}
+ const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(txt)+'</pre>');w.document.close();w.focus();w.print();}}
 function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const root=$('modulesRoot');const d=F.dashboard(store.workers,today());
  root.innerHTML='<div class="card"><div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="frBack">← '+t('رجوع','Back')+'</button></div>'+
@@ -90,7 +103,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
   'No medical data or test results are stored here, and the fitness decision belongs to the official medical body alone; this register organises status and dates only and does not automatically verify documentation with its source.')+'</p></div>';
  $('frBack').onclick=()=>{if(window.HSEyeModulesUI)window.HSEyeModulesUI.renderHome();};
  $('frShare').onclick=()=>share(reportText());
- $('frPrint').onclick=()=>{const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(reportText())+'</pre>');w.document.close();w.focus();w.print();}};
+ $('frPrint').onclick=()=>printReport(reportText());
  $('frAdd').onclick=()=>{if(demoFull()){$('frMsg').textContent=t('وصلت لحد النسخة التجريبية (10 سجلات).','Demo limit reached (10 records).');return;}
   const w={name:$('frName').value.trim(),role:$('frRole').value.trim(),site:$('frSite').value.trim(),
    documented:$('frDoc').checked,documentedDate:$('frDocDate').value||null,expiryDate:$('frExpDate').value||null};

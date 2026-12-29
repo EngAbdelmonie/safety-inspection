@@ -84,6 +84,82 @@ function completenessHTML(){
   '⚠ Empty fields will not be invented: '+esc(c.empty.join(', '))+' — fill them or export as they are.':
   'All fields are filled — review before export ✓';
  return esc(c.message);}
+
+/* ---------- International completeness report (HSEyeIntlForms) ----------
+   Built from the fields currently visible in the fill screen: filled vs
+   empty, auto-filled vs typed, values as shown. Empty stays empty. */
+function completenessSpec(){
+ if(!current)return null;
+ const values=collectValues();
+ const fields=current.fields.map(f=>Object.assign({},f,
+  {value:f.type==='check'?(values[f.id]?'✓':''):values[f.id]}));
+ const c=F.completeness(fields);
+ const filled=fields.length-c.empty.length;
+ const pct=fields.length?Math.round(filled/fields.length*100):null;
+ let brand={name:'',logo:''};const proj=projectData();
+ if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
+  if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+ const typeLabel=f=>f.type==='check'?t('خانة اختيار','Checkbox')
+  :f.source==='auto'?t('معبّأ تلقائيًا من بيانات المشروع','Auto-filled from project data')
+  :t('يُكتب يدويًا','Typed manually');
+ return{lang,kind:'text',id:'own-form-completeness',
+  title:t('تقرير اكتمال نموذجك: ','Your form completeness report: ')+current.name,
+  project:{name:proj.name||'',company:proj.company||'',location:proj.location||''},
+  meta:{company:brand.name||proj.company||'',logoUrl:brand.logo||undefined,
+   demo:isDemo(),dateISO:today()},
+  sections:[
+   {type:'fields',title:t('الملخص','Summary'),pairs:[
+    {label:t('القالب','Template'),value:current.name},
+    {label:t('الحقول المكتشفة','Fields detected'),value:String(fields.length)},
+    {label:t('الممتلئ','Filled'),value:filled+(pct==null?'':' ('+pct+'%)')},
+    {label:t('الفارغ — لا يُخترع','Empty — never invented'),value:String(c.empty.length),
+     chip:c.empty.length?{text:String(c.empty.length),chip:'high'}:{text:'0',chip:'low'}},
+    {label:t('التاريخ','Date'),value:today()}]},
+   {type:'table',title:t('الحقول كما هي ظاهرة في شاشة التعبئة','Fields as shown in the fill screen'),
+    headers:[t('م','No.'),t('الحقل','Field'),t('النوع/المصدر','Type/source'),
+     t('الحالة','Status'),t('القيمة الظاهرة','Visible value')],
+    rows:fields.map((f,i)=>{const v=f.type==='check'?(values[f.id]?'☑':'☐'):(values[f.id]||'');
+     const isFilled=f.type==='check'?!!values[f.id]:!!String(values[f.id]||'').trim();
+     return[String(i+1),f.label,typeLabel(f),
+      {text:isFilled?t('ممتلئ','Filled'):t('فارغ','Empty'),chip:isFilled?'low':'high'},
+      v||'—'];})},
+   {type:'note',title:t('تنبيه الاكتمال','Completeness note'),
+    text:(lang==='en'?(c.empty.length?
+      'Empty fields will not be invented: '+c.empty.join(', ')+' — fill them or export as they are.':
+      'All fields are filled — review before export.')
+     :c.message)+' '+
+     t('هذا التقرير يصف اكتمال التعبئة فقط؛ مراجعة النموذج واعتماده وتوقيعه مسؤوليتك، والملف الأصلي لا يغادر جهازك.',
+      'This report describes fill completeness only; reviewing, approving and signing the form are your responsibility, and the original file never leaves your device.')}]};}
+function completenessRowHTML(){return '<div class="row"><button type="button" class="small alt" id="ofIntlShow">'+
+ t('تقرير اكتمال دولي','International completeness report')+'</button>'+
+ '<button type="button" class="small alt" id="ofIntlPrint">'+t('طباعة A4','Print A4')+'</button>'+
+ '<button type="button" class="small alt" id="ofIntlWord">Word</button>'+
+ '<button type="button" class="small alt" id="ofIntlExcel">Excel</button></div>'+
+ '<div id="ofIntlDoc" style="display:none"></div>';}
+function wireCompleteness(){
+ const show=$('ofIntlShow');if(!show)return;
+ const msg=m=>{const el=$('ofMsg');if(el)el.textContent=m;};
+ const unavailable=()=>msg(t('النموذج الدولي غير متاح على هذا الجهاز الآن.','The international form is not available on this device right now.'));
+ const dl=(name,bytes,type)=>{const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);};
+ show.onclick=()=>{const Fm=window.HSEyeIntlForms;if(!Fm)return unavailable();
+  const spec=completenessSpec();if(!spec)return;
+  const doc=$('ofIntlDoc');doc.innerHTML=Fm.render(spec);doc.style.display='block';
+  doc.scrollIntoView({behavior:'smooth',block:'start'});};
+ const pr=$('ofIntlPrint');if(pr)pr.onclick=()=>{const Fm=window.HSEyeIntlForms;
+  if(!Fm||!Fm.printDesigned)return unavailable();
+  const spec=completenessSpec();if(spec&&!Fm.printDesigned(spec))
+   msg(t('تعذر فتح نافذة الطباعة — اسمح بالنوافذ المنبثقة أو اعرض التقرير واطبعه من المتصفح.','Could not open the print window — allow pop-ups, or show the report and print from the browser.'));};
+ const wd=$('ofIntlWord');if(wd)wd.onclick=()=>{const Fm=window.HSEyeIntlForms;if(!Fm)return unavailable();
+  const spec=completenessSpec();if(!spec)return;const w=Fm.wordBytes(spec);
+  dl(w.filename,w.bytes,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');};
+ const xl=$('ofIntlExcel');if(xl)xl.onclick=()=>{const Fm=window.HSEyeIntlForms;
+  if(!Fm||!window.HSEyeExcel)return unavailable();
+  const spec=completenessSpec();if(!spec)return;const x=Fm.excelBytes(spec,window.HSEyeExcel);
+  if(!x)return unavailable();
+  dl(x.filename,x.bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');};}
+
 async function exportFilled(){
  const msg=$('ofMsg');
  if(!current)return;
@@ -130,7 +206,7 @@ async function render(){
   t('المعبّأ تلقائيًا من بيانات مشروعك موسوم، والباقي اكتبه بنفسك.','Auto-filled fields are marked; type the rest yourself.')+'</p>'+
   current.fields.map(fieldHTML).join('')+
   '<p class="note" id="ofComplete">'+completenessHTML()+'</p>'+
-  '<div class="row"><button type="button" id="ofExport">'+t('تصدير Word ممتلئ','Export filled Word')+'</button></div>'
+  '<div class="row"><button type="button" id="ofExport">'+t('تصدير Word ممتلئ','Export filled Word')+'</button></div>'+completenessRowHTML()
   :'')+
  '<p class="note">'+t('حدود صريحة: .docx فقط هذه المرحلة (لا PDF ولا Excel بعد)، والتخطيطات المعقدة جدًا قد لا تُكتشف كل حقولها — شاشة التعبئة تُظهر المكتشف بصراحة. المراجعة والاعتماد والتوقيع مسؤوليتك.',
   'Clear limits: .docx only at this stage (no PDF or Excel yet), and very complex layouts may not have every field detected — the fill screen shows what was detected honestly. Review, approval and signing are your responsibility.')+'</p></div>';
@@ -160,6 +236,7 @@ async function render(){
  root.querySelectorAll('[data-of]').forEach(el=>el.addEventListener('input',()=>{
   const c=$('ofComplete');if(c)c.textContent=completenessHTML();}));
  const ex=$('ofExport');if(ex)ex.onclick=exportFilled;
+ wireCompleteness();
  window.scrollTo({top:0});}
 function mountHome(el){if(!el)return;lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const div=document.createElement('div');div.className='card';

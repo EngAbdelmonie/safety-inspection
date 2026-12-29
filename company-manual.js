@@ -16,6 +16,19 @@ function demoNote(){return isDemo()?'<p class="note">'+t('نسخة تجريبي�
 function report(){return C.reportText(store,{today:today(),demo:isDemo(),lang:lang});}
 function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
  else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
+/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
+   plain-text window fallback if the engine is absent or fails, so printing
+   never breaks on a partial offline cache. Text/share paths unchanged. */
+function printReport(txt){const F=window.HSEyeIntlForms;
+ if(F&&F.printDesigned&&F.textToSpec){try{
+  let brand={name:'',logo:''};
+  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
+   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:'company-manual',
+   meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
+    dateISO:new Date().toISOString().slice(0,10)}})))return;
+ }catch(e){}}
+ const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(txt)+'</pre>');w.document.close();w.focus();w.print();}}
 function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const tour=C.evaluateFreeTour(store.evidence);
  $('modulesRoot').innerHTML='<div class="card"><div class="row"><button type="button" class="small alt" id="cmBack">← '+t('رجوع','Back')+'</button></div>'+
@@ -68,7 +81,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
     severity:$('cmSev').value,owner:$('cmOwner').value.trim(),due:$('cmDue').value});save();render();};
   $('cmReject').onclick=()=>{$('cmResult').innerHTML='<p class="note">'+t('اترفض الاقتراح ولم يدخل التقرير.','Suggestion rejected; not in report.')+'</p>';};};
  $('cmShare').onclick=()=>share(report());
- $('cmPrint').onclick=()=>{const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(report())+'</pre>');w.document.close();w.focus();w.print();}};
+ $('cmPrint').onclick=()=>printReport(report());
  window.scrollTo({top:0});}
 function mountHome(el){if(!el)return;lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const div=document.createElement('div');div.className='card';

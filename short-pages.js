@@ -67,8 +67,15 @@
     var pages = [];
     var form = root.querySelector('#modForm');
     var card = form ? form.closest('.card') : root.querySelector(':scope > .card:not(.form-options-card)');
-    var optCard = root.querySelector(':scope > .form-options-card');
-    if (root.querySelector('#ofFile') && card) return [{ title: t('ownform'), els: [card].concat(kids(card)) }];
+    var optCard = root.querySelector('.form-options-card');
+    /* Form screens are never split (owner phone E8, 2026-12-29: options
+       card shown, fields hidden on another short page). Any screen with
+       the form-options card, #modForm, or the own-form upload is ONE
+       page containing every node, so no field can be hidden. */
+    if (form || optCard || root.querySelector('#ofFile')) {
+      var all = kids(root).concat(Array.prototype.slice.call(root.querySelectorAll('*')));
+      return [{ title: root.querySelector('#ofFile') ? t('ownform') : titleOf(card || root, t('dataPage')), els: all }];
+    }
     if (!form && card && root.children.length === 1 && card.querySelector('.item')) {
       /* separate-inspection view: header + 2 items per page + score/actions */
       var head = [], items = [], tail = [];
@@ -80,33 +87,6 @@
         pages.push({ title: t('items') + ' ' + (i + 1), els: head.concat(items.slice(r[0], r[1])) });
       });
       if (tail.length) pages.push({ title: t('report'), els: head.concat(tail) });
-      return pages.length ? pages : [{ title: t('modules'), els: [] }];
-    }
-    if (form && card) {
-      /* tool/document form: header always, 6 fields/page, group/page, report, saved */
-      var header = optCard ? [optCard] : [], after = [];
-      kids(card).forEach(function (c) {
-        if (c === form) return;
-        if (!after.length && c.id !== 'modSaved' && !c.querySelector('#modSave,#modReportBtn')) header.push(c);
-        else after.push(c);
-      });
-      var pairs = [], cur = [];
-      kids(form).forEach(function (c) {
-        if (c.tagName === 'H3' || c.hasAttribute('data-group') || c.querySelector('[data-addrow]')) {
-          if (cur.length) { pairs.push(cur); cur = []; }
-          pairs.push([c]);
-        } else { cur.push(c); if (c.tagName !== 'LABEL' && cur.length >= 12) { pairs.push(cur); cur = []; } }
-      });
-      if (cur.length) pairs.push(cur);
-      var dn = 0;
-      pairs.forEach(function (p) {
-        var isGroup = p.length === 1 && (p[0].tagName === 'H3' || p[0].hasAttribute('data-group') || p[0].querySelector('[data-addrow]'));
-        pages.push({ title: isGroup ? titleOf(p[0].parentNode, t('dataPage')) && (p[0].tagName === 'H3' ? p[0].textContent.trim().slice(0, 40) : t('dataPage')) : t('dataPage') + ' ' + (++dn), els: header.concat(p) });
-      });
-      var saved = after.filter(function (c) { return c.id === 'modSaved'; });
-      var acts = after.filter(function (c) { return c.id !== 'modSaved'; });
-      if (acts.length) pages.push({ title: t('report'), els: header.concat(acts) });
-      if (saved.length && saved[0].children.length) pages.push({ title: t('saved'), els: header.concat(saved) });
       return pages.length ? pages : [{ title: t('modules'), els: [] }];
     }
     /* modules home: every card / mounted tool is its own page */
@@ -227,7 +207,9 @@
   var domVer = 0;
   function blocksKey() {
     var mr = document.getElementById('modulesRoot'), rs = document.getElementById('reportStyled'), al = document.getElementById('actList');
-    return [lang(), domVer, mr ? mr.childElementCount + (mr.firstElementChild ? mr.firstElementChild.className : '') : '',
+    return [lang(), domVer, mr ? mr.childElementCount + (mr.firstElementChild ? mr.firstElementChild.className : '') +
+      (mr.querySelector('#modForm') ? '|form' : '') + (mr.querySelector('.form-options-card') ? '|opt' : '') +
+      (mr.querySelector('#ofFile') ? '|own' : '') : '',
       rs ? rs.childElementCount + (rs.firstElementChild ? rs.firstElementChild.childElementCount : 0) : '',
       al ? al.childElementCount : ''].join('|');
   }
@@ -288,6 +270,13 @@
       });
     }
     active.els.forEach(function (e) { e.classList.remove('sp-hide'); });
+    if (!isSales) {
+      var mr = document.getElementById('modulesRoot');
+      if (mr && (mr.querySelector('#modForm') || mr.querySelector('.form-options-card') || mr.querySelector('#ofFile'))) {
+        mr.classList.remove('sp-hide');
+        mr.querySelectorAll('.sp-hide').forEach(function (e) { e.classList.remove('sp-hide'); });
+      }
+    }
     if (!isSales && state.section === 'actions' && active.listOnly) {
       var card = document.querySelector('.panel[data-panel="actions"] > .card');
       if (card) card.classList.remove('sp-hide');

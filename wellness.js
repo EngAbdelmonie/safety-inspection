@@ -15,6 +15,19 @@ let lastScore=null;
 function groupRep(){return W.groupReport(store.pool,W.readinessScore(store.ready),lang,{demo:isDemo()});}
 function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
  else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
+/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
+   plain-text window fallback if the engine is absent or fails, so printing
+   never breaks on a partial offline cache. Text/share paths unchanged. */
+function printReport(txt){const F=window.HSEyeIntlForms;
+ if(F&&F.printDesigned&&F.textToSpec){try{
+  let brand={name:'',logo:''};
+  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
+   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:'wellness',
+   meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
+    dateISO:new Date().toISOString().slice(0,10)}})))return;
+ }catch(e){}}
+ const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(txt)+'</pre>');w.document.close();w.focus();w.print();}}
 function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const agg=W.aggregate(store.pool),ready=W.readinessScore(store.ready);
  const cmp=store.baseline?W.compare(store.baseline,agg):null;
@@ -71,8 +84,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  $('welCsv').onclick=()=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([W.csv(store.pool,W.readinessScore(store.ready),lang)],{type:'text/csv;charset=utf-8'}));
   a.download='hseye-wellness-group.csv';a.click();};
- $('welPrint').onclick=()=>{const w=window.open('','_blank');
-  if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(groupRep())+'</pre>');w.document.close();w.focus();w.print();}};
+ $('welPrint').onclick=()=>printReport(groupRep());
  window.scrollTo({top:0});}
 function mountHome(el){if(!el)return;lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const agg=W.aggregate(store.pool);

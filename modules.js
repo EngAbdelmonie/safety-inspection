@@ -24,6 +24,36 @@ function advancedAllowed(){return !isBasic();}
 function downloadText(name,text){const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=name;
  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);}
+function downloadBlob(name,bytes,type){const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);}
+/* Designed international form (intl-forms.js): header, column tables,
+   5x5 matrix, signature boxes, chips, timeline. Plain text stays for
+   share/copy; the designed document is what shows and prints. */
+function brandInfo(){if(isDemo())return{name:'',logo:''};
+ try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
+  if(b)return{name:b.name||'',logo:b.logo||''};}catch(e){}return{name:'',logo:''};}
+function formSpec(kind,id,data){
+ const def=kind==='module'?M.moduleById(id):M.docById(id);
+ const p=activeProject()||{},brand=brandInfo();
+ return{lang,kind,id,def,data:data||{},project:p,
+  meta:{company:brand.name||p.company||'',logoUrl:brand.logo||undefined,demo:isDemo(),
+   dateISO:new Date().toISOString().slice(0,10),
+   attachments:window.HSEyeAttachments?window.HSEyeAttachments.indexText(lang):''}};}
+function inspectionSpec(cat,answers,actionsByIndex,site,inspector,date){
+ const p=activeProject()||{},brand=brandInfo();
+ return{lang,kind:'inspection',id:cat.id,
+  title:t('تقرير فحص: ','Inspection report: ')+(lang==='en'?cat.nameEn:cat.name),
+  project:p,inspection:{items:lang==='en'?cat.itemsEn:cat.items,answers,actions:actionsByIndex,site,inspector,date},
+  meta:{company:brand.name||p.company||'',logoUrl:brand.logo||undefined,demo:isDemo(),
+   dateISO:date||new Date().toISOString().slice(0,10),
+   attachments:window.HSEyeAttachments?window.HSEyeAttachments.indexText(lang):''}};}
+function downloadWord(spec){const F=window.HSEyeIntlForms;if(!F||!spec)return false;
+ const w=F.wordBytes(spec);
+ downloadBlob(w.filename,w.bytes,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');return true;}
+function downloadExcel(spec){const F=window.HSEyeIntlForms;if(!F||!spec||!window.HSEyeExcel)return false;
+ const x=F.excelBytes(spec,window.HSEyeExcel);if(!x)return false;
+ downloadBlob(x.filename,x.bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');return true;}
 function legacyEntries(onlyKey){
  const out=[];
  Object.keys(store).filter(k=>(k.indexOf('module:')===0||k.indexOf('doc:')===0||k.indexOf('inspect:')===0)&&(!onlyKey||k===onlyKey))
@@ -56,7 +86,10 @@ function lockedHTML(onlyKey){
  items.forEach((item,n)=>{h+='<div class="rec-card"><p><strong>'+esc(item.entry.title||item.key)+'</strong></p>'+
   '<p class="meta">'+esc(item.key)+' · '+esc(item.entry.savedAt||'')+'</p>'+
   '<div class="row"><button type="button" class="small alt" data-legacy-read="'+n+'">'+t('قراءة','Read')+'</button>'+
-  '<button type="button" class="small alt" data-legacy-export="'+n+'">'+t('تصدير .txt','Export .txt')+'</button></div>'+
+  '<button type="button" class="small alt" data-legacy-export="'+n+'">'+t('تصدير .txt','Export .txt')+'</button>'+
+  '<button type="button" class="small alt" data-legacy-word="'+n+'">Word</button>'+
+  '<button type="button" class="small alt" data-legacy-excel="'+n+'">Excel</button></div>'+
+  '<div id="legacyDoc'+n+'" style="display:none"></div>'+
   '<pre id="legacyPre'+n+'" style="display:none;white-space:pre-wrap"></pre></div>';});
  return h+'</div>';}
 function wireLocked(onlyKey){
@@ -65,9 +98,22 @@ function wireLocked(onlyKey){
   else if(window.showPanel)window.showPanel('licence');};
  const all=$('legacyExportAll');if(all)all.onclick=exportLegacyAll;
  const items=legacyEntries(onlyKey);
+ const legacySpec=item=>{const e=item.entry||{};
+  if(item.key.indexOf('inspect:')===0){const cat=IL.CATEGORIES.find(c=>c.id===item.key.slice(8));
+   if(!cat)return null;
+   return inspectionSpec(cat,(e.data&&e.data.answers)||{}, {},'','', '');}
+  const kind=item.key.split(':')[0],id=item.key.slice(kind.length+1);
+  return formSpec(kind,id,e.data||{});};
  document.querySelectorAll('[data-legacy-read]').forEach(b=>b.onclick=()=>{
-  const pre=$('legacyPre'+b.dataset.legacyRead);if(!pre)return;
-  pre.textContent=legacyReport(items[+b.dataset.legacyRead]);pre.style.display='block';});
+  const item=items[+b.dataset.legacyRead];
+  const pre=$('legacyPre'+b.dataset.legacyRead),doc=$('legacyDoc'+b.dataset.legacyRead);
+  if(!pre)return;pre.textContent=legacyReport(item);
+  const spec=legacySpec(item);
+  if(doc&&spec&&window.HSEyeIntlForms){doc.innerHTML=window.HSEyeIntlForms.render(spec);
+   doc.style.display='block';pre.style.display='none';}
+  else pre.style.display='block';});
+ document.querySelectorAll('[data-legacy-word]').forEach(b=>b.onclick=()=>downloadWord(legacySpec(items[+b.dataset.legacyWord])));
+ document.querySelectorAll('[data-legacy-excel]').forEach(b=>b.onclick=()=>downloadExcel(legacySpec(items[+b.dataset.legacyExcel])));
  document.querySelectorAll('[data-legacy-export]').forEach(b=>b.onclick=()=>{
   const item=items[+b.dataset.legacyExport];
   downloadText('hseye-legacy-'+item.key.replace(/[^a-z0-9]+/gi,'-')+'-'+(item.index+1)+'.txt',legacyReport(item));});}
@@ -134,12 +180,29 @@ function formHTML(def,data){
 function reportActionsHTML(){return '<div class="row"><button type="button" id="modSave">'+t('حفظ','Save')+'</button>'+
  '<button type="button" class="alt" id="modReportBtn">'+t('التقرير','Report')+'</button>'+
  '<button type="button" class="alt" id="modFollow">'+t('إرسال الإجراءات للمتابعة','Send actions to follow-up')+'</button></div>'+
- '<div id="modMsg" class="note" role="status"></div><pre id="modReport" style="display:none"></pre>'+
+ '<div id="modMsg" class="note" role="status"></div><div id="modFormDoc" style="display:none"></div>'+
+ '<pre id="modReport" style="display:none"></pre>'+
  '<div class="row" id="modReportBtns" style="display:none"><button type="button" class="small" id="modPrint">'+t('طباعة / PDF','Print / PDF')+'</button>'+
+ '<button type="button" class="small alt" id="modWord">'+t('تنزيل Word','Download Word')+'</button>'+
+ '<button type="button" class="small alt" id="modExcel">'+t('تنزيل Excel','Download Excel')+'</button>'+
  '<button type="button" class="small alt" id="modShare">'+t('مشاركة / نسخ','Share / copy')+'</button>'+
  '<button type="button" class="small alt" id="modDownload">'+t('تنزيل .txt','Download .txt')+'</button></div>';}
-function wireReport(getReport,getActions){
- const show=()=>{const r=getReport()+(window.HSEyeAttachments?window.HSEyeAttachments.indexText(lang):'')+demoStampText();const pre=$('modReport');pre.textContent=r;pre.style.display='block';$('modReportBtns').style.display='flex';return r;};
+function wireReport(getReport,getActions,getSpec){
+ let lastSpec=null;
+ const show=()=>{const r=getReport()+(window.HSEyeAttachments?window.HSEyeAttachments.indexText(lang):'')+demoStampText();
+  const pre=$('modReport'),doc=$('modFormDoc');pre.textContent=r;
+  lastSpec=getSpec?getSpec():null;
+  if(doc&&lastSpec&&window.HSEyeIntlForms){doc.innerHTML=window.HSEyeIntlForms.render(lastSpec);
+   doc.style.display='block';pre.style.display='none';}
+  else if(doc){/* fallback: text inside the printable container, never a blank print */
+   doc.innerHTML='<pre style="white-space:pre-wrap;font-family:inherit">'+esc(r)+'</pre>';
+   doc.style.display='block';pre.style.display='none';}
+  else pre.style.display='block';
+  $('modReportBtns').style.display='flex';return r;};
+ const wordBtn=$('modWord');if(wordBtn)wordBtn.onclick=()=>{show();
+  if(!downloadWord(lastSpec))$('modMsg').textContent=t('تعذر إنشاء ملف Word على هذا الجهاز.','Could not create the Word file on this device.');};
+ const excelBtn=$('modExcel');if(excelBtn)excelBtn.onclick=()=>{show();
+  if(!downloadExcel(lastSpec))$('modMsg').textContent=t('تعذر إنشاء ملف Excel على هذا الجهاز.','Could not create the Excel file on this device.');};
  $('modReportBtn').onclick=show;
  $('modPrint').onclick=()=>{show();document.body.classList.remove('print-report');
   document.body.classList.add('print-module');window.print();};
@@ -205,8 +268,9 @@ function renderHome(){
   (isBasic()?'<p class="note">'+t('الأساسية: حتى 3 مشروعات محفوظة ('+projects().length+'/3). مشروعاتك القديمة فوق الحد تبقى ظاهرة وقابلة للاختيار والتصدير، وإضافة مشروع جديد فوق 3 تحتاج الترقية للاحترافية. التوليد الفوري للمستندات المتقدمة احترافي.',
    'Basic: up to 3 saved projects ('+projects().length+'/3). Older projects above the limit stay visible, selectable and exportable; adding a new project above 3 needs Professional. Instant advanced-document generation is Professional.')+'</p>':'')+'</div>';
  h+='<div class="card"><h2>'+t('فحص منفصل لكل مجال','Separate inspection per field')+'</h2><div class="mod-grid">';
- h+='<button type="button" class="mod-tile" data-insp="all"><strong>'+t('فحص شامل','Full inspection')+'</strong><span>60 '+t('بندًا','items')+'</span></button>';
- M.sortRelevant(IL.CATEGORIES,ptype,'cat').forEach(c=>{const rel=ptype&&M.projectTypeById(ptype).categories.includes(c.id);h+='<button type="button" class="mod-tile" data-insp="'+c.id+'"><strong>'+esc(lang==='en'?c.nameEn:c.name)+(rel?' ★':'')+'</strong><span>5 '+t('بنود فقط','items only')+(rel?' · '+relBadge:'')+'</span></button>';});
+ const totalItems=IL.TOTAL_ITEMS||IL.CATEGORIES.reduce((n,c)=>n+c.items.length,0);
+ h+='<button type="button" class="mod-tile" data-insp="all"><strong>'+t('فحص شامل','Full inspection')+'</strong><span>'+totalItems+' '+t('بندًا','items')+'</span></button>';
+ M.sortRelevant(IL.CATEGORIES,ptype,'cat').forEach(c=>{const rel=ptype&&M.projectTypeById(ptype).categories.includes(c.id);h+='<button type="button" class="mod-tile" data-insp="'+c.id+'"><strong>'+esc(lang==='en'?c.nameEn:c.name)+(rel?' ★':'')+'</strong><span>'+c.items.length+' '+t('بندًا فقط','items only')+(rel?' · '+relBadge:'')+'</span></button>';});
  h+='</div></div>';
  if(isBasic()){h+=lockedHTML()+'<div id="extrasHome"></div>';}
  else{
@@ -306,7 +370,8 @@ function renderForm(kind,id,data){
   $('modMsg').textContent=t('اتحفظ على جهازك.','Saved on your device.');
   $('modSaved').innerHTML=savedListHTML(key);wireSaved(kind,id,key);};
  wireReport(()=>{const head=projectHeader(lang);const body=kind==='module'?M.buildModuleReport(id,collect(),lang,{savedAt:new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG')}):M.buildDocReport(id,collect(),lang,{savedAt:new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG')});return head?body.split('\n').slice(0,1).join('')+'\n'+head+'\n'+body.split('\n').slice(1).join('\n'):body;},
-  ()=>kind==='module'?M.actionsFromEntry(id,collect()):[]);
+  ()=>kind==='module'?M.actionsFromEntry(id,collect()):[],
+  ()=>formSpec(kind,id,collect()));
  wireSaved(kind,id,key);
  window.scrollTo({top:0});
 }
@@ -320,7 +385,7 @@ function renderInspection(catId){
  const items=lang==='en'?cat.itemsEn:cat.items;
  let h='<div class="card"><div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="modBack">← '+t('رجوع','Back')+'</button></div>'+
   '<h2>'+t('فحص','Inspection')+': '+esc(lang==='en'?cat.nameEn:cat.name)+'</h2>'+
-  '<p class="tagline">'+t('بنود هذا المجال فقط، وتقريره المستقل.','Only this field items, with its own report.')+'</p>'+
+  '<p class="tagline">'+items.length+' '+t('بندًا — بنود هذا المجال فقط، وتقريره المستقل.','items — only this field items, with its own report.')+'</p>'+
   '<label>'+t('الموقع','Site')+'</label><input id="inspSite"><label>'+t('المفتش','Inspector')+'</label><input id="inspBy">'+
   '<label>'+t('التاريخ','Date')+'</label><input id="inspDate" type="date">';
  items.forEach((text,i)=>{
@@ -358,7 +423,11 @@ function renderInspection(catId){
   list.unshift({title:(lang==='en'?cat.nameEn:cat.name)+' — '+$('inspSite').value,
    savedAt:new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG'),data:{answers,report:report()}});
   store[key]=list.slice(0,50);saveStore();$('modMsg').textContent=t('اتحفظ الفحص على جهازك.','Inspection saved on your device.');};
- wireReport(report,collectActs);
+ wireReport(report,collectActs,()=>{
+  const acts={};items.forEach((text,i)=>{if(answers[i]!=='no')return;
+   const box=$('inspAct'+i);const g=n=>box.querySelector('[data-a="'+n+'"]').value;
+   acts[i]={action:g('action'),owner:g('owner'),due:g('due')};});
+  return inspectionSpec(cat,answers,acts,$('inspSite').value,$('inspBy').value,$('inspDate').value);});
  window.scrollTo({top:0});
 }
 function refresh(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';

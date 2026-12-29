@@ -58,6 +58,19 @@ function reportText(){const s=C.packSummary(store.records,today());
 function share(text){if(navigator.share){navigator.share({text}).catch(()=>{});}
  else if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>alert(t('اتنسخ الملف — الصقه في أي مكان.','Copied — paste it anywhere.'))).catch(()=>{});}}
 function photoName(input,cb){const f=input.files&&input.files[0];cb(f?f.name:'');}
+/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
+   plain-text window fallback if the engine is absent or fails, so printing
+   never breaks on a partial offline cache. Text/share paths unchanged. */
+function printReport(txt){const F=window.HSEyeIntlForms;
+ if(F&&F.printDesigned&&F.textToSpec){try{
+  let brand={name:'',logo:''};
+  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
+   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:'consultant',
+   meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
+    dateISO:new Date().toISOString().slice(0,10)}})))return;
+ }catch(e){}}
+ const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(txt)+'</pre>');w.document.close();w.focus();w.print();}}
 function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const root=$('modulesRoot');const s=C.packSummary(store.records,today());
  root.innerHTML='<div class="card"><div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="csBack">← '+t('رجوع','Back')+'</button></div>'+
@@ -81,7 +94,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
   'Deadlines: critical/high 1 day, medium 3 days, low 7 days. A critical observation records an immediate stop-work. This file documents supervision; it grants no legal immunity.')+'</p></div>';
  $('csBack').onclick=()=>{if(window.HSEyeModulesUI)window.HSEyeModulesUI.renderHome();};
  $('csShare').onclick=()=>share(reportText());
- $('csPrint').onclick=()=>{const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(reportText())+'</pre>');w.document.close();w.focus();w.print();}};
+ $('csPrint').onclick=()=>printReport(reportText());
  $('csAdd').onclick=()=>{if(demoFull()){$('csMsg').textContent=t('وصلت لحد النسخة التجريبية (10 سجلات).','Demo limit reached (10 records).');return;}
   photoName($('csPhoto'),name=>{const r=C.recordVisit({photoRef:name,observation:$('csObs').value,location:$('csLoc').value,
    severity:$('csSev').value,requirementRef:$('csRef').value,noticeTo:$('csNotice').value,consultant:$('csConsultant').value});

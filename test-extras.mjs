@@ -1,4 +1,5 @@
 import {createRequire} from 'module';
+import {readFileSync} from 'node:fs';
 const X=createRequire(import.meta.url)('./extras-logic.js');
 let pass=0,fail=0;const ok=(c,n)=>{c?pass++:(fail++,console.log('FAIL',n));};
 const today='2026-12-16',W=X.SAMPLE_WORKERS;
@@ -42,4 +43,20 @@ const enStrings=[X.checkPermit([W[0]],'hot',today,'en').decision,
  X.chemicalStatus(X.SAMPLE_CHEMICALS[2],today,'en').label,
  X.matchChemicalFromLabel('',X.SAMPLE_CHEMICALS,'en').msg].join(' ');
 ok(!/[\u0600-\u06FF]/.test(enStrings),'EN strings zero Arabic');
+
+// expanded reference library (primary/official sources)
+ok(X.REFERENCES.length>=19,'references expanded >=19, got '+X.REFERENCES.length);
+ok(new Set(X.REFERENCES.map(r=>r.id)).size===X.REFERENCES.length,'reference ids unique');
+ok(X.REFERENCES.every(r=>r.code&&r.codeEn&&r.source&&r.keywords&&r.keywords.length),'every reference code+source+keywords');
+for(const [q,id] of [['45001','REF-ISO-45001'],['loto','REF-OSHA-LOTO'],['سقاله','REF-OSHA-SCAFFOLD'],
+ ['ghs','REF-UN-GHS'],['هيئة الخبراء','REF-SA-BOE'],['1926.652','REF-OSHA-EXCAVATION']])
+ ok(X.searchReferences(q,X.REFERENCES).some(r=>r.id===id),'search finds '+id+' via '+q);
+// international-form button on every extras tool, from visible data
+const xjs=readFileSync(new URL('./extras.js',import.meta.url),'utf8');
+for(const pre of ['passport','chem','qr','refs','news'])
+ ok(xjs.includes("intlRowHTML('"+pre+"')")&&xjs.includes("wireIntl('"+pre+"'"),'intl form wired: '+pre);
+ok(xjs.includes('HSEyeIntlForms')&&xjs.includes('printDesigned')&&xjs.includes('wordBytes')&&xjs.includes('excelBytes'),
+ 'intl print/Word/Excel via HSEyeIntlForms');
+ok(xjs.includes('lastGate')&&xjs.includes('currentRefs')&&xjs.includes('currentFeed')&&xjs.includes('lastQr'),
+ 'intl specs read visible state (gate/refs/feed/qr)');
 console.log(`extras: ${pass} PASS, ${fail} FAIL`);process.exit(fail?1:0);

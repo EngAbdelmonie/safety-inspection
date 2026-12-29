@@ -39,5 +39,11 @@ check('two-plans gate: basic locked advanced with explanation+upgrade+legacy rea
 check('two-plans gate: basic project limit 3 + generate/renderForm guards, separate inspection stays', js.includes('list.length>=3') && js.includes('if(isBasic())return 0') && js.includes('if(isBasic()){const root') && js.includes('renderInspection'));
 check('two-plans gate: advanced UIs not mounted on basic, phase-zero continuity stays', js.includes('if(!isBasic()){') && js.includes('HSEyePhaseZeroUI') && js.includes('HSEyeOwnFormUI'));
 check('two-plans gate: no module deleted (8 modules + docs library intact)', M.MODULES.length===8 && M.DOCUMENTS.length>=30 && js.includes('HSEyeRiskAssessmentUI') && js.includes('HSEyeConsultantUI'));
+
+const IL = require('./inspection-logic.js');
+check('inspection counts actual: 12 fields x 15 = 180', IL.CATEGORIES.length===12 &&
+ IL.CATEGORIES.every(c=>c.items.length===15&&c.itemsEn.length===15) && IL.TOTAL_ITEMS===180);
+check('tiles use dynamic counts, no stale 5/60', js.includes('totalItems') &&
+ js.includes('c.items.length') && !js.includes("<span>60 ") && !js.includes("<span>5 "));
 console.log(fails ? ('FAILURES: ' + fails) : 'ALL MODULE TESTS PASSED');
 process.exit(fails ? 1 : 0);

@@ -70,10 +70,15 @@ const read=f=>fs.readFileSync(new URL('./'+f,import.meta.url),'utf8');
 const idx=read('index.html'),mods=read('modules.js'),sw=read('sw.js'),sales=read('sales/features/index.html')+read('sales/en/features/index.html'),ui=read('own-form.js');
 t('index loads logic+ui',idx.includes('own-form-logic.js')&&idx.includes('own-form.js'));
 t('modules mounts own form',mods.includes('HSEyeOwnFormUI'));
-t('sw precaches own form v14',sw.includes('v54-no-cover-no-clip')&&sw.includes('./own-form.js')&&sw.includes('./own-form-logic.js'));
+t('sw precaches own form v14',sw.includes('v58-intl-forms-dashboard-camera')&&sw.includes('./own-form.js')&&sw.includes('./own-form-logic.js'));
 t('sales own-form ar+en',sales.includes('مستندات قابلة للملء')&&sales.includes('Fillable documents'));
 t('prices unchanged',read('sales/pricing/index.html').includes('1,499')&&read('sales/pricing/index.html').includes('249')&&read('sales/pricing/index.html').includes('69'));
 t('ui demo caps wired',ui.includes('canAddTemplate')&&ui.includes('canFill')&&ui.includes('stampDocumentXml'));
 t('ui file stays on device',ui.includes('indexedDB')&&!ui.includes('fetch('));
+
+t('intl completeness report wired',ui.includes('completenessSpec')&&ui.includes('ofIntlShow')&&
+ ui.includes('HSEyeIntlForms')&&ui.includes('printDesigned')&&ui.includes('wordBytes')&&ui.includes('excelBytes'));
+t('intl completeness from visible fields, empty never invented',
+ ui.includes('collectValues()')&&ui.includes('F.completeness(fields)'));
 console.log(`own-form: ${pass}/${pass+fail} passed`);
 process.exit(fail?1:0);

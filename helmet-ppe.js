@@ -36,6 +36,19 @@ function labelsHtml(){const rows=H.labelRows(store.codes);
   '<div style="font-size:18px">'+esc(r.kind==='vest'?t('سترة','Vest'):t('خوذة','Helmet'))+
   (r.employeeNo?' · '+esc(r.employeeNo):'')+'</div>'+
   '<div style="font-size:13px;color:#555">'+esc(r.qrPayload)+'</div></div>').join('')+'</body></html>';}
+/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
+   plain-text window fallback if the engine is absent or fails, so printing
+   never breaks on a partial offline cache. Text/share paths unchanged. */
+function printReport(txt){const F=window.HSEyeIntlForms;
+ if(F&&F.printDesigned&&F.textToSpec){try{
+  let brand={name:'',logo:''};
+  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
+   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:'helmet-ppe',
+   meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
+    dateISO:new Date().toISOString().slice(0,10)}})))return;
+ }catch(e){}}
+ const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;word-break:break-word;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(txt)+'</pre>');w.document.close();w.focus();w.print();}}
 function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const a=H.accuracy(store.list);
  $('modulesRoot').innerHTML='<div class="card"><div class="row"><button type="button" class="small alt" id="hpBack">← '+t('رجوع','Back')+'</button></div>'+
@@ -136,8 +149,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
   if(!r.ok){alert(t('لازم دليل صورة بعد للإغلاق.','After-photo evidence is required to close.'));return;}
   store.list[i]=r.suggestion;save();render();});
  $('hpShare').onclick=()=>share(H.reportText(store.list,store.codes,{demo:isDemo(),lang}));
- $('hpPrint').onclick=()=>printHtml('<pre style="font-family:sans-serif;white-space:pre-wrap;word-break:break-word;direction:'+(lang==='en'?'ltr':'rtl')+'">'+
-  esc(H.reportText(store.list,store.codes,{demo:isDemo(),lang}))+'</pre>');
+ $('hpPrint').onclick=()=>printReport(H.reportText(store.list,store.codes,{demo:isDemo(),lang}));
  $('cdGen').onclick=()=>{const code=H.nextCode(store.codes,$('cdKind').value==='vest'?'VST':'HLM');
   const r=H.assign(store.codes,{code,name:$('cdName').value,employeeNo:$('cdNo').value,
    kind:$('cdKind').value,assignedDate:new Date().toISOString().slice(0,10)});

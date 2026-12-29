@@ -40,9 +40,11 @@ check('annex/logos/signature not hidden by print CSS',
   !/(#attAnnexWrap|#attLogos|\.att-sign|#reportBrand)\{[^}]*display:none!important/.test(html));
 
 /* module document print: document text only */
-check('module print shows #modReport only, form/saved hidden',
-  html.includes('.panel[data-panel="modules"] #modulesRoot .card>*:not(#modReport){display:none!important}') &&
-  html.includes('.panel[data-panel="modules"] #modReport{display:block!important'));
+check('module print shows designed #modFormDoc only, form/saved/text hidden',
+  html.includes('.panel[data-panel="modules"] #modulesRoot .card>*:not(#modFormDoc):not(.ifx-wrap){display:none!important}') &&
+  html.includes('.panel[data-panel="modules"] #modFormDoc') &&
+  html.includes('.panel[data-panel="modules"] #modReport{display:none!important}') &&
+  html.includes('.card:has(.ifx) pre{display:none!important}'));
 
 /* every print button inventoried and scoped */
 check('main print buttons scoped via print-report class + afterprint cleanup',
@@ -51,12 +53,31 @@ check('main print buttons scoped via print-report class + afterprint cleanup',
   html.includes("$('printBtn2').addEventListener('click',doPrint)"));
 check('module print button scoped via print-module class',
   mods.includes("classList.add('print-module')") && mods.includes("$('modPrint').onclick"));
-for (const [f, id] of [['consultant.js', 'csPrint'], ['critical-controls.js', 'ccPrint'], ['fitness-readiness.js', 'frPrint']]) {
+/* text-window modules: designed A4 first (intl-forms textToSpec ->
+   printDesigned), plain-text window only as fallback if engine absent */
+for (const [f, id] of [['consultant.js', 'csPrint'], ['critical-controls.js', 'ccPrint'],
+    ['fitness-readiness.js', 'frPrint'], ['competency.js', 'cpPrint'], ['ppe.js', 'ppePrint'],
+    ['company-manual.js', 'cmPrint'], ['saudi-obligations.js', 'soPrint'], ['safe-hours.js', 'shPrint'],
+    ['hazard-reference.js', 'hrPrint'], ['helmet-ppe.js', 'hpPrint'], ['photo-draft.js', 'pdPrint'],
+    ['wellness.js', 'welPrint']]) {
   const src = read(f);
-  check(f + ' print opens report-text-only window (no app/settings)',
-    src.includes("id=\"" + id + "\"") && src.includes("window.open('','_blank')") &&
-    src.includes('esc(reportText())') && !src.includes('geminiKey'));
+  check(f + ' print: designed engine first, text fallback, no app/settings',
+    src.includes('id="' + id + '"') &&
+    src.includes('window.HSEyeIntlForms') && src.includes('F.printDesigned(F.textToSpec(txt') &&
+    src.includes("window.open('','_blank')") && src.includes('esc(txt)') &&
+    !src.includes('geminiKey'));
 }
+check('hazard-reference egypt print also designed (eoPrint via printText id)',
+  read('hazard-reference.js').includes("'egypt-obligations'") &&
+  read('hazard-reference.js').includes('id="eoPrint"'));
+check('helmet label sheet stays HTML print (not textToSpec)',
+  read('helmet-ppe.js').includes("$('cdLabels').onclick=()=>printHtml(labelsHtml())"));
+check('camera-model script after all module scripts in index',
+  html.indexOf('<script src="camera-model.js"></script>') >
+    html.indexOf('<script src="dashboard.js"></script>') &&
+  html.indexOf('<script src="camera-model.js"></script>') >
+    html.indexOf('<script src="risk-assessment.js"></script>'));
+check('sw precaches camera-model.js', sw.includes("'./camera-model.js'"));
 check('exactly 6 print buttons in app',
   ['printBtn"', 'printBtn2"', 'modPrint', 'csPrint', 'ccPrint', 'frPrint']
     .every(id => (html + mods + read('consultant.js') + read('critical-controls.js') + read('fitness-readiness.js')).includes(id)));
@@ -92,7 +113,7 @@ check('buildReportHtml exported with OBS findings + approval chain + demo stamp'
 check('buildReportHtml escapes user input (no raw injection path)',
   logic.includes('function escHtml') && logic.includes('escHtml(m[1])') &&
   logic.includes('escHtml(String(notes).trim())'));
-check('sw cache bumped v54-no-cover-no-clip', sw.includes('safety-inspection-v54-no-cover-no-clip'));
+check('sw cache bumped v58-intl-forms-dashboard-camera', sw.includes('safety-inspection-v58-intl-forms-dashboard-camera'));
 
 console.log(fails ? ('FAILURES: ' + fails + '/' + total) : ('ALL PRINT TESTS PASSED (' + total + '/' + total + ')'));
 process.exit(fails ? 1 : 0);

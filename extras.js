@@ -29,6 +29,180 @@ function wireBack(){const b=$('xBack');if(b)b.onclick=()=>{if(window.HSEyeModule
 function shareReport(text){
  if(navigator.share){navigator.share({text}).catch(()=>{});}
  else if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>alert(t('اتنسخ التقرير — الصقه في أي مكان.','Report copied — paste it anywhere.'))).catch(()=>{});}}
+
+/* ---------- International form (HSEyeIntlForms) from visible data ----------
+   Every extras tool gets: show designed form / print A4 / Word / Excel,
+   built only from the data that tool is already showing on screen. */
+let lastGate=null,lastQr=null,lastLabel=null,currentRefs=null,currentFeed=null;
+function intlMeta(){let brand={name:'',logo:''},project={};
+ if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
+  if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+ try{const m=JSON.parse(localStorage.getItem('hseye-modules-v7')||'{}');
+  project=(m.projects||[]).find(x=>x.id===m.activeProjectId)||(m.projects||[])[0]||{};}catch(e){}
+ return{project,meta:{company:brand.name||project.company||'',
+  logoUrl:brand.logo||undefined,demo:isDemo(),dateISO:today()}};}
+function intlSpec(id,title,sections,wide){const u=intlMeta();
+ return{lang,kind:'text',id,title,sections,wide:!!wide,project:u.project,meta:u.meta};}
+function intlRowHTML(prefix){return '<div class="row"><button type="button" class="small" id="'+prefix+'IntlShow">'+
+ t('نموذج دولي','International form')+'</button>'+
+ '<button type="button" class="small alt" id="'+prefix+'IntlPrint">'+t('طباعة A4','Print A4')+'</button>'+
+ '<button type="button" class="small alt" id="'+prefix+'IntlWord">Word</button>'+
+ '<button type="button" class="small alt" id="'+prefix+'IntlExcel">Excel</button></div>'+
+ '<div id="'+prefix+'IntlDoc" style="display:none"></div><p class="note" id="'+prefix+'IntlMsg"></p>';}
+function downloadIntlBlob(name,bytes,type){const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);}
+function wireIntl(prefix,getSpec){
+ const F=()=>window.HSEyeIntlForms;
+ const msg=m=>{const el=$(prefix+'IntlMsg');if(el)el.textContent=m;};
+ const unavailable=()=>msg(t('النموذج الدولي غير متاح على هذا الجهاز الآن.','The international form is not available on this device right now.'));
+ const show=$(prefix+'IntlShow');if(!show)return;
+ show.onclick=()=>{if(!F())return unavailable();const spec=getSpec();if(!spec)return;
+  const doc=$(prefix+'IntlDoc');doc.innerHTML=F().render(spec);doc.style.display='block';
+  doc.scrollIntoView({behavior:'smooth',block:'start'});};
+ const pr=$(prefix+'IntlPrint');if(pr)pr.onclick=()=>{if(!F()||!F().printDesigned)return unavailable();
+  const spec=getSpec();if(spec&&!F().printDesigned(spec))
+   msg(t('تعذر فتح نافذة الطباعة — اسمح بالنوافذ المنبثقة أو اعرض النموذج واطبعه من المتصفح.','Could not open the print window — allow pop-ups, or show the form and print from the browser.'));};
+ const wd=$(prefix+'IntlWord');if(wd)wd.onclick=()=>{if(!F())return unavailable();
+  const spec=getSpec();if(!spec)return;const w=F().wordBytes(spec);
+  downloadIntlBlob(w.filename,w.bytes,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');};
+ const xl=$(prefix+'IntlExcel');if(xl)xl.onclick=()=>{if(!F()||!window.HSEyeExcel)return unavailable();
+  const spec=getSpec();if(!spec)return;const x=F().excelBytes(spec,window.HSEyeExcel);
+  if(!x)return unavailable();
+  downloadIntlBlob(x.filename,x.bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');};}
+const dash=v=>String(v==null||v===''?'—':v);
+function passportSpec(){
+ const alerts=X.expiryAlerts(store.workers,today(),lang);
+ const rows=store.workers.map(w=>{const med=X.docStatus(w.medical,today());
+  const medTxt=!w.medical||!w.medical.expiry?t('لا لياقة مسجلة','No fitness on record')
+   :(w.medical.expiry+' · '+(med.state==='expired'?t('منتهية','Expired'):med.state==='expiring'?t('قريبة الانتهاء','Expiring soon'):t('سارية','Valid')));
+  return[dash(nm(w)),dash(w.id)+(w.sample?' ('+t('عينة افتراضية','sample')+')':''),
+   dash(lang==='en'?(w.jobEn||w.job):w.job),medTxt,
+   (w.certs||[]).map(c=>{const st=X.docStatus(c,today());
+    return (X.CERT_LABELS[c.code]?X.CERT_LABELS[c.code][lang]:c.code)+' '+c.expiry+
+     (st.state==='expired'?' ⛔':st.state==='expiring'?' ⚠':' ✓');}).join(' · ')||'—'];});
+ const sections=[{type:'fields',title:t('الملخص','Summary'),pairs:[
+   {label:t('العمال','Workers'),value:String(store.workers.length)},
+   {label:t('تنبيهات الانتهاء','Expiry alerts'),value:String(alerts.length),
+    chip:alerts.length?{text:String(alerts.length),chip:'high'}:null},
+   {label:t('التاريخ','Date'),value:today()}]},
+  {type:'table',title:t('جواز السلامة — العمال وشهاداتهم ولياقتهم','Safety passport — workers, certificates and fitness'),
+   headers:[t('العامل','Worker'),t('الكود','Code'),t('الوظيفة','Job'),t('اللياقة الطبية','Medical fitness'),t('الشهادات','Certificates')],rows}];
+ if(alerts.length)sections.push({type:'table',title:t('تنبيهات الانتهاء (60/30/7)','Expiry alerts (60/30/7)'),
+  headers:[t('العامل','Worker'),t('المستند','Document'),t('المستوى','Level'),t('الأيام','Days')],
+  rows:alerts.map(a=>[a.worker,a.doc,a.level,String(a.days)])});
+ if(lastGate)sections.push({type:'table',
+  title:t('قرار بوابة التصريح','Permit gate decision')+' — '+lastGate.typeLabel+' · '+lastGate.date+' · '+lastGate.decision,
+  headers:[t('العامل','Worker'),t('الحالة','Status'),t('أسباب الحظر','Blocking reasons'),t('تنبيهات','Warnings')],
+  rows:lastGate.results.map(r=>[r.worker,
+   {text:r.allowed?t('مسموح','Allowed'):t('محظور','Blocked'),chip:r.allowed?'low':'extreme'},
+   r.reasons.join('\n')||'—',r.warnings.join('\n')||'—'])});
+ if(store.audit&&store.audit.length)sections.push({type:'table',title:t('سجل تدقيق البوابة','Gate audit log'),
+  headers:[t('الوقت','Time'),t('النوع','Type'),t('القرار','Decision')],
+  rows:store.audit.slice(0,8).map(a=>[a.at.slice(0,16).replace('T',' '),
+   X.PERMIT_REQUIREMENTS[a.type]?X.PERMIT_REQUIREMENTS[a.type].label[lang]:a.type,
+   {text:a.issuable?t('يُصدر التصريح','Permit may be issued'):t('محظور — لا يُصدر التصريح','BLOCKED — permit must not be issued'),
+    chip:a.issuable?'low':'extreme'}])});
+ sections.push({type:'note',title:t('قاعدة البوابة','Gate rule'),
+  text:t('عامل واحد بشهادة ناقصة أو منتهية أو لياقة منتهية يحظر التصريح كله — لا يوجد تجاوز داخل البرنامج.',
+   'One worker with a missing/expired certificate or expired fitness blocks the whole permit — there is no override in the app.')});
+ return intlSpec('passport',t('جواز السلامة الرقمي وبوابة التصريح','Digital safety passport and permit gate'),sections,true);}
+function chemicalsSpec(){
+ const rows=store.chemicals.map(c=>{const st=X.chemicalStatus(c,today(),lang);
+  return[dash(nm(c)),dash(c.id)+(c.sample?' ('+t('عينة افتراضية','sample')+')':''),
+   dash(loc(c)),dash([c.qty,lang==='en'?(c.unitEn||c.unit):c.unit].filter(Boolean).join(' ')),
+   dash(lang==='en'?(c.containerEn||c.container):c.container),
+   {text:st.label,chip:st.code==='ok'?'low':st.code==='missing'?'extreme':'high'},
+   dash(c.sdsRef),dash(c.sdsReviewDate),
+   'https://engabdelmonie.github.io/safety-inspection/#chemical/'+c.id];});
+ return intlSpec('chemicals',t('سجل الكيماويات','Chemical register'),[
+  {type:'fields',title:t('الملخص','Summary'),pairs:[
+   {label:t('المواد المسجلة','Registered substances'),value:String(store.chemicals.length)},
+   {label:t('بلا صحيفة مورد — لا استخدام','Without supplier sheet — do not use'),
+    value:String(store.chemicals.filter(c=>!c.sdsRef).length)},
+   {label:t('التاريخ','Date'),value:today()}]},
+  {type:'table',title:t('المواد وبطاقاتها ومراجع صحائف مورديها','Substances, cards and supplier-sheet references'),
+   headers:[t('المادة','Substance'),t('الكود','Code'),t('المكان','Location'),t('الكمية','Quantity'),
+    t('العبوة','Container'),t('الحالة','Status'),t('مرجع صحيفة المورد SDS','Supplier SDS reference'),
+    t('مراجعة الصحيفة','SDS review'),t('رابط البطاقة','Card link')],rows},
+  {type:'note',title:t('قاعدة الصحيفة','Sheet rule'),
+   text:t('الاحتياطات والإسعافات ومهمات الوقاية تُنقل حرفيًا من صحيفة المورد؛ البرنامج لا يؤلف صحيفة ولا يصنف مادة، وبلا صحيفة: لا استخدام.',
+    'Precautions, first aid and PPE are copied verbatim from the supplier sheet; the app never authors a sheet or classifies a substance, and without a sheet: do not use.')}],true);}
+function qrSpec(){
+ const pairs=[{label:t('نص الرمز/الرابط المدخل','Code/link text entered'),
+   value:dash(($('qrText')||{}).value)},
+  {label:t('نص الملصق المقروء','Label text read'),value:dash(($('labelText')||{}).value)},
+  {label:t('سجلات قابلة للمسح','Scannable records'),
+   value:t('كيماويات ','Chemicals ')+store.chemicals.length+' · '+
+    t('معدات ','Equipment ')+store.equipment.length+' · '+
+    t('عمال ','Workers ')+store.workers.length+' · '+
+    t('مراجع ','References ')+X.REFERENCES.length}];
+ const sections=[{type:'fields',title:t('المدخل الظاهر','Visible input'),pairs}];
+ if(lastQr){const r=lastQr;
+  if(r.found){const it=r.item;const rows=[[t('النوع','Type'),r.type],
+    [t('الكود','Code'),dash(it.id)],[t('الاسم','Name'),dash(nm(it)||it.code||it.id)]];
+   if(r.type==='chemical'){const st=X.chemicalStatus(it,today(),lang);
+    rows.push([t('المكان','Location'),dash(loc(it))],[t('الحالة','Status'),st.label],
+     [t('صحيفة المورد','Supplier sheet'),dash(it.sdsRef)]);}
+   else if(r.type==='equipment')rows.push([t('المكان','Location'),dash(loc(it))],
+    [t('آخر فحص','Last inspection'),dash(it.lastInspection)],
+    [t('الفحص التالي','Next inspection'),dash(it.nextInspection)]);
+   else if(r.type==='worker')rows.push([t('الوظيفة','Job'),dash(lang==='en'?(it.jobEn||it.job):it.job)],
+    [t('اللياقة حتى','Fitness until'),dash(it.medical&&it.medical.expiry)],
+    [t('الشهادات','Certificates'),(it.certs||[]).map(c=>
+      (X.CERT_LABELS[c.code]?X.CERT_LABELS[c.code][lang]:c.code)+' '+c.expiry).join(' · ')||'—']);
+   else if(r.type==='reference')rows.push(
+    [t('العنوان','Title'),dash(lang==='en'?it.titleEn:it.title)],
+    [t('المصدر','Source'),dash(lang==='en'?(it.sourceEn||it.source):it.source)],
+    [t('التاريخ','Date'),dash(it.date)],[t('الرابط','Link'),dash(it.url)]);
+   sections.push({type:'table',title:t('نتيجة المسح','Scan result'),
+    headers:[t('البند','Item'),t('التفصيل','Detail')],rows});}
+  else sections.push({type:'note',title:t('نتيجة المسح','Scan result'),
+   text:(r.msg||t('غير معروف','Unknown'))+(r.raw?'\n'+r.raw:'')});}
+ else sections.push({type:'note',title:t('نتيجة المسح','Scan result'),
+  text:t('لا نتيجة مسح بعد — امسح رمزًا أو الصق نصه ثم اعرض التفاصيل، وبعدها يخرج النموذج بالنتيجة الظاهرة.',
+   'No scan result yet — scan a code or paste its text and show details; the form then carries the visible result.')});
+ if(lastLabel){const r=lastLabel;
+  sections.push({type:'table',title:t('مطابقة ملصق العبوة','Container-label match'),
+   headers:[t('البند','Item'),t('التفصيل','Detail')],
+   rows:[[t('النتيجة','Result'),r.msg],
+    ...(r.found?[[t('المادة','Substance'),dash(nm(r.item))],
+     [t('الكود','Code'),dash(r.item.id)],[t('الثقة','Confidence'),r.confidence+'%'],
+     [t('المكان','Location'),dash(loc(r.item))],
+     [t('صحيفة المورد','Supplier sheet'),dash(r.sds.ref||r.sds.msg)]]:[])]});}
+ return intlSpec('qr',t('قارئ QR والكاميرا الذكية — نتيجة الفحص','QR reader and smart camera — check result'),sections);}
+function refsSpec(){
+ const list=currentRefs||X.REFERENCES;
+ return intlSpec('references',t('البحث المرجعي — النتائج الظاهرة','Reference search — visible results'),[
+  {type:'fields',title:t('البحث','Search'),pairs:[
+   {label:t('كلمة البحث','Search term'),value:dash(($('refQ')||{}).value)},
+   {label:t('النتائج الظاهرة','Visible results'),value:String(list.length)},
+   {label:t('كل المراجع','All references'),value:String(X.REFERENCES.length)}]},
+  {type:'table',title:t('المراجع ومصادرها الرسمية','References and their official sources'),
+   headers:[t('الكود/البند','Code/clause'),t('العنوان','Title'),t('المصدر','Source'),
+    t('التاريخ','Date'),t('الدولة','Country'),t('الدرس لموقعك','Lesson for your site'),t('الرابط الرسمي','Official link')],
+   rows:list.map(r=>[dash(lang==='en'?(r.codeEn||r.code):r.code),
+    dash(lang==='en'?r.titleEn:r.title),
+    dash(lang==='en'?(r.sourceEn||r.source):r.source),dash(r.date),dash(r.country),
+    dash(lang==='en'?r.lessonEn:r.lesson),dash(r.url)])},
+  {type:'note',title:t('حد المرجع','Reference limit'),
+   text:t('النص القانوني يبقى في مصدره الرسمي لا عندنا — الملخصات بكلماتنا والرابط يوصلك للأصل.',
+    'Legal text stays at its official source, not with us — summaries are in our words and the link reaches the original.')}],true);}
+function newsSpec(){
+ const fresh=X.feedFreshness(X.FEED,today(),lang);
+ const list=currentFeed||X.filterFeed(X.FEED,{});
+ return intlSpec('news',t('حوادث ودروس وأخبار السلامة — الظاهر الآن','Incidents, lessons and safety news — currently shown'),[
+  {type:'fields',title:t('الملخص','Summary'),pairs:[
+   {label:t('العناصر الظاهرة','Visible items'),value:String(list.length)},
+   {label:t('آخر تحديث','Latest'),value:fresh.latest},
+   {label:t('حالة القسم','Section status'),value:fresh.msg}]},
+  {type:'table',title:t('الحوادث والأخبار ودروسها','Incidents, news and their lessons'),
+   headers:[t('التاريخ','Date'),t('العنوان','Title'),t('المصدر','Source'),t('الدولة','Country'),
+    t('الدرس لموقعك','Lesson for your site'),t('المصدر الرسمي','Official source')],
+   rows:list.map(i=>[i.date,dash(lang==='en'?i.titleEn:i.title),
+    dash(lang==='en'?(i.sourceEn||i.source):i.source),dash(i.country),
+    dash(lang==='en'?i.lessonEn:i.lesson),dash(i.url)])}],true);}
+
 /* ---------- Home tiles (mounted inside modules home) ---------- */
 function mountHome(el){if(!el)return;lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const alerts=X.expiryAlerts(store.workers,today(),lang).length;
@@ -89,6 +263,7 @@ function wireGate(prefix){let lastText='';
    t('النوع: ','Type: ')+X.PERMIT_REQUIREMENTS[type].label[lang],t('التاريخ: ','Date: ')+today(),r.decision];
   r.results.forEach(x=>{lines.push('- '+x.worker+': '+(x.allowed?t('مسموح','allowed'):t('محظور','blocked')));
    x.reasons.forEach(s=>lines.push('   ⛔ '+s));x.warnings.forEach(s=>lines.push('   ⚠ '+s));});
+  lastGate={typeLabel:X.PERMIT_REQUIREMENTS[type].label[lang],date:today(),decision:r.decision,results:r.results};
   lastText=lines.join('\n')+stamp();
   $(prefix+'Result').innerHTML='<div class="rec-card"><p><strong>'+esc(r.decision)+'</strong></p>'+
    r.results.map(x=>'<p>'+esc(x.worker)+': '+(x.allowed?'✓ '+t('مسموح','allowed'):'⛔ '+t('محظور','blocked'))+
@@ -109,10 +284,10 @@ function renderPassport(){const root=$('modulesRoot');
   '<label>'+t('شهادة','Certificate')+'</label><select id="wCert">'+Object.keys(X.CERT_LABELS).map(k=>'<option value="'+k+'">'+esc(X.CERT_LABELS[k][lang])+'</option>').join('')+'</select>'+
   '<label>'+t('انتهاء الشهادة','Certificate expiry')+'</label><input id="wCertExp" type="date">'+
   '<div class="row"><button type="button" id="wAdd">'+t('حفظ العامل','Save worker')+'</button></div><p class="note" id="wMsg"></p>'+
-  gateHTML('gate')+
+  intlRowHTML('passport')+gateHTML('gate')+
   (store.audit.length?'<h3>'+t('سجل تدقيق البوابة','Gate audit log')+'</h3>'+store.audit.slice(0,8).map(a=>'<p class="meta">'+esc(a.at.slice(0,16).replace('T',' '))+' — '+esc(X.PERMIT_REQUIREMENTS[a.type]?X.PERMIT_REQUIREMENTS[a.type].label[lang]:a.type)+': '+(a.issuable?t('يُصدر التصريح','Permit may be issued'):t('محظور — لا يُصدر التصريح','BLOCKED — permit must not be issued'))+'</p>').join(''):'')+
   '</div>';
- wireBack();wireGate('gate');
+ wireBack();wireGate('gate');wireIntl('passport',passportSpec);
  root.querySelectorAll('[data-delw]').forEach(b=>b.onclick=()=>{store.workers=store.workers.filter(w=>w.id!==b.dataset.delw);save();renderPassport();});
  $('wAdd').onclick=()=>{if(demoFull()){$('wMsg').textContent=t('وصلت لحد النسخة التجريبية (10 سجلات).','Demo limit reached (10 records).');return;}
   const name=$('wName').value.trim();if(!name){$('wMsg').textContent=t('اكتب اسم العامل أولًا.','Enter the worker name first.');return;}
@@ -133,7 +308,7 @@ function chemCard(c){const st=X.chemicalStatus(c,today(),lang);
 function renderChemicals(){const root=$('modulesRoot');
  root.innerHTML='<div class="card">'+backBtn()+'<h2>🧪 '+t('سجل الكيماويات العربي','Chemical register')+'</h2>'+
   '<p class="tagline">'+t('كل عبوة — خاصة المنقولة بلا ملصق — لها بطاقة عربية ومرجع صحيفة موردها. الاحتياطات والإسعافات ومهمات الوقاية تُنقل حرفيًا من صحيفة المورد عند الإدخال؛ البرنامج لا يؤلف صحيفة ولا يصنف مادة.',
-   'Every container — especially decanted unlabelled ones — gets an Arabic card and its supplier-sheet reference. Precautions, first aid and PPE are copied verbatim from the supplier sheet; the app never authors a sheet or classifies a substance.')+'</p>'+demoNote()+
+   'Every container — especially decanted unlabelled ones — gets an Arabic card and its supplier-sheet reference. Precautions, first aid and PPE are copied verbatim from the supplier sheet; the app never authors a sheet or classifies a substance.')+'</p>'+demoNote()+intlRowHTML('chem')+
   store.chemicals.map(chemCard).join('')+
   '<h3>'+t('إضافة مادة','Add substance')+'</h3>'+
   '<label>'+t('اسم المادة كما على عبوة المورد','Substance name as on the supplier container')+'</label><input id="cName">'+
@@ -142,7 +317,7 @@ function renderChemicals(){const root=$('modulesRoot');
   '<label>'+t('مرجع صحيفة سلامة المورد SDS','Supplier SDS reference')+'</label><input id="cSds">'+
   '<label>'+t('تاريخ مراجعة الصحيفة','SDS review date')+'</label><input id="cSdsDate" type="date">'+
   '<div class="row"><button type="button" id="cAdd">'+t('حفظ المادة','Save substance')+'</button></div><p class="note" id="cMsg"></p></div>';
- wireBack();
+ wireBack();wireIntl('chem',chemicalsSpec);
  root.querySelectorAll('[data-delchem]').forEach(b=>b.onclick=()=>{store.chemicals=store.chemicals.filter(c=>c.id!==b.dataset.delchem);save();renderChemicals();});
  root.querySelectorAll('[data-sharechem]').forEach(b=>b.onclick=()=>{const c=store.chemicals.find(x=>x.id===b.dataset.sharechem);
   const st=X.chemicalStatus(c,today(),lang);
@@ -184,9 +359,9 @@ function renderQr(){const root=$('modulesRoot');let stream=null;
   '<input type="file" id="labelPhoto" accept="image/*" capture="environment">'+
   '<label>'+t('نص الملصق المقروء','Label text read')+'</label><textarea id="labelText" rows="2"></textarea>'+
   '<div class="row"><button type="button" id="labelGo">'+t('طابِق مع السجل','Match against register')+'</button></div>'+
-  '<div id="labelResult"></div><p class="note" id="qrMsg"></p></div>';
- wireBack();
- const show=r=>{$('qrResult').innerHTML=resultHTML(r);
+  '<div id="labelResult"></div><p class="note" id="qrMsg"></p>'+intlRowHTML('qr')+'</div>';
+ wireBack();wireIntl('qr',qrSpec);
+ const show=r=>{lastQr=r;$('qrResult').innerHTML=resultHTML(r);
   const ext=$('qrOpenExt');if(ext)ext.onclick=()=>window.open(r.raw,'_blank','noopener');};
  $('qrGo').onclick=()=>show(X.resolveQr($('qrText').value,db(),lang));
  $('qrCam').onclick=async()=>{const msg=$('qrMsg');
@@ -218,7 +393,7 @@ function renderQr(){const root=$('modulesRoot');let stream=null;
    if(!txt||txt==='UNREADABLE'){msg.textContent=t('لم يُقرأ نص واضح من الصورة — المادة غير معروفة.','No clear text read from the photo — substance unknown.');return;}
    $('labelText').value=txt;msg.textContent=t('اتقرأ الملصق — راجع النص ثم طابِق.','Label read — review the text, then match.');
   }catch(err){msg.textContent=t('تعذرت القراءة — اكتب نص الملصق بنفسك.','Reading failed — type the label text yourself.');}};
- $('labelGo').onclick=()=>{const r=X.matchChemicalFromLabel($('labelText').value,store.chemicals,lang);
+ $('labelGo').onclick=()=>{const r=X.matchChemicalFromLabel($('labelText').value,store.chemicals,lang);lastLabel=r;
   $('labelResult').innerHTML='<div class="rec-card"><p>'+(r.found?'✓':'⛔')+' '+esc(r.msg)+'</p>'+
    (r.found?'<p><strong>'+esc(nm(r.item))+'</strong> <span class="meta">'+esc(r.item.id)+' · '+r.confidence+'%</span></p>'+
     '<p class="meta">'+esc(loc(r.item))+'</p><p>'+esc(r.sds.ref?r.sds.ref:r.sds.msg)+'</p>':'')+'</div>';};}
@@ -232,10 +407,10 @@ function renderRefs(){const root=$('modulesRoot');
  root.innerHTML='<div class="card">'+backBtn()+'<h2>🔎 '+t('البحث المرجعي','Reference search')+'</h2>'+
   '<p class="tagline">'+t('ابحث برقم البند أو اسم المواصفة أو كلمة — النتيجة توصلك للمصدر الرسمي مباشرة، والنص القانوني يبقى في مصدره لا عندنا.',
    'Search by clause number, standard name or keyword — results take you straight to the official source; legal text stays at its source, not with us.')+'</p>'+
-  '<label>'+t('ابحث','Search')+'</label><input id="refQ" placeholder="'+t('مثال: 249 أو SDS أو نظام العمل','e.g. 249, SDS, labour law')+'">'+
+  intlRowHTML('refs')+'<label>'+t('ابحث','Search')+'</label><input id="refQ" placeholder="'+t('مثال: 249 أو SDS أو نظام العمل','e.g. 249, SDS, labour law')+'">'+
   '<div id="refList">'+X.REFERENCES.map(refCard).join('')+'</div></div>';
- wireBack();
- $('refQ').oninput=e=>{const res=X.searchReferences(e.target.value,X.REFERENCES);
+ wireBack();currentRefs=X.REFERENCES;wireIntl('refs',refsSpec);
+ $('refQ').oninput=e=>{const res=X.searchReferences(e.target.value,X.REFERENCES);currentRefs=res;
   $('refList').innerHTML=res.length?res.map(refCard).join('')
    :'<p class="note">'+t('لا نتيجة مؤكدة — جرّب رقم البند أو اسم الجهة الرسمية.','No confirmed result — try the clause number or official body name.')+'</p>';};}
 /* ---------- Incidents & news ---------- */
@@ -250,10 +425,11 @@ function renderNews(){const root=$('modulesRoot');
   '<div class="row"><button type="button" class="small alt" data-feed="all">'+t('الكل','All')+'</button>'+
   '<button type="button" class="small alt" data-feed="incident">'+t('حوادث ودروس','Incidents')+'</button>'+
   '<button type="button" class="small alt" data-feed="law">'+t('قوانين وأخبار','Laws and news')+'</button></div>'+
-  '<div id="feedList">'+X.filterFeed(X.FEED,{}).map(item).join('')+'</div></div>';
- wireBack();
+  intlRowHTML('news')+'<div id="feedList">'+X.filterFeed(X.FEED,{}).map(item).join('')+'</div></div>';
+ wireBack();currentFeed=X.filterFeed(X.FEED,{});wireIntl('news',newsSpec);
  root.querySelectorAll('[data-feed]').forEach(b=>b.onclick=()=>{
-  $('feedList').innerHTML=X.filterFeed(X.FEED,b.dataset.feed==='all'?{}:{category:b.dataset.feed}).map(item).join('');});}
+  currentFeed=X.filterFeed(X.FEED,b.dataset.feed==='all'?{}:{category:b.dataset.feed});
+  $('feedList').innerHTML=currentFeed.map(item).join('');});}
 /* PTW module hook: same hard gate inside the permit form */
 function mountPtwGate(el){if(!el)return;lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  el.innerHTML='<div class="card" style="background:#fff8ec">'+gateHTML('ptwGate')+'</div>';wireGate('ptwGate');}

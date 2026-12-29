@@ -174,9 +174,13 @@
     /* المرفقات آخر شيء في المطبوع: محرر المرفقات مخفي أصلًا بـno-print */
     #attachmentsRoot{margin-top:0}
     .att-annex{break-before:page}
-    /* مستند الوحدة: نص المستند فقط، لا نموذج ولا محفوظات */
-    .panel[data-panel="modules"] #modulesRoot .card>*:not(#modReport){display:none!important}
-    .panel[data-panel="modules"] #modReport{display:block!important;border:0;background:#fff;padding:0;margin:0;font-size:13.5px;line-height:1.85;width:100%}
+    /* مستند الوحدة: النموذج الدولي المصمم فقط، لا نموذج إدخال ولا محفوظات ولا نص مكدس */
+    .panel[data-panel="modules"] #modulesRoot .card>*:not(#modFormDoc):not(.ifx-wrap){display:none!important}
+    .panel[data-panel="modules"] #modFormDoc,.panel[data-panel="modules"] .ifx-wrap{display:block!important;width:100%}
+    .panel[data-panel="modules"] #modReport{display:none!important}
+    /* وحدات خارجية: إذا ظهر النموذج المصمم بجانب pre فالمطبوع هو المصمم فقط */
+    .panel[data-panel="modules"] .card:has(.ifx) pre{display:none!important}
+    .ifx-actions{display:none!important}
   }
   /* مرحلة ٣: شاشة أولى «اليوم في الموقع» — سياق، بطاقة انتباه، زرّا فعل كبيران، ملخص مضغوط */
   .ctx-line{display:flex;align-items:center;gap:8px;width:100%;text-align:start;background:#f0f7f3;border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;margin-bottom:12px;font:inherit;font-size:14px;font-weight:700;color:var(--navy2);cursor:pointer;min-height:48px;box-shadow:var(--shadow)}
@@ -1720,5 +1724,8 @@
 <script src="desktop-sidebar.js"></script>
 <script src="brand-match.js"></script>
 <script src="form-options.js"></script>
+<script src="intl-forms.js"></script>
+<script src="dashboard.js"></script>
+<script src="camera-model.js"></script>
 </body>
 </html>

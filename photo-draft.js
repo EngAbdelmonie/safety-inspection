@@ -24,7 +24,6 @@ const badge=f=>{const s=D.sourceOf(f.originalSource);
   esc(lang==='en'?s.en:s.ar)+' · '+st+'</span>';};
 function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
  else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
-function printHtml(html){const w=window.open('','_blank');if(w){w.document.write(html);w.document.close();w.focus();w.print();}}
 function typeOptions(){const HR=window.HSEyeHazardReference;if(!HR)return '';
  const seen={};return HR.MAP.filter(r=>!seen[r.type]&&(seen[r.type]=1))
   .map(r=>'<option value="'+esc(r.type)+'">'+esc(lang==='en'?r.en:r.ar)+'</option>').join('');}
@@ -66,6 +65,19 @@ function draftCard(d){const p=D.progress(d);const can=D.canApprove(d);
    ' style="font-size:19px;padding:14px 20px">🖊 '+t('اعتماد وتوقيع المسودة','Approve & sign draft')+'</button></div>'+
    (can.ok?'':'<p class="note">'+t('الاعتماد مقفول لحد ما تقرر كل خانة، والخانة الإلزامية لا تُرفض.','Approval stays locked until every field is decided; a required field cannot be rejected.')+'</p>')
    :'')+'</div>';}
+/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
+   plain-text window fallback if the engine is absent or fails, so printing
+   never breaks on a partial offline cache. Text/share paths unchanged. */
+function printReport(txt){const F=window.HSEyeIntlForms;
+ if(F&&F.printDesigned&&F.textToSpec){try{
+  let brand={name:'',logo:''};
+  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
+   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:'photo-draft',
+   meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
+    dateISO:new Date().toISOString().slice(0,10)}})))return;
+ }catch(e){}}
+ const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;word-break:break-word;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(txt)+'</pre>');w.document.close();w.focus();w.print();}}
 function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const a=D.accuracy(store.drafts);
  const speechOK=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
@@ -147,8 +159,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
   if(!r.ok){alert(t('لازم تقرر كل خانة وتكتب اسم المهندس الموقّع.','Decide every field and write the signing engineer name.'));return;}
   store.drafts[i]=r.draft;save();render();});
  $('pdShare').onclick=()=>share(D.reportText(store.drafts,{demo:isDemo(),lang}));
- $('pdPrint').onclick=()=>printHtml('<pre style="font-family:sans-serif;white-space:pre-wrap;word-break:break-word;direction:'+(lang==='en'?'ltr':'rtl')+'">'+
-  esc(D.reportText(store.drafts,{demo:isDemo(),lang}))+'</pre>');
+ $('pdPrint').onclick=()=>printReport(D.reportText(store.drafts,{demo:isDemo(),lang}));
  window.scrollTo({top:0});}
 function mountHome(el){if(!el)return;lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const pending=store.drafts.filter(d=>d.status==='draft').length;

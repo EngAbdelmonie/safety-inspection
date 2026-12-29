@@ -17,6 +17,19 @@ function statusLabel(s){return{compliant:t('ممتثل ✓','Compliant ✓'),par
 function report(){return S.reportText(store.list,today(),{demo:isDemo(),lang:lang});}
 function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
  else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
+/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
+   plain-text window fallback if the engine is absent or fails, so printing
+   never breaks on a partial offline cache. Text/share paths unchanged. */
+function printReport(txt){const F=window.HSEyeIntlForms;
+ if(F&&F.printDesigned&&F.textToSpec){try{
+  let brand={name:'',logo:''};
+  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
+   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:'saudi-obligations',
+   meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
+    dateISO:new Date().toISOString().slice(0,10)}})))return;
+ }catch(e){}}
+ const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(txt)+'</pre>');w.document.close();w.focus();w.print();}}
 function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const d=S.dashboard(store.list,today());
  $('modulesRoot').innerHTML='<div class="card"><div class="row"><button type="button" class="small alt" id="soBack">← '+t('رجوع','Back')+'</button></div>'+
@@ -53,7 +66,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  $('soCsv').onclick=()=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([S.csv(store.list,lang)],{type:'text/csv;charset=utf-8'}));
   a.download='hseye-saudi-obligations.csv';a.click();};
- $('soPrint').onclick=()=>{const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(report())+'</pre>');w.document.close();w.focus();w.print();}};
+ $('soPrint').onclick=()=>printReport(report());
  $('soAdd').onclick=()=>{if(!S.canSave(own().length,!isDemo())){$('soMsg').textContent=t('وصلت لحد النسخة التجريبية (10 تقييمات).','Demo limit reached (10 assessments).');return;}
   const a={obligationId:$('soObl').value,site:$('soSite').value.trim(),status:$('soStatus').value,
    owner:$('soOwner').value.trim(),evidence:$('soEvidence').value.trim(),naReason:$('soNa').value.trim(),

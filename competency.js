@@ -19,6 +19,19 @@ function report(){return C.reportText(store.list,{demo:isDemo(),lang:lang,requir
 function share(txt){if(navigator.share)navigator.share({text:txt}).catch(()=>{});
  else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert(t('اتنسخ التقرير.','Copied.'))).catch(()=>{});}
 const badge=s=>s.level==='green'?'🟢':s.level==='amber'?'🟠':'🔴';
+/* Designed A4 print via the intl-forms engine (textToSpec -> printDesigned);
+   plain-text window fallback if the engine is absent or fails, so printing
+   never breaks on a partial offline cache. Text/share paths unchanged. */
+function printReport(txt){const F=window.HSEyeIntlForms;
+ if(F&&F.printDesigned&&F.textToSpec){try{
+  let brand={name:'',logo:''};
+  if(!isDemo()){try{const b=JSON.parse(localStorage.getItem('hseye-brand')||'null');
+   if(b)brand={name:b.name||'',logo:b.logo||''};}catch(e){}}
+  if(F.printDesigned(F.textToSpec(txt,{lang:lang,id:'competency',
+   meta:{company:brand.name,logoUrl:brand.logo||undefined,demo:isDemo(),
+    dateISO:new Date().toISOString().slice(0,10)}})))return;
+ }catch(e){}}
+ const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(txt)+'</pre>');w.document.close();w.focus();w.print();}}
 function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const rows=C.summary(store.list,store.required);
  $('modulesRoot').innerHTML='<div class="card"><div class="row"><button type="button" class="small alt" id="cpBack">← '+t('رجوع','Back')+'</button></div>'+
@@ -53,7 +66,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  $('cpCsv').onclick=()=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([C.csv(store.list,store.required,lang)],{type:'text/csv;charset=utf-8'}));
   a.download='hseye-competency-practice.csv';a.click();};
- $('cpPrint').onclick=()=>{const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(report())+'</pre>');w.document.close();w.focus();w.print();}};
+ $('cpPrint').onclick=()=>printReport(report());
  $('cpReqSave').onclick=()=>{C.TASKS.forEach(tk=>{const v=Math.floor(Number($('cp_req_'+tk.id).value));
   if(v>=1&&v<=99)store.required[tk.id]=v;});save();render();};
  $('cpAdd').onclick=()=>{if(!C.canSave(own().length,!isDemo())){$('cpMsg').textContent=t('وصلت لحد النسخة التجريبية (10 ممارسات).','Demo limit reached (10 practices).');return;}
