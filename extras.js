@@ -44,6 +44,7 @@ function intlSpec(id,title,sections,wide){const u=intlMeta();
 function intlRowHTML(prefix){return '<div class="row"><button type="button" class="small" id="'+prefix+'IntlShow">'+
  t('نموذج دولي','International form')+'</button>'+
  '<button type="button" class="small alt" id="'+prefix+'IntlPrint">'+t('طباعة A4','Print A4')+'</button>'+
+ '<button type="button" class="small alt" id="'+prefix+'IntlShare">'+t('مشاركة ملف Word','Share Word file')+'</button>'+
  '<button type="button" class="small alt" id="'+prefix+'IntlWord">Word</button>'+
  '<button type="button" class="small alt" id="'+prefix+'IntlExcel">Excel</button></div>'+
  '<div id="'+prefix+'IntlDoc" style="display:none"></div><p class="note" id="'+prefix+'IntlMsg"></p>';}
@@ -61,6 +62,8 @@ function wireIntl(prefix,getSpec){
  const pr=$(prefix+'IntlPrint');if(pr)pr.onclick=()=>{if(!F()||!F().printDesigned)return unavailable();
   const spec=getSpec();if(spec&&!F().printDesigned(spec))
    msg(t('تعذر فتح نافذة الطباعة — اسمح بالنوافذ المنبثقة أو اعرض النموذج واطبعه من المتصفح.','Could not open the print window — allow pop-ups, or show the form and print from the browser.'));};
+ const sh=$(prefix+'IntlShare');if(sh)sh.onclick=()=>{if(!F()||!F().shareDesigned)return unavailable();
+  const spec=getSpec();if(spec)F().shareDesigned(spec);};
  const wd=$(prefix+'IntlWord');if(wd)wd.onclick=()=>{if(!F())return unavailable();
   const spec=getSpec();if(!spec)return;const w=F().wordBytes(spec);
   downloadIntlBlob(w.filename,w.bytes,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');};
