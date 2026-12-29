@@ -6,8 +6,8 @@ const { CATEGORIES, computeScore, buildReport } = L;
 let fails = 0;
 function check(name, cond) { console.log((cond ? 'PASS' : 'FAIL') + ' — ' + name); if (!cond) fails++; }
 
-check('12 categories x 5 items = 60', CATEGORIES.length === 12 && CATEGORIES.every(c => c.items.length === 5));
-check('TOTAL_ITEMS = 60', L.TOTAL_ITEMS === 60);
+check('12 categories x 15 items = 180', CATEGORIES.length === 12 && CATEGORIES.every(c => c.items.length === 15));
+check('TOTAL_ITEMS = 180', L.TOTAL_ITEMS === 180);
 
 const answers = {};
 CATEGORIES.forEach((cat) => cat.items.forEach((_, i) => { answers[cat.id + ':' + i] = 'ok'; }));
@@ -16,27 +16,27 @@ answers['electrical:0'] = 'no';
 answers['lifting:2'] = 'na';
 
 const s = computeScore(answers);
-check('applicable = 59 (one N/A excluded)', s.applicable === 59);
-check('compliant = 57', s.compliant === 57);
-check('percent = 97', s.percent === 97);
-check('answered counts N/A too = 60, complete true', s.answered === 60 && s.complete === true);
+check('applicable = 179 (one N/A excluded)', s.applicable === 179);
+check('compliant = 177', s.compliant === 177);
+check('percent = 99', s.percent === 99);
+check('answered counts N/A too = 180, complete true', s.answered === 180 && s.complete === true);
 
 const actions = {
   'scaffolding:1': { action: 'تحديث بطاقة الفحص', priority: 'عالية', owner: 'مشرف السقالات', due: '2026-12-10' },
   'electrical:0': { action: 'تطبيق بطاقات العزل', priority: 'عالية', owner: 'فني الكهرباء', due: '2026-12-09' }
 };
 const report = buildReport({ site: 'موقع اختبار', date: '2026-12-08', inspector: 'مفتش اختبار' }, answers, 'ملاحظة اختبار', actions);
-check('report has score line', report.includes('97%'));
+check('report has score line', report.includes('99%'));
 check('report lists non-compliant scaffolding item', report.includes('[السقالات] بطاقة فحص السقالة'));
 check('report lists non-compliant electrical item', report.includes('[الكهرباء والعزل (LOTO)] بطاقات عزل وقفل'));
 check('report has disclaimer', report.includes('لا تغني عن اعتماد مهندس سلامة مختص'));
 check('report order: score before details', report.indexOf('النتيجة:') < report.indexOf('التفاصيل حسب القسم:'));
 check('report includes corrective action + owner + due', report.includes('تحديث بطاقة الفحص') && report.includes('مشرف السقالات') && report.includes('2026-12-10'));
 check('report includes risk classification', report.includes('تصنيف الحالة (إرشادي): جيد مع ملاحظات'));
-check('report includes category scores section', report.includes('نتائج الأقسام:') && report.includes('السقالات: 80%'));
+check('report includes category scores section', report.includes('نتائج الأقسام:') && report.includes('السقالات: 93%'));
 
 const cats = L.computeCategoryScores(answers);
-check('category scores: scaffolding 80%, lifting 100% of applicable', cats[0].percent === 80 && cats[1].percent === 100);
+check('category scores: scaffolding 93%, lifting 100% of applicable', cats[0].percent === 93 && cats[1].percent === 100);
 
 check('risk: 100/0 -> ممتاز', L.riskLevel(100, 0).level === 'ممتاز');
 check('risk: 40 -> خطر مرتفع', L.riskLevel(40, 8).level === 'خطر مرتفع');
@@ -53,7 +53,7 @@ const partialReport = buildReport({ site: 'x', date: '', inspector: '' }, { 'sca
 check('partial report flags incomplete inspection', partialReport.includes('تفتيش غير مكتمل'));
 
 /* ===== v3: سجلات الرصد بالكاميرا ===== */
-check('v3: allItems = 60 with sequential indexes', L.allItems().length === 60 && L.allItems()[0].index === 1 && L.allItems()[59].index === 60);
+check('v3: allItems = 180 with sequential indexes', L.allItems().length === 180 && L.allItems()[0].index === 1 && L.allItems()[179].index === 180);
 check('v3: deadline high = +24h', L.deadlineFor('عالية', '2026-12-08T00:00:00.000Z') === '2026-12-09T00:00:00.000Z');
 check('v3: deadline medium = +72h', L.deadlineFor('متوسطة', '2026-12-08T00:00:00.000Z') === '2026-12-11T00:00:00.000Z');
 check('v3: deadline low = +168h', L.deadlineFor('منخفضة', '2026-12-08T00:00:00.000Z') === '2026-12-15T00:00:00.000Z');
@@ -93,7 +93,7 @@ const aiText = 'إليك النتائج:\n```json\n[{"type":"مخالفة","desc
 const parsed = L.parseAiFindings(aiText);
 check('v3: parseAiFindings extracts fenced JSON, 2 valid + 1 rejected', parsed.findings.length === 2 && parsed.rejected === 1 && parsed.error === null);
 check('v3: parseAiFindings maps numeric item 3 to scaffolding:2', parsed.findings[0].itemKey === 'scaffolding:2' && parsed.findings[0].type === 'مخالفة');
-check('v3: parseAiFindings maps numeric item 17 to electrical:1 (flat order after expansion)', parsed.findings[1].itemKey === 'electrical:1');
+check('v3: parseAiFindings maps numeric item 17 to lifting:1 (flat order after expansion)', parsed.findings[1].itemKey === 'lifting:1');
 check('v3: parseAiFindings invalid text -> empty + error, no invented findings', (() => { const p = L.parseAiFindings('لا يوجد JSON هنا'); return p.findings.length === 0 && !!p.error; })());
 check('v3: parseAiFindings accepts Arabic keys', (() => { const p = L.parseAiFindings('[{"نوع":"ملاحظة","وصف":"كابل تالف","خطورة":"متوسطة","بند":"كابلات وتوصيلات بلا تلف وعزل سليم"}]'); return p.findings.length === 1 && p.findings[0].itemKey === 'electrical:1'; })());
 
@@ -107,17 +107,17 @@ check('v3: buildReport without records keeps v2 behavior (no camera section)', !
 
 /* ===== v4: ثنائية اللغة والشكل التجاري ===== */
 import { readFileSync } from 'node:fs';
-check('v4: every category has non-empty EN name and 5 EN items', CATEGORIES.every(c => typeof c.nameEn === 'string' && c.nameEn.trim() && Array.isArray(c.itemsEn) && c.itemsEn.length === 5 && c.itemsEn.every(x => typeof x === 'string' && x.trim())));
+check('v4: every category has non-empty EN name and 15 EN items', CATEGORIES.every(c => typeof c.nameEn === 'string' && c.nameEn.trim() && Array.isArray(c.itemsEn) && c.itemsEn.length === 15 && c.itemsEn.every(x => typeof x === 'string' && x.trim())));
 check('v4: EN category names are the professional HSE terms', CATEGORIES.map(c => c.nameEn).join('|') === 'Scaffolding|Lifting Operations|Confined Spaces|Electrical & LOTO|Housekeeping|Working at Height & Fall Protection|Hot Work & Welding|Excavation & Trenching|Machinery, Tools & Equipment|Chemicals & Hazardous Materials|Fire, Emergency & First Aid|Personal Protective Equipment (PPE)');
 check('v4: catName/itemText switch by language', L.catName(CATEGORIES[0], 'en') === 'Scaffolding' && L.catName(CATEGORIES[0], 'ar') === 'السقالات' && L.itemText(CATEGORIES[3], 0, 'en').includes('Lockout/tagout'));
 check('v4: I18N dictionaries have identical key sets, all values non-empty', (() => { const a = Object.keys(L.I18N.ar).sort(), b = Object.keys(L.I18N.en).sort(); return JSON.stringify(a) === JSON.stringify(b) && a.length >= 100 && a.every(k => String(L.I18N.ar[k]).trim() && String(L.I18N.en[k]).trim()); })());
 check('v4: labels translate (severity/status/priority/type)', L.severityLabel('عالية', 'en') === 'High' && L.statusLabel('مغلقة', 'en') === 'Closed' && L.priorityLabel('منخفضة', 'en') === 'Low' && L.recordTypeLabel({ kind: 'violation', escalated: false, type: 'مخالفة' }, 'en') === 'Violation' && L.recordTypeLabel({ kind: 'observation', escalated: true, type: 'ملاحظة' }, 'en') === 'Violation (Overdue)');
 check('v4: riskLevel in English', L.riskLevel(100, 0, 'en').level === 'Excellent' && L.riskLevel(40, 8, 'en').level === 'High risk' && L.riskLevel(null, 0, 'en').level === 'Not classified');
-check('v4: allItems(en) returns English text/category', (() => { const it = L.allItems('en'); return it.length === 60 && it[0].text.includes('Scaffold base') && it[0].category === 'Scaffolding'; })());
+check('v4: allItems(en) returns English text/category', (() => { const it = L.allItems('en'); return it.length === 180 && it[0].text.includes('Scaffold base') && it[0].category === 'Scaffolding'; })());
 
 const enReport = buildReport({ site: 'Test site', date: '2026-12-08', inspector: 'Test inspector' }, answers, 'Test note', actions, null, null, 'en');
-check('v4: EN report header + sections in English', enReport.includes('Safety Inspection Report') && enReport.includes('Section results:') && enReport.includes('- Scaffolding: 80%'));
-check('v4: EN report score + indicative rating line', enReport.includes('Score: 97%') && enReport.includes('Overall rating (indicative): Good, with observations'));
+check('v4: EN report header + sections in English', enReport.includes('Safety Inspection Report') && enReport.includes('Section results:') && enReport.includes('- Scaffolding: 93%'));
+check('v4: EN report score + indicative rating line', enReport.includes('Score: 99%') && enReport.includes('Overall rating (indicative): Good, with observations'));
 check('v4: EN report lists non-compliant item in English with corrective line', enReport.includes('[Scaffolding] Scaffold inspection tag') && enReport.includes('Corrective action:') && enReport.includes('Priority: High'));
 check('v4: EN report details use English item + Compliant labels', enReport.includes('→ Compliant') && enReport.includes('Earth-leakage protection devices'));
 check('v4: EN report carries the professional disclaimer', enReport.includes('Disclaimer: This tool is an aid for documentation and training.') && enReport.includes('competent safety engineer'));
@@ -140,9 +140,9 @@ check('v4 UI: professional score ring + 3 counters present (phase3: open/overdue
 check('v4 UI: no horizontal scroll guard + SVG tab icons', html.includes('overflow-x:hidden') && (html.match(/<svg/g) || []).length >= 5);
 check('v4 UI: v3 features retained (IDB, SHA-256, Gemini, MediaRecorder)', html.includes('indexedDB') && html.includes('SHA-256') && html.includes('generativelanguage.googleapis.com') && html.includes('MediaRecorder'));
 check('v4→v6: manifest carries the HSEye brand name (English install name per owner English-purity law 2026-12-10)', manifest.name === 'HSEye' && manifest.short_name === 'HSEye');
-check('v8: service worker cache is v52-compact-vertical-menu (local merge, unpublished)', sw.includes("safety-inspection-v52-compact-vertical-menu"));
+check('v8: service worker cache is v53-comprehensive-180-checks (local merge, unpublished)', sw.includes("safety-inspection-v53-comprehensive-180-checks"));
 
-/* ===== v5: توسيع البنود 12 قسمًا × 5 = 60 ===== */
+/* ===== v5: توسيع البنود 12 قسمًا × 15 = 180 ===== */
 const V4_ORIGINAL = {
   scaffolding: ['قاعدة السقالة ثابتة على أرض مستوية ومثبتة جيدًا','بطاقة فحص السقالة (حمراء/خضراء) محدثة ومعلقة','حواجز حماية ومنصات عمل كاملة بلا فتحات خطرة','وسيلة صعود آمنة (سلم مثبت) ولا يُتسلق على الإطار'],
   lifting: ['خطة رفع موثقة للأحمال الحرجة ومعتمدة','فحص ساري للرافعة وملحقات الرفع (سلاسل/أحزمة) بلا تلف ظاهر','منطقة الرفع محاطة بحواجز ويمنع المرور أسفل الحمل','مشغّل ومشرف إشارة مؤهلان والاتصال بينهما واضح'],
@@ -153,14 +153,14 @@ const V4_ORIGINAL = {
 check('v5: original 5 category ids unchanged and in original order', CATEGORIES.slice(0, 5).map(c => c.id).join(',') === 'scaffolding,lifting,confined,electrical,housekeeping');
 check('v5: original first 20 items unchanged verbatim and in order (backward compatibility)', CATEGORIES.slice(0, 5).every(c => V4_ORIGINAL[c.id].every((txt, i) => c.items[i] === txt)));
 check('v5: new 7 category ids present in order', CATEGORIES.slice(5).map(c => c.id).join(',') === 'height,hotwork,excavation,machinery,chemicals,emergency,ppe');
-check('v5: every new item has non-empty AR + EN (60/60 translated)', CATEGORIES.every(c => c.items.length === 5 && c.itemsEn.length === 5 && c.items.every(x => x && x.trim()) && c.itemsEn.every(x => x && x.trim())));
-check('v5: no duplicate item texts across all 60 (AR and EN)', (() => { const ar = CATEGORIES.flatMap(c => c.items), en = CATEGORIES.flatMap(c => c.itemsEn); return new Set(ar).size === 60 && new Set(en).size === 60; })());
-check('v5: score with 60 items — all ok = 100% complete', (() => { const a = {}; CATEGORIES.forEach(c => c.items.forEach((_, i) => { a[c.id + ':' + i] = 'ok'; })); const r = computeScore(a); return r.percent === 100 && r.answered === 60 && r.complete === true && r.applicable === 60; })());
-check('v5: score with 60 items — one no in a new category', (() => { const a = {}; CATEGORIES.forEach(c => c.items.forEach((_, i) => { a[c.id + ':' + i] = 'ok'; })); a['ppe:4'] = 'no'; const r = computeScore(a); const cs = L.computeCategoryScores(a); return r.compliant === 59 && r.percent === 98 && cs[11].percent === 80 && cs.length === 12; })());
+check('v5: every new item has non-empty AR + EN (180/180 translated)', CATEGORIES.every(c => c.items.length === 15 && c.itemsEn.length === 15 && c.items.every(x => x && x.trim()) && c.itemsEn.every(x => x && x.trim())));
+check('v5: no duplicate item texts across all 180 (AR and EN)', (() => { const ar = CATEGORIES.flatMap(c => c.items), en = CATEGORIES.flatMap(c => c.itemsEn); return new Set(ar).size === 180 && new Set(en).size === 180; })());
+check('v5: score with 180 items — all ok = 100% complete', (() => { const a = {}; CATEGORIES.forEach(c => c.items.forEach((_, i) => { a[c.id + ':' + i] = 'ok'; })); const r = computeScore(a); return r.percent === 100 && r.answered === 180 && r.complete === true && r.applicable === 180; })());
+check('v5: score with 180 items — one no in a new category', (() => { const a = {}; CATEGORIES.forEach(c => c.items.forEach((_, i) => { a[c.id + ':' + i] = 'ok'; })); a['ppe:4'] = 'no'; const r = computeScore(a); const cs = L.computeCategoryScores(a); return r.compliant === 179 && r.percent === 99 && cs[11].percent === 93 && cs.length === 12; })());
 check('v5: itemByKey resolves new-category items (excavation:1, ppe:4)', (() => { const e = L.itemByKey('excavation:1'), p = L.itemByKey('ppe:4'); return e && e.text.includes('1.5') && p && p.textEn.includes('High-visibility'); })());
 check('v5: AR + EN reports list all 12 sections', report.includes('[الحريق والطوارئ والإسعافات الأولية]') && report.includes('- معدات الوقاية الشخصية (PPE):') && enReport.includes('[Fire, Emergency & First Aid]') && enReport.includes('- Personal Protective Equipment (PPE):'));
 check('v5 UI: Gemini prompt item list is generated from allItems data (not hardcoded)', html.includes('L.allItems(lang).map') && html.includes('itemsList'));
-check('v5 UI: overview progress carries answered/60 (phase3 compact summary)', html.includes('id="progressText"') && L.computeScore({}).total === 60);
+check('v5 UI: overview progress carries answered/180 (phase3 compact summary)', html.includes('id="progressText"') && L.computeScore({}).total === 180);
 
 /* ===== v6: العلامة HSEye + الترخيص بأكواد موقعة ECDSA ===== */
 check('v6: brand strings are HSEye in both languages', L.I18N.ar.brand === 'عين السلامة' && L.I18N.en.brand === 'HSEye');
@@ -245,20 +245,20 @@ const photoTag=(html.match(/<input[^>]*id="photoInput"[^>]*>/)||[''])[0];
 check('fix: video upload input has NO capture attribute (opens phone file/gallery picker)', videoTag.length>0 && !/\bcapture\b/.test(videoTag));
 check('fix: video upload input accepts video/* only', videoTag.includes('accept="video/*"'));
 check('fix: photo input keeps capture="environment" (single-photo button opens the camera, as intended)', photoTag.includes('capture="environment"') && photoTag.includes('accept="image/*"'));
-check('fix: video-upload cache superseded by v52-compact-vertical-menu', sw.includes("safety-inspection-v52-compact-vertical-menu"));
+check('fix: video-upload cache superseded by v53-comprehensive-180-checks', sw.includes("safety-inspection-v53-comprehensive-180-checks"));
 /* ===== لوحة الهوية المرجعية المعتمدة من المالك (2026-12-09): أبيض غالب + أخضر أساسي + برتقالي قوي + كحلي للنصوص فقط (قياس بكسلات لوحات Safety Eye المرجعية + العلامة) ===== */
 check('brand: app palette = owner reference-board palette (white base, green primary, strong orange, navy text only)', html.includes('--navy:#0f2d5b') && html.includes('--green:#22c55e') && html.includes('--green-d:#15803d') && html.includes('--mint:#dff5e6') && html.includes('--amber:#f97316') && html.includes('--amber-l:#fb923c') && html.includes('--amber-d:#ea580c') && html.includes('--bg:#ffffff') && !html.includes('#06373f') && !html.includes('#084851') && !html.includes('#f59a00') && !html.includes('#0b2436'));
 check('brand: sales palette matches the reference-board palette too', salesHtml.includes('--navy:#0F2D5B') && salesHtml.includes('--green:#22C55E') && salesHtml.includes('--deep:#15803D') && salesHtml.includes('--mint:#DFF5E6') && salesHtml.includes('--orange:#F97316') && !salesHtml.includes('#06373f'));
 check('brand: headers use the owner logo image as-is (no drawn SVG logo)', html.includes('src="logo-mark-2026.svg"') && salesHtml.includes('alt="عين السلامة HSEye"') && !salesHtml.includes('logo-mark.svg'));
 check('brand: sales hero uses the full owner logo image', salesHtml.includes('src="../logo-full-2026.svg"') && !salesHtml.includes('logo-mark.svg'));
-check('brand: sw v7.1 caches the source mark + full logo images', sw.includes("safety-inspection-v52-compact-vertical-menu") && sw.includes("'./logo-mark-2026.svg'") && sw.includes("'./logo-full-2026.svg'"));
+check('brand: sw v7.1 caches the source mark + full logo images', sw.includes("safety-inspection-v53-comprehensive-180-checks") && sw.includes("'./logo-mark-2026.svg'") && sw.includes("'./logo-full-2026.svg'"));
 /* ===== إعادة تصميم صفحة البيع بروح صفحات الهبوط (2026-12-09): بطل بصري + مجسّم هاتف + تنبيهات ولوحة توضيحية ===== */
 check('sales six pages: navigation links and WhatsApp CTA', salesAllHtml.includes('tour/index.html') && salesAllHtml.includes('pricing/index.html') && salesAllHtml.includes('data-wa'));
 check('sales six pages: hero headline and demo CTA', salesHtml.includes('صوّر الخطر اليوم') && salesHtml.includes('https://engabdelmonie.github.io/safety-inspection/'));
 check('sales six pages: real app screenshots with alt text', salesHtml.includes('شاشة سجل الإجراءات التصحيحية') && salesHtml.includes('شاشة خارج السور'));
 check('sales six pages: CAPA and known-defect content present', salesAllHtml.includes('CAPA') && salesAllHtml.includes('عيب معروف'));
 check('sales six pages: evidence page and sample report linked', salesAllHtml.includes('evidence/index.html') && salesAllHtml.includes('sample-report'));
-check('sales six pages: honest scope without invented customer counts', salesHtml.includes('60 بند') && !/عميل يستخدم|مستخدم نشط|active users/i.test(salesAllHtml));
+check('sales six pages: honest scope without invented customer counts', salesHtml.includes('180 بند') && !/عميل يستخدم|مستخدم نشط|active users/i.test(salesAllHtml));
 check('sales six pages: live modules grouped in Arabic and English', salesAllHtml.includes('وحدات حية') && salesAllHtml.includes('Live modules') && salesAllHtml.includes('Outside the hoarding'));
 check('sales six pages: tour and closure page present', salesAllHtml.includes('الجولة والإغلاق') && salesAllHtml.includes('Tour and closure'));
 check('sales six pages: indicators named without fake dashboard claim', salesAllHtml.includes('TRIR') && salesAllHtml.includes('LTIFR'));
@@ -276,13 +276,13 @@ check('livefix: recorder mime picked from preference list (vp9 webm -> webm -> m
 check('livefix: codec rejection gets the dedicated HEVC message (MEDIA_ERR_SRC_NOT_SUPPORTED branch), not the generic one', html.includes('MEDIA_ERR_SRC_NOT_SUPPORTED') && html.includes('v.error.code===4') && html.includes('codecRejected?T.st_video_codec_fail:T.st_video_read_fail') && html.includes('e.userMsg=T.st_video_codec_fail'));
 check('livefix: HEVC guidance messages exist in both languages (HEVC + H.264 + in-app tour alternative)', String(L.I18N.ar.st_video_codec_fail).includes('HEVC') && String(L.I18N.ar.st_video_codec_fail).includes('H.264') && String(L.I18N.ar.st_video_codec_fail).includes('الأكثر توافقًا') && String(L.I18N.en.st_video_codec_fail).includes('HEVC') && String(L.I18N.en.st_video_codec_fail).includes('H.264') && String(L.I18N.en.st_video_codec_fail).includes('Most Compatible'));
 check('livefix: live-captured success message exists in both languages with frame count placeholder', String(L.I18N.ar.st_live_captured).includes('{n}') && String(L.I18N.en.st_live_captured).includes('{n}') && String(L.I18N.ar.st_recording).includes('البث الحي') && String(L.I18N.en.st_recording).includes('live stream'));
-check('livefix: cache superseded by v52-compact-vertical-menu', sw.includes("safety-inspection-v52-compact-vertical-menu") && !sw.includes('safety-inspection-v6.6'));
+check('livefix: cache superseded by v53-comprehensive-180-checks', sw.includes("safety-inspection-v53-comprehensive-180-checks") && !sw.includes('safety-inspection-v6.6'));
 /* ===== تلميع ميداني (2026-12-09): تصنيف فشل رفع HEVC + تلميح التوافق الدائم =====
    بلاغ ميداني: لقطة هاتف المالك أظهرت الرسالة العامة st_video_read_fail بدل رسالة الترميز المخصصة عند فشل رفع فيديو HEVC */
 check('polish: ANY total decode failure of an uploaded phone file shows the dedicated HEVC codec message — the metadata-failure branch forces codec classification for source=video', html.includes("const codecRejected=source==='video'||") && html.includes('codecRejected?T.st_video_codec_fail:T.st_video_read_fail'));
 check('polish: zero-frame playback branch of an uploaded file also classifies as codec failure, while in-app recordings keep the duration message', html.includes("source==='video'?T.st_video_codec_fail:T.st_video_duration_fail"));
 check('polish: permanent compatibility hint sits under the upload-video button with the exact approved wording in both languages', html.includes('data-i18n="hint_video_upload"') && L.I18N.ar.hint_video_upload === 'لأفضل توافق، صوّر الجولة مباشرة من داخل التطبيق' && L.I18N.en.hint_video_upload === 'For best compatibility, record the tour inside the app');
-check('polish: cache now v52-compact-vertical-menu', sw.includes("safety-inspection-v52-compact-vertical-menu") && !sw.includes('safety-inspection-v6.7'));
+check('polish: cache now v53-comprehensive-180-checks', sw.includes("safety-inspection-v53-comprehensive-180-checks") && !sw.includes('safety-inspection-v6.7'));
 /* ===== إعادة الصياغة العالمية — المرحلة ١ (2026-12-10، اعتماد المالك «اعتمد الكل بالترتيب») =====
    الدراسة المرجعية §٤.٤ مرحلة ١: أهداف لمس ٤٨px + تباين الأخضر العميق + خط ١٦ + أيقونات SVG بدل إيموجي.
    نسخة عمل محلية فقط — لا نشر دون اعتماد صريح جديد. */
@@ -299,7 +299,7 @@ check('phase1: no new capability claimed — no server/team/push/multi-site word
 const AR_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 check('en-purity: zero Arabic in every app I18N.en value', Object.values(L.I18N.en).every(v => !AR_RE.test(String(v))));
 check('en-purity: app I18N ar/en keys symmetric', JSON.stringify(Object.keys(L.I18N.ar).sort()) === JSON.stringify(Object.keys(L.I18N.en).sort()));
-check('en-purity: zero Arabic in category/item English names (12 fields, 60 items)', L.CATEGORIES.every(c => !AR_RE.test(c.nameEn) && c.itemsEn.length === 5 && c.itemsEn.every(s => !AR_RE.test(s))));
+check('en-purity: zero Arabic in category/item English names (12 fields, 180 items)', L.CATEGORIES.every(c => !AR_RE.test(c.nameEn) && c.itemsEn.length === 15 && c.itemsEn.every(s => !AR_RE.test(s))));
 check('en-purity: zero Arabic in EN label maps + tier labels + risk levels', [...Object.values(L.PRIORITY_EN), ...Object.values(L.SEVERITY_EN), ...Object.values(L.STATUS_EN)].every(v => !AR_RE.test(v)) && ['demo','basic','pro','consultant'].every(t => !AR_RE.test(L.tierLabel(t, 'en'))) && [null,100,95,80,60,30].every(p => { const r = L.riskLevel(p, p === 95 ? 2 : 0, 'en'); return !AR_RE.test(r.level + r.advice); }));
 check('en-purity: EN label fallbacks never echo legacy Arabic values', L.priorityLabel('؟؟', 'en') === '—' && L.severityLabel('؟؟', 'en') === '—' && L.statusLabel('؟؟', 'en') === '—');
 const enAnswers = {}; L.CATEGORIES.forEach(c => c.items.forEach((_, i) => { enAnswers[c.id + ':' + i] = 'ok'; }));
@@ -318,7 +318,7 @@ check('en-purity: app EN title + language toggle carry no Arabic; saved message 
 check('en-purity: sales EN pricing visible text has zero Arabic', (()=>{const en=readFileSync(new URL('./sales/en/pricing/index.html',import.meta.url),'utf8').replace(/<script[\s\S]*?<\/script>/g,'');return !AR_RE.test(en);})());
 check('en-purity: sales EN title and WhatsApp source are English', readFileSync(new URL('./sales/en/index.html',import.meta.url),'utf8').includes('HSEye') && readFileSync(new URL('./sales/en/pricing/index.html',import.meta.url),'utf8').includes('I came from the HSEye sales page'));
 check('en-purity: manifest install name/description English (short_name HSEye)', !AR_RE.test(manifest.name) && !AR_RE.test(manifest.description) && manifest.short_name === 'HSEye');
-check('en-purity: service worker cache v52-compact-vertical-menu so clients receive updates', sw.includes("safety-inspection-v52-compact-vertical-menu") && !sw.includes('safety-inspection-v6.11'));
+check('en-purity: service worker cache v53-comprehensive-180-checks so clients receive updates', sw.includes("safety-inspection-v53-comprehensive-180-checks") && !sw.includes('safety-inspection-v6.11'));
 /* ===== إعادة الصياغة العالمية — المرحلة ٢ (2026-12-10) =====
    الدراسة §٤.٤ مرحلة ٢: شريط سفلي + وجهة إجراءات موحدة (متأخر أولًا) + نقل إعدادات AI لـ«المزيد».
    نسخة عمل محلية فقط — لا نشر دون اعتماد صريح من المالك. */
@@ -470,30 +470,30 @@ check('phase3: no new capability claimed — attention from device data only',
    نسخة عمل محلية فقط — لا نشر دون اعتماد صريح من المالك. */
 const comp0 = L.categoryCompletion({});
 check('phase4: categoryCompletion empty = 12 categories, 0% each, none complete',
-  comp0.length === 12 && comp0.every(c => c.percent === 0 && c.answered === 0 && c.unanswered === 5 && !c.complete));
-const compMix = L.categoryCompletion({ 'scaffolding:0':'ok', 'scaffolding:1':'no', 'scaffolding:2':'na', 'lifting:0':'ok', 'lifting:1':'ok', 'lifting:2':'ok', 'lifting:3':'ok', 'lifting:4':'ok' });
-check('phase4: categoryCompletion counts ok/no/na as assessed — 3/5=60%, full category 100% complete',
-  compMix[0].answered === 3 && compMix[0].percent === 60 && compMix[0].compliant === 1 && compMix[0].nonCompliant === 1 && compMix[0].na === 1
+  comp0.length === 12 && comp0.every(c => c.percent === 0 && c.answered === 0 && c.unanswered === 15 && !c.complete));
+const compMix = L.categoryCompletion(Object.assign({ 'scaffolding:0':'ok', 'scaffolding:1':'no', 'scaffolding:2':'na' }, Object.fromEntries(Array.from({length:15},(_,i)=>['lifting:'+i,'ok']))));
+check('phase4: categoryCompletion counts ok/no/na as assessed — 3/15=20%, full category 100% complete',
+  compMix[0].answered === 3 && compMix[0].percent === 20 && compMix[0].compliant === 1 && compMix[0].nonCompliant === 1 && compMix[0].na === 1
   && compMix[1].percent === 100 && compMix[1].complete === true && compMix[2].percent === 0);
 check('phase4: categoryCompletion ignores junk values (not counted as assessed)',
   L.categoryCompletion({ 'scaffolding:0':'maybe', 'scaffolding:1':'' })[0].answered === 0);
 const planMix = L.planMarkAllCompliant('scaffolding', { 'scaffolding:0':'ok', 'scaffolding:1':'no', 'scaffolding:2':'na' });
-check('phase4: planMarkAllCompliant fills only the 2 unassessed, preserves ok/no/na counts',
-  planMix.fillCount === 2 && planMix.fillKeys.join(',') === 'scaffolding:3,scaffolding:4'
+check('phase4: planMarkAllCompliant fills only the 12 unassessed, preserves ok/no/na counts',
+  planMix.fillCount === 12 && planMix.fillKeys[0] === 'scaffolding:3' && planMix.fillKeys[11] === 'scaffolding:14'
   && planMix.preservedCount === 3 && planMix.preservedOk === 1 && planMix.preservedNo === 1 && planMix.preservedNa === 1);
 const beforeApply = { 'scaffolding:1':'no', 'scaffolding:2':'na', 'electrical:0':'no' };
 const applied = L.applyMarkAllCompliant('scaffolding', beforeApply);
 check('phase4: applyMarkAllCompliant never overwrites existing no/na and leaves other categories + input untouched',
   applied.answers['scaffolding:1'] === 'no' && applied.answers['scaffolding:2'] === 'na'
   && applied.answers['scaffolding:0'] === 'ok' && applied.answers['scaffolding:3'] === 'ok' && applied.answers['scaffolding:4'] === 'ok'
-  && applied.answers['electrical:0'] === 'no' && applied.filled === 3 && applied.preserved === 2
+  && applied.answers['electrical:0'] === 'no' && applied.filled === 13 && applied.preserved === 2
   && Object.keys(beforeApply).length === 3 && !('scaffolding:0' in beforeApply));
 const appliedAll = L.CATEGORIES.reduce((acc, c) => L.applyMarkAllCompliant(c.id, acc).answers, {});
-check('phase4: all-compliant across 12 categories = 60 ok in <=12 applications (was 60 taps)',
-  Object.values(appliedAll).filter(v => v === 'ok').length === 60 && L.computeScore(appliedAll).percent === 100);
+check('phase4: all-compliant across 12 categories = 180 ok in <=12 applications (was 180 taps)',
+  Object.values(appliedAll).filter(v => v === 'ok').length === 180 && L.computeScore(appliedAll).percent === 100);
 check('phase4: plan/apply on unknown category = null, complete category fills 0',
   L.planMarkAllCompliant('nope', {}) === null && L.applyMarkAllCompliant('nope', {}) === null
-  && L.planMarkAllCompliant('lifting', { 'lifting:0':'ok','lifting:1':'ok','lifting:2':'ok','lifting:3':'ok','lifting:4':'no' }).fillCount === 0);
+  && L.planMarkAllCompliant('lifting', Object.fromEntries(Array.from({length:15},(_,i)=>['lifting:'+i,i===4?'no':'ok']))).fillCount === 0);
 check('phase4: category index — 12 chips built from CATEGORIES, one scrollable row never blocking taps (ten-rounds fix), >=48px, completion % + bar',
   html.includes('id="catIndex"') && html.includes("chip.className='cat-chip'") && html.includes('chip-pct-') && html.includes('chip-bar-')
   && html.includes('.cat-index{position:static') && html.includes('flex-wrap:nowrap') && html.includes('overflow-x:auto') && html.includes('max-height:98px')
@@ -522,7 +522,7 @@ check('phase4: new EN strings carry zero Arabic (index/all-compliant/confirm/emp
   ['cat_index_label','chip_completion','all_ok_btn','all_ok_title','all_ok_body','all_ok_preserve','all_ok_confirm','all_ok_cancel','empty_frames_btn','empty_sugg_btn','act_clear_search']
     .every(k => L.I18N.en[k] && !AR_RE.test(L.I18N.en[k]) && L.I18N.ar[k]));
 check('phase-zero local: sw cache v33; manual WhatsApp only, no report numbering',
-  sw.includes('safety-inspection-v52-compact-vertical-menu') && !sw.includes('safety-inspection-v6.12')
+  sw.includes('safety-inspection-v53-comprehensive-180-checks') && !sw.includes('safety-inspection-v6.12')
   && !/رقم التقرير|report number/i.test(html));
 console.log(fails === 0 ? '\nALL TESTS PASSED' : '\n' + fails + ' FAILURES');
 process.exit(fails ? 1 : 0);

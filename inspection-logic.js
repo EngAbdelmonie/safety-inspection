@@ -1,4 +1,4 @@
-/* منطق عين السلامة | HSEye — v6 (ثنائي اللغة عربي/إنجليزي، 12 قسمًا × 5 بنود = 60 بندًا، ترخيص بأكواد موقعة ECDSA)
+/* منطق عين السلامة | HSEye — v6 (ثنائي اللغة عربي/إنجليزي، 12 قسمًا × 15 بندًا = 180 بندًا، ترخيص بأكواد موقعة ECDSA)
    قوائم فحص، حساب نتيجة، تصنيف خطورة، إجراءات تصحيحية، توليد تقرير بلغتين،
    + سجلات رصد بالكاميرا: دورة حياة ملاحظة/مخالفة، مهل، تصعيد تلقائي، تحليل نتائج AI.
    القيم الداخلية المحفوظة (حالات/أولويات/أنواع) تبقى بالعربية دائمًا لتوافق البيانات،
@@ -169,6 +169,158 @@
       'High-visibility reflective vests are worn near vehicle movements and heavy plant'
     ]}
   ];
+
+  /* توسعة مالك 2026-12-29: فحص شامل 15 بندًا لكل مجال، دون حذف البنود الأصلية. */
+  const EXTRA_ITEMS = {
+    scaffolding: [
+      ['ألواح المنصة مثبتة وبلا بروز خطر أو فراغات بينها','Platform boards are secured with no hazardous overhang or gaps between them'],
+      ['لوح القدم موجود على كل منصة عمل مفتوحة الجانب','Toe boards are fitted on every open-sided working platform'],
+      ['لا أحمال أو مواد مخزنة على السقالة فوق طاقتها المصممة','No loads or materials are stored on the scaffold beyond its designed capacity'],
+      ['منطقة أسفل السقالة محمية من سقوط الأدوات والمواد','The area below the scaffold is protected from falling tools and materials'],
+      ['لا تعديل أو فك لأي جزء دون إشراف شخص كفء','No part is altered or dismantled without competent supervision'],
+      ['قواعد وجاكات التسوية سليمة وموزعة على ألواح تحمل مناسبة','Base plates and levelling jacks are sound and spread on suitable sole boards'],
+      ['السقالة مربوطة بالمبنى أو مدعومة ضد الانقلاب حسب تصميمها','The scaffold is tied to the structure or braced against overturning as designed'],
+      ['لا أسلاك كهرباء مكشوفة تلامس أجزاء السقالة المعدنية','No exposed electrical cables contact the metal scaffold parts'],
+      ['فحص موثق بعد أي طقس شديد أو صدمة أو تعديل قبل إعادة الاستخدام','A documented inspection is done after severe weather, impact or alteration before reuse'],
+      ['بطاقة حمراء ومنع استخدام واضحان عند وجود عيب مؤثر في السلامة','A red tag and clear prohibition are applied when a safety-critical defect exists']
+    ],
+    lifting: [
+      ['وزن الحمل ومركز ثقله معروفان وموثقان قبل الرفع','Load weight and centre of gravity are known and documented before the lift'],
+      ['نقاط الربط وزوايا الأحزمة مناسبة ولا تتلف الحمل أو الحزام','Rigging points and sling angles are suitable and will not damage the load or sling'],
+      ['حبال التوجيه مستخدمة للتحكم في دوران الحمل عند الحاجة','Tag lines are used to control load rotation where needed'],
+      ['أرضية وقوف الرافعة ثابتة والدعامات ممتدة ومثبتة بالكامل','Crane standing ground is firm and outriggers are fully extended and secured'],
+      ['لا رفع فوق أشخاص أو مناطق مأهولة أو خطوط كهرباء دون خطة خاصة','No lift passes over people, occupied areas or power lines without a specific plan'],
+      ['حدود الرياح والطقس المسموحة معروفة ويتوقف الرفع عند تجاوزها','Permitted wind and weather limits are known and lifting stops if exceeded'],
+      ['إشارات اليد أو اللاسلكي متفق عليها ومجربة قبل بدء الرفع','Hand signals or radio communication are agreed and tested before lifting'],
+      ['خطاف الرافعة ومزلاجه سليمان ويعملان دون عائق','The crane hook and its safety latch are sound and operate freely'],
+      ['الحمل مستقر ومؤمن قبل فك أحزمة الرفع عنه','The load is stable and secured before slings are removed'],
+      ['رفع تجريبي قصير للتحقق من التوازن قبل الرفع الكامل عند الحاجة','A short trial lift verifies balance before the full lift where needed']
+    ],
+    confined: [
+      ['تقييم مخاطر خاص بالمكان والمهمة معتمد قبل الدخول','A task- and space-specific risk assessment is approved before entry'],
+      ['عزل وفصل مصادر الطاقة والمواد عن المكان موثقان قبل الدخول','Isolation of energy and material sources from the space is documented before entry'],
+      ['معايرة جهاز قياس الغازات سارية وفحصه قبل الاستخدام موثق','Gas detector calibration is current and pre-use checking is documented'],
+      ['ترتيب قياس الأكسجين ثم الغازات القابلة للاشتعال ثم السامة مطبق','Oxygen, then flammable, then toxic gases are tested in the correct order'],
+      ['معدات إنقاذ واسترجاع مركبة وجاهزة عند المدخل','Rescue and retrieval equipment is rigged and ready at the entrance'],
+      ['عدد الداخلين وأسماؤهم مسجلون لدى المراقب الخارجي','Entrant numbers and names are recorded with the outside attendant'],
+      ['لا يدخل المراقب الخارجي للإنقاذ ويستدعي فريق الإنقاذ المختص','The attendant does not enter for rescue and summons the competent rescue team'],
+      ['إضاءة ومعدات كهربائية مناسبة لأجواء المكان الخطرة','Lighting and electrical equipment suit the hazardous atmosphere of the space'],
+      ['تنظيف وتطهير المكان من الرواسب الخطرة قبل الدخول عند الحاجة','Hazardous residues are cleaned from the space before entry where needed'],
+      ['إلغاء التصريح وإخلاء المكان فورًا عند أي قراءة أو حالة غير آمنة','The permit is cancelled and the space evacuated immediately on any unsafe reading or condition']
+    ],
+    electrical: [
+      ['شخص مؤهل فقط ينفذ أعمال الكهرباء وفتح اللوحات','Only a competent person performs electrical work and opens panels'],
+      ['التحقق من غياب الجهد بجهاز مجرب قبل لمس الموصلات','Absence of voltage is verified with a tested device before touching conductors'],
+      ['تأريض مؤقت مطبق حيث تتطلب خطة العزل ذلك','Temporary earthing is applied where the isolation plan requires it'],
+      ['كل قفل عزل له صاحب معروف ولا يزيله إلا صاحبه أو إجراء معتمد','Every lock has a known owner and is removed only by that owner or an approved procedure'],
+      ['مسافات أمان واضحة حول المعدات والخطوط الحية','Clear safe distances are maintained around live equipment and lines'],
+      ['أدوات معزولة ومهمات قوس كهربائي مناسبة للجهد المستخدم','Insulated tools and arc-flash PPE suit the voltage in use'],
+      ['لا توصيلات مؤقتة مكشوفة أو مشتركات محملة فوق طاقتها','No exposed temporary joints or overloaded multi-way adapters are in use'],
+      ['مخططات الدوائر ووسم القواطع محدثة ومطابقة للواقع','Circuit diagrams and breaker labelling are current and match reality'],
+      ['بطاريات وشواحن في مكان مهوى وبعيد عن مصادر الاشتعال','Batteries and chargers are ventilated and away from ignition sources'],
+      ['فحص حراري أو بصري للوصلات الساخنة والروائح والشرر ضمن الصيانة','Hot connections, smells and sparking are checked within maintenance']
+    ],
+    housekeeping: [
+      ['نفايات حادة ومسامير بارزة مزالة أو مثنية فورًا','Sharp waste and protruding nails are removed or bent over immediately'],
+      ['انسكابات الزيت والماء منظفة وموسومة حتى زوال خطر الانزلاق','Oil and water spills are cleaned and marked until slip risk is gone'],
+      ['أسلاك وخراطيم لا تعبر الممرات دون غطاء حماية','Cables and hoses do not cross walkways without protective covers'],
+      ['أدوات ومواد لا تسد السلالم أو منصات الوصول','Tools and materials do not block stairs or access platforms'],
+      ['حاويات نفايات مصنفة وغير ممتلئة فوق طاقتها','Waste containers are segregated and not overfilled'],
+      ['مناطق تخزين موسومة وحدودها واضحة على الأرض','Storage areas are marked with clear floor boundaries'],
+      ['مياه شرب وأماكن راحة وظل متاحة ونظيفة','Drinking water, rest areas and shade are available and clean'],
+      ['مرافق صحية نظيفة ومزودة بالماء والصابون','Sanitary facilities are clean and supplied with water and soap'],
+      ['غبار متراكم على الأسطح والمعدات يزال بطريقة لا تنشره في الهواء','Accumulated dust is removed by methods that do not spread it into the air'],
+      ['فحص نهاية الوردية يترك منطقة العمل آمنة للوردية التالية','End-of-shift checks leave the work area safe for the next shift']
+    ],
+    height: [
+      ['خطة إنقاذ من السقوط جاهزة ومعداتها متاحة قبل بدء العمل','A fall-rescue plan and its equipment are ready before work starts'],
+      ['نقاط التثبيت معروفة ومفحوصة ولا تستخدم مواسير أو أجزاء ضعيفة','Anchor points are identified and inspected; pipes or weak parts are not used'],
+      ['طول حبل الأمان يمنع الاصطدام بمستوى أدنى أو عائق','Lanyard length prevents striking a lower level or obstruction'],
+      ['أدوات ومواد مربوطة أو محفوظة ضد السقوط من الارتفاع','Tools and materials are tethered or contained against falling from height'],
+      ['منطقة أسفل العمل محاطة وممنوعة على غير العاملين','The area below the work is barricaded and closed to others'],
+      ['سلالم محمولة بزاوية آمنة وممسوكة أو مثبتة عند الصعود','Portable ladders are at a safe angle and footed or secured when climbed'],
+      ['أسطح هشة موسومة ومغطاة أو محمية قبل الاقتراب منها','Fragile surfaces are marked and covered or protected before approach'],
+      ['لا وقوف على الدرجة العليا أو استخدام سلم كمنصة عمل طويلة','No standing on the top rung or using a ladder as a long-duration work platform'],
+      ['فحص الحزام والحبل والممتص قبل كل استخدام موثق عند وجود عيب','Harness, lanyard and absorber are checked before each use and defects recorded'],
+      ['توقف العمل عند برق أو رياح أو سطح زلق غير آمن','Work stops during lightning, high wind or unsafe slippery surfaces']
+    ],
+    hotwork: [
+      ['فحص ما بعد العمل يشمل الجوانب الأخرى للجدار أو الأرضية','Post-work checks include the other side of walls or floors'],
+      ['لا أعمال ساخنة على حاويات أو مواسير بها مواد خطرة دون تطهير موثق','No hot work on vessels or pipes with hazardous contents without documented cleaning'],
+      ['منظمات وخراطيم الغاز سليمة وبها صمامات منع ارتداد لهب','Gas regulators and hoses are sound with flashback arrestors fitted'],
+      ['كابلات اللحام ووصلة الأرضي سليمة وقريبة من نقطة العمل','Welding cables and the earth clamp are sound and close to the work point'],
+      ['تهوية أو شفط أبخرة اللحام كافٍ خاصة في الأماكن المغلقة','Welding fume ventilation or extraction is adequate, especially in enclosed areas'],
+      ['أقراص قطع مناسبة ومحمية ولا تستخدم أقراص تالفة','Cutting discs are suitable and guarded; damaged discs are not used'],
+      ['مواد قابلة للاشتعال داخل فراغات مخفية مفحوصة قبل العمل','Combustibles in hidden voids are checked before work'],
+      ['طفاية من نوع مناسب ومفحوصة في متناول مراقب الحريق','A suitable inspected extinguisher is within the fire watch reach'],
+      ['شرر وخبث ساخن محتوى ولا يسقط على مستويات أدنى','Sparks and hot slag are contained and do not fall to lower levels'],
+      ['إغلاق التصريح بعد فحص نهائي وتوقيع مراقب الحريق','The permit is closed after a final check signed by the fire watch']
+    ],
+    excavation: [
+      ['فحص يومي موثق لجوانب الحفر بواسطة شخص كفء قبل دخول العمال','A competent person documents daily inspection of excavation sides before entry'],
+      ['مياه جوفية أو أمطار مسيطر عليها ولا تقوض جوانب الحفر','Groundwater or rain is controlled and does not undermine excavation sides'],
+      ['اهتزاز معدات قريبة مقيم ولا يهدد ثبات الحفر','Nearby plant vibration is assessed and does not threaten excavation stability'],
+      ['مرافق مكشوفة مدعومة وموسومة ومحمية من الصدمات','Exposed utilities are supported, marked and protected from impact'],
+      ['لا دخول لحفر غير مدعوم أو بعد انهيار جزئي قبل إعادة تقييم','No entry into unsupported excavation or after partial collapse before reassessment'],
+      ['معدات حفر لا تعمل فوق عمال داخل الخندق','Excavating plant does not operate over workers inside the trench'],
+      ['حواف الحفر مضيئة أو عاكسة عند العمل الليلي أو ضعف الرؤية','Excavation edges are lit or reflective at night or in poor visibility'],
+      ['مواد ومواسير لا تخزن قرب الحافة بما يزيد حمل الانهيار','Materials and pipes are not stored near the edge adding collapse load'],
+      ['هواء الخندق مفحوص عند وجود محركات أو مواد خطرة قريبة','Trench air is tested where engines or hazardous materials are nearby'],
+      ['ردم الحفر أو حمايته عند ترك الموقع دون مراقبة','Excavations are backfilled or protected when the site is left unattended']
+    ],
+    machinery: [
+      ['تشغيل المعدة بواسطة مشغل مؤهل ومصرح له فقط','Plant is operated only by a competent authorised operator'],
+      ['فحص ما قبل التشغيل اليومي موثق والعيوب المؤثرة تمنع الاستخدام','Daily pre-start checks are documented and safety defects prevent use'],
+      ['أحزمة وبكرات وأعمدة دوارة محمية بالكامل','Belts, pulleys and rotating shafts are fully guarded'],
+      ['لا ملابس فضفاضة أو مجوهرات قرب أجزاء دوارة','No loose clothing or jewellery near rotating parts'],
+      ['عزل الطاقة وتفريغ الضغط قبل الصيانة أو إزالة انسداد','Energy is isolated and pressure released before maintenance or clearing blockages'],
+      ['أجهزة إنذار الرجوع والمرايا والكاميرات تعمل في المعدات المتحركة','Reversing alarms, mirrors and cameras work on mobile plant'],
+      ['مسارات مشاة منفصلة عن مسارات المعدات بعلامات وحواجز','Pedestrian routes are separated from plant routes by markings and barriers'],
+      ['رفع الأشخاص بمعدات غير مخصصة لذلك ممنوع','Lifting people with equipment not designed for that purpose is prohibited'],
+      ['ضوضاء واهتزاز المعدات مقيمان ووسائل التحكم مطبقة','Plant noise and vibration are assessed and controls applied'],
+      ['مفاتيح تشغيل المعدات المتوقفة مؤمنة ضد الاستخدام غير المصرح','Keys of parked plant are secured against unauthorised use']
+    ],
+    chemicals: [
+      ['سجل مواد كيميائية محدث بمواقع التخزين والكميات','A current chemical register records storage locations and quantities'],
+      ['أحواض احتواء ثانوي سليمة وخالية من التسرب أو الامتلاء بالماء','Secondary containment bunds are sound and free of leaks or accumulated water'],
+      ['نقل المواد بأدوات مناسبة ولا رفع يدوي لأحمال خطرة ثقيلة','Chemicals are moved with suitable aids, not manual lifting of heavy hazardous loads'],
+      ['قفازات ونظارات وحماية تنفس مطابقة لصحيفة بيانات السلامة','Gloves, eye and respiratory protection match the safety data sheet'],
+      ['لا أكل أو شرب أو تدخين في مناطق استخدام المواد الخطرة','No eating, drinking or smoking in hazardous chemical use areas'],
+      ['غسل اليدين والوجه متاح بعد التعامل مع المواد','Hand and face washing is available after handling chemicals'],
+      ['نفايات كيميائية مصنفة وموسومة ومخزنة منفصلة حتى التخلص المعتمد','Chemical waste is segregated, labelled and stored separately pending approved disposal'],
+      ['تسربات صغيرة تعالج فورًا وتسجل ولا تترك لتنتشر','Small leaks are dealt with immediately, recorded and not left to spread'],
+      ['تهوية مخزن المواد كافية ودرجة حرارته ضمن حدود المنتج','Chemical store ventilation and temperature stay within product limits'],
+      ['تدريب العمال على مخاطر المادة وإجراءات الطوارئ موثق','Worker training on substance hazards and emergency actions is documented']
+    ],
+    emergency: [
+      ['تدريب إخلاء دوري منفذ ومسجل وملاحظاته مصححة','Periodic evacuation drills are run, recorded and findings corrected'],
+      ['عدّ العمال عند نقطة التجمع بواسطة مسؤول معروف','Worker headcount at the assembly point is done by a named person'],
+      ['طفايات مناسبة لنوع الحريق وموزعة دون عوائق','Extinguishers suit the fire type and are distributed without obstruction'],
+      ['خراطيم وبكرات حريق مفحوصة وضغطها متاح عند الحاجة','Fire hoses and reels are inspected with pressure available when needed'],
+      ['إضاءة طوارئ تعمل عند انقطاع الكهرباء في مسارات الخروج','Emergency lighting works on power failure along escape routes'],
+      ['لا تخزين مواد قابلة للاشتعال قرب مخارج أو لوحات كهرباء','Flammables are not stored near exits or electrical panels'],
+      ['خطة تعامل مع تسرب أو إصابة خطيرة معلنة ومجربة','Plans for spills and serious injury are displayed and practised'],
+      ['وصول مركبات الطوارئ للموقع خالٍ وموسوم','Emergency vehicle access to site is clear and marked'],
+      ['أجهزة إزالة رجفان القلب متاحة ومعروفة إن وجدت بالموقع','Defibrillators, where provided, are available and their location known'],
+      ['تحقيق ومتابعة بعد كل حادث أو وشك حادث موثقان','Investigation and follow-up after every incident or near miss are documented']
+    ],
+    ppe: [
+      ['مقاسات مهمات الوقاية مناسبة لكل عامل ولا تعيق الحركة أو الرؤية','PPE sizes fit each worker without restricting movement or vision'],
+      ['خوذة بها حزام ذقن عند العمل على ارتفاع أو رياح','Helmets have chin straps for work at height or in wind'],
+      ['نظارات وواقيات وجه مناسبة للشرر والغبار والمواد الكيميائية','Eye and face protection suits sparks, dust and chemicals'],
+      ['قفازات مطابقة لخطر القطع أو الحرارة أو الكهرباء أو الكيمياء','Gloves match cut, heat, electrical or chemical hazards'],
+      ['أحذية سلامة بنعل ومقدمة مناسبين لطبيعة الأرض والمهمة','Safety footwear sole and toe protection suit ground and task'],
+      ['اختبار إحكام كمامة التنفس موثق لكل مستخدم','Respirator fit testing is documented for every user'],
+      ['استبدال مهمات تالفة فورًا دون تحميل العامل تكلفة السلامة','Damaged PPE is replaced immediately without charging the worker for safety'],
+      ['تخزين مهمات الوقاية نظيفًا وجافًا وبعيدًا عن الشمس والمواد','PPE is stored clean, dry and away from sun and chemicals'],
+      ['تدريب عملي على ارتداء وخلع وفحص كل مهمة موثق','Practical training in wearing, removing and checking each PPE item is documented'],
+      ['مشرفون يرتدون نفس مهمات الوقاية المطلوبة قدوة والتزامًا','Supervisors wear the same required PPE as an example and for compliance']
+    ]
+  };
+  for (const cat of CATEGORIES) {
+    const extra = EXTRA_ITEMS[cat.id] || [];
+    for (const pair of extra) { cat.items.push(pair[0]); cat.itemsEn.push(pair[1]); }
+  }
 
   const TOTAL_ITEMS = CATEGORIES.reduce((n, c) => n + c.items.length, 0);
   const PRIORITIES = ['عالية', 'متوسطة', 'منخفضة'];
