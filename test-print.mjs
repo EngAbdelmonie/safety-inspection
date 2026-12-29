@@ -113,7 +113,7 @@ check('buildReportHtml exported with OBS findings + approval chain + demo stamp'
 check('buildReportHtml escapes user input (no raw injection path)',
   logic.includes('function escHtml') && logic.includes('escHtml(m[1])') &&
   logic.includes('escHtml(String(notes).trim())'));
-check('sw cache bumped v70-account-dashboard', sw.includes('safety-inspection-v70-account-dashboard'));
+check('sw cache bumped v71-account-home-page', sw.includes('safety-inspection-v71-account-home-page'));
 
 console.log(fails ? ('FAILURES: ' + fails + '/' + total) : ('ALL PRINT TESTS PASSED (' + total + '/' + total + ')'));
 process.exit(fails ? 1 : 0);

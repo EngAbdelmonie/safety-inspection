@@ -126,7 +126,7 @@
     }
   }
   function mount() {
-    var overview = document.querySelector('[data-panel="overview"]');
+    var overview = document.querySelector('section.panel[data-panel="overview"]');
     if (!overview || document.getElementById('accountHome')) return;
     var host = document.createElement('div');
     host.id = 'accountHome';

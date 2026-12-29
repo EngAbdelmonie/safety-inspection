@@ -136,7 +136,7 @@
     if (panelName === 'report') return reportPages(panel);
     var pages = [];
     if (panelName === 'overview') {
-      var today = ['ctxLine', 'journeyCard', 'attnCard'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+      var today = ['accountHome', 'ctxLine', 'journeyCard', 'attnCard'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
       pages.push({ title: t('today'), els: today });
       panel.querySelectorAll(':scope > .card').forEach(function (c) {
         if (today.indexOf(c) >= 0) return;
