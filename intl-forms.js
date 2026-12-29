@@ -185,7 +185,7 @@ const CSS='<style>'+
 '.ifx-kpi span{font-size:12px;color:#5b6b7a;font-weight:700}'+
 '.ifx-bar{height:12px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin:4px 0 8px}'+
 '.ifx-bar i{display:block;height:100%;background:linear-gradient(90deg,#15803D,#22C55E)}'+
-'.ifx-matrix{max-width:520px}.ifx-matrix td,.ifx-matrix th{text-align:center;font-weight:800;min-width:52px}'+
+'.ifx-matrix{max-width:620px;width:100%;min-width:0!important}.ifx-matrix td,.ifx-matrix th{text-align:center;font-weight:800;min-width:52px}'+
 '.ifx-matrix td small{display:block;font-weight:900;font-size:11px}'+
 '.ifx-legend{font-size:12.5px;color:#5b6b7a;margin:4px 0}'+
 '.ifx-timeline{margin:6px 0;padding:0;list-style:none}'+
