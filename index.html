@@ -1519,6 +1519,7 @@
       setLicStatus(fill(T.lic_ok,{tier:L.tierLabel(res.record.tier,lang),date:fmtDateOnly(res.record.expiresAt)}),'ok');
       if(w) w.dataset.sticky='1';
       genReport();
+      if(window.HSEyeModulesUI)window.HSEyeModulesUI.renderHome(); /* unlock advanced immediately after code */
     }catch(err){ setLicStatus(T.lic_err_invalid,'err'); }
   });
   $('brandName').addEventListener('input',()=>{ brandNameDirty=true; });

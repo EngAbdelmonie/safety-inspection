@@ -20,7 +20,7 @@ function tier(){try{const x=window.HSEyeCurrentTier?window.HSEyeCurrentTier():'d
  return IL&&IL.normalizeTier?IL.normalizeTier(x):(x==='basic'?'basic':(x==='pro'||x==='consultant')?'pro':'demo');}catch(e){return'demo';}}
 function isDemo(){return tier()==='demo';}
 function isBasic(){return tier()==='basic';}
-function advancedAllowed(){return !isBasic();}
+function advancedAllowed(){return tier()==='pro';} /* link-only demo + Basic: advanced locked; full = signed code */
 function downloadText(name,text){const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=name;
  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);}
@@ -75,11 +75,14 @@ function exportLegacyAll(){
 function lockedHTML(onlyKey){
  const items=legacyEntries(onlyKey);
  let h='<div class="card"><h2>🔒 '+t('الوحدات المتقدمة والتحليلات — الاحترافية','Advanced modules and analytics — Professional')+'</h2>'+
-  '<p class="tagline">'+t('الأساسية تشمل الفحص اليومي والفحص المنفصل لكل مجال واسمك وشعارك وتوقيعك ونماذجك حتى 5 و3 مشروعات. تقييم المخاطر وJSA والتصاريح والخطط ومكتبة المستندات وباقي الوحدات المتقدمة والتحليلات والذكاء الاصطناعي في الاحترافية.',
-   'Basic includes daily and separate field inspection, your name/logo/signature, up to 5 own forms and 3 projects. Risk assessment, JSA, permits, plans, the documents library, other advanced modules, analytics and AI are in Professional.')+'</p>'+
+  '<p class="tagline">'+(isDemo()
+   ? t('أنت على التجريبية المحدودة: الفحص اليومي والفحص المنفصل والكاميرا والإجراءات وتقرير مختوم بحد 10 سجلات ومشروع واحد. تقييم المخاطر وJSA والتصاريح والخطط ومكتبة المستندات وباقي الوحدات المتقدمة والتحليلات والذكاء الاصطناعي مقفولة حتى تدخل كود تفعيل موقّع خاص بك — الرابط وحده لا يفتح النسخة الكاملة.',
+       'You are on the limited demo: daily and separate inspection, camera, actions and a stamped report, up to 10 records and one project. Risk assessment, JSA, permits, plans, the documents library, other advanced modules, analytics and AI stay locked until you enter your own signed activation code — the link alone never opens the full version.')
+   : t('الأساسية تشمل الفحص اليومي والفحص المنفصل لكل مجال واسمك وشعارك وتوقيعك ونماذجك حتى 5 و3 مشروعات. تقييم المخاطر وJSA والتصاريح والخطط ومكتبة المستندات وباقي الوحدات المتقدمة والتحليلات والذكاء الاصطناعي في الاحترافية.',
+   'Basic includes daily and separate field inspection, your name/logo/signature, up to 5 own forms and 3 projects. Risk assessment, JSA, permits, plans, the documents library, other advanced modules, analytics and AI are in Professional.'))+'</p>'+
   '<p class="note">'+t('بياناتك القديمة محفوظة كما هي — لم يُحذف شيء. يمكنك قراءتها وتصديرها هنا، والترقية تفتح التحرير وكل الوحدات دون حذف أي بيانات.',
    'Your older data is kept exactly as it is — nothing was deleted. Read and export it here; upgrading opens editing and every module without deleting any data.')+'</p>'+
-  '<div class="row"><button type="button" id="planUpgradeBtn">'+t('الترقية إلى الاحترافية','Upgrade to Professional')+'</button>'+
+  '<div class="row"><button type="button" id="planUpgradeBtn">'+(isDemo()?t('إدخال كود التفعيل','Enter activation code'):t('الترقية إلى الاحترافية','Upgrade to Professional'))+'</button>'+
   '<button type="button" class="alt" id="legacyExportAll">'+t('تصدير كل بياناتي القديمة','Export all my older data')+'</button></div>'+
   '<h3>'+t('بيانات قديمة للقراءة والتصدير','Older data — read and export')+' ('+items.length+')</h3>';
  if(!items.length)h+='<p class="note">'+t('لا محفوظات قديمة في الوحدات المتقدمة على هذا الجهاز.','No older advanced-module records on this device.')+'</p>';
@@ -135,7 +138,7 @@ function autofill(def,data){data=Object.assign({},data||{});const p=activeProjec
  def.fields.forEach(f=>{if(!data[f.id]&&map[f.id])data[f.id]=map[f.id];});
  return data;}
 function instantGenerate(){
- if(isBasic())return 0; /* advanced document generation is Professional */
+ if(!advancedAllowed())return 0; /* advanced document generation is Professional-code only */
  const p=activeProject();if(!p||!p.name)return 0;let n=0;
  const stamp=new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG');
  M.generateAll(p,lang).forEach(g=>{
@@ -272,7 +275,7 @@ function renderHome(){
  h+='<button type="button" class="mod-tile" data-insp="all"><strong>'+t('فحص شامل','Full inspection')+'</strong><span>'+totalItems+' '+t('بندًا','items')+'</span></button>';
  M.sortRelevant(IL.CATEGORIES,ptype,'cat').forEach(c=>{const rel=ptype&&M.projectTypeById(ptype).categories.includes(c.id);h+='<button type="button" class="mod-tile" data-insp="'+c.id+'"><strong>'+esc(lang==='en'?c.nameEn:c.name)+(rel?' ★':'')+'</strong><span>'+c.items.length+' '+t('بندًا فقط','items only')+(rel?' · '+relBadge:'')+'</span></button>';});
  h+='</div></div>';
- if(isBasic()){h+=lockedHTML()+'<div id="extrasHome"></div>';}
+ if(!advancedAllowed()){h+=lockedHTML()+'<div id="extrasHome"></div>';}
  else{
  h+='<div class="card"><h2>'+t('الوحدات','Modules')+'</h2><div class="mod-grid">';
  M.sortRelevant(M.MODULES,ptype,'mod').forEach(m=>{const rel=ptype&&M.projectTypeById(ptype).modules.includes(m.id);h+='<button type="button" class="mod-tile" data-mod="'+m.id+'"><strong>'+m.icon+' '+esc(m.title[lang])+(rel?' ★':'')+'</strong><span>'+esc(m.desc[lang])+(rel?' · '+relBadge:'')+'</span></button>';});
@@ -284,7 +287,7 @@ function renderHome(){
   h+='</div>';});
  h+='</div>';}
  root.innerHTML=h;
- if(isBasic())wireLocked();
+ if(!advancedAllowed())wireLocked();
 
  const ps=$('projSelect');if(ps)ps.onchange=()=>{store.activeProjectId=ps.value;saveStore();renderHome();};
  const collectProj=()=>{const o={};document.querySelectorAll('[data-proj]').forEach(el=>o[el.dataset.proj]=el.value.trim());return o;};
@@ -292,8 +295,11 @@ function renderHome(){
   if(!o.name){$('projMsg').textContent=t('اكتب اسم المشروع أولًا.','Enter the project name first.');return;}
   let list=projects();let cur=activeProject();
   const editingExisting=!!(cur&&(cur.name===o.name||store._projEditing));
-  if(!editingExisting&&isBasic()&&list.length>=3){
-   $('projMsg').textContent=t('🔒 وصلت لحد الأساسية: 3 مشروعات. مشروعاتك الحالية والقديمة تبقى للاختيار والقراءة والتصدير؛ رقِّ للاحترافية لإضافة مشروعات بلا حد.','🔒 Basic limit reached: 3 projects. Your current and older projects stay selectable, readable and exportable; upgrade to Professional for unlimited projects.');return;}
+  const projLimit=isDemo()?1:(isBasic()?3:null);
+  if(!editingExisting&&projLimit!=null&&list.length>=projLimit){
+   $('projMsg').textContent=isDemo()
+    ?t('🔒 التجريبية مشروع واحد فقط. فعّل كودك لإضافة مشروعات.','🔒 Demo allows one project only. Activate your code to add projects.')
+    :t('🔒 وصلت لحد الأساسية: 3 مشروعات. مشروعاتك الحالية والقديمة تبقى للاختيار والقراءة والتصدير؛ رقِّ للاحترافية لإضافة مشروعات بلا حد.','🔒 Basic limit reached: 3 projects. Your current and older projects stay selectable, readable and exportable; upgrade to Professional for unlimited projects.');return;}
   if(cur&&cur.name===o.name){Object.assign(cur,o);}
   else if(cur&&store._projEditing){Object.assign(cur,o);}
   else{cur=Object.assign({id:'proj-'+Date.now()},o);list.push(cur);}
@@ -302,7 +308,7 @@ function renderHome(){
   document.querySelectorAll('[data-proj]').forEach(el=>el.value='');
   const sel=$('projSelect');if(sel)sel.value='';
   $('projMsg').textContent=t('اكتب بيانات المشروع الجديد واضغط حفظ.','Enter the new project details and save.');};
- $('projGenerate').onclick=()=>{if(isBasic()){$('projMsg').textContent=t('🔒 التوليد الفوري للمستندات المتقدمة متاح في الاحترافية. فحصك اليومي ونماذجك ومشروعاتك وبياناتك القديمة كما هي للقراءة والتصدير.','🔒 Instant advanced-document generation is available in Professional. Your daily inspection, forms, projects and older data stay readable/exportable.');return;}
+ $('projGenerate').onclick=()=>{if(!advancedAllowed()){$('projMsg').textContent=t('🔒 التوليد الفوري للمستندات المتقدمة متاح في الاحترافية. فحصك اليومي ونماذجك ومشروعاتك وبياناتك القديمة كما هي للقراءة والتصدير.','🔒 Instant advanced-document generation is available in Professional. Your daily inspection, forms, projects and older data stay readable/exportable.');return;}
   if(demoLimitReached()){$('projMsg').textContent=t('وصلت لحد النسخة التجريبية (10 محفوظات). فعّل اشتراكك للتوليد بلا حد.','Demo limit reached (10 saved entries). Activate a subscription for unlimited generation.');return;}const o=collectProj();
   if(o.name){let list=projects();let cur=list.find(p=>p.name===o.name);
    if(!cur){cur=Object.assign({id:'proj-'+Date.now()},o);list.push(cur);}else Object.assign(cur,o);
@@ -312,7 +318,7 @@ function renderHome(){
    n+' documents generated, ready to print/share and saved in their modules/library.')
    :t('اكتب اسم المشروع أولًا.','Enter the project name first.');};
  if(window.HSEyeOwnFormUI)window.HSEyeOwnFormUI.mountHome($('ownFormHome'));
- if(!isBasic()){
+ if(advancedAllowed()){
   if(window.HSEyeExtras)window.HSEyeExtras.mountHome($('extrasHome'));
   if(window.HSEyeConsultantUI)window.HSEyeConsultantUI.mountHome($('extrasHome'));
   if(window.HSEyeCriticalControlsUI)window.HSEyeCriticalControlsUI.mountHome($('extrasHome'));
@@ -343,7 +349,7 @@ function renderHome(){
 }
 function renderForm(kind,id,data){
  view={kind,id};
- if(isBasic()){const root=$('modulesRoot');
+ if(!advancedAllowed()){const root=$('modulesRoot');
   root.innerHTML='<div class="card"><div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="modBack">← '+t('رجوع','Back')+'</button></div></div>'+lockedHTML(kind+':'+id);
   $('modBack').onclick=renderHome;wireLocked(kind+':'+id);window.scrollTo({top:0});return;}
  const def=kind==='module'?M.moduleById(id):M.docById(id);

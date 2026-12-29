@@ -134,20 +134,22 @@ function referralState(v,registered){
  const ok=list.indexOf(code)>=0;
  return{code,registered:ok,discount:ok,pendingVerification:!ok};
 }
-function licenceRegisterState(register,tier){
+function licenceRegisterState(register,tier,deviceLimitOverride){
  tier=normalizeTier(tier);
- const limit=DEVICE_LIMITS[tier]==null?0:DEVICE_LIMITS[tier];
+ /* Signed v2 codes carry their own device limit (e.g. trainer trial = 1). */
+ const limit=(tier!=='demo'&&Number.isInteger(deviceLimitOverride)&&deviceLimitOverride>=1&&deviceLimitOverride<=10)
+  ?deviceLimitOverride:(DEVICE_LIMITS[tier]==null?0:DEVICE_LIMITS[tier]);
  const devices=((register&&register.devices)||[]).filter(d=>d&&d.status!=='retired');
  return{limit,used:devices.length,remaining:Math.max(0,limit-devices.length),over:limit>0&&devices.length>limit,
   canAdd:limit>0&&devices.length<limit,serverEnforced:false};
 }
-function addLicenceDevice(register,device,tier){
+function addLicenceDevice(register,device,tier,deviceLimitOverride){
  register=register&&typeof register==='object'?register:{devices:[]};
  register.devices=Array.isArray(register.devices)?register.devices:[];
  const label=String(device&&device.label||'').trim().slice(0,120);
  if(!label)return{ok:false,error:'label',register};
  if(register.devices.some(d=>d.label.toLowerCase()===label.toLowerCase()&&d.status!=='retired'))return{ok:false,error:'duplicate',register};
- if(!licenceRegisterState(register,tier).canAdd)return{ok:false,error:'limit',register};
+ if(!licenceRegisterState(register,tier,deviceLimitOverride).canAdd)return{ok:false,error:'limit',register};
  register.devices.push({id:'dev-'+Date.now()+'-'+register.devices.length,label,addedAt:new Date().toISOString(),status:'active',note:String(device.note||'').slice(0,240)});
  return{ok:true,register};
 }

@@ -746,16 +746,33 @@
     if (typeof code !== 'string') return '';
     return code.toUpperCase().replace(/[\s-]/g, '').replace(/^HSEYE/, '');
   }
+  /* v1 payload: [1, tier, serial4] = annual buyer code, plan devices.
+     v2 payload: [2, tier, serial4, durationDays u16, deviceLimit u8] —
+     duration/devices are inside the signature, so a trainer trial code
+     (Pro, 30 days, 1 device) cannot be edited into a buyer code.
+     The shared link alone never opens the full program: no valid signed
+     code on this device = limited stamped demo (see tierFeatures). */
   function parseLicenceCode(code) {
     const clean = normalizeLicenceCode(code);
-    if (!clean || clean.length !== 112) return null;
+    if (!clean || (clean.length !== 112 && clean.length !== 117)) return null;
     const bytes = b32decode(clean);
-    if (!bytes || bytes.length !== 70) return null;
-    if (bytes[0] !== 1) return null;
+    if (!bytes) return null;
     const tier = LICENCE_TIER_BY_CODE[bytes[1]];
     if (!tier) return null;
     const serial = Array.from(bytes.slice(2, 6)).map(b => b.toString(16).padStart(2, '0')).join('');
-    return { tier, effectiveTier: normalizeTier(tier), serial, payload: bytes.slice(0, 6), signature: bytes.slice(6, 70) };
+    if (bytes[0] === 1 && bytes.length === 70) {
+      return { tier, effectiveTier: normalizeTier(tier), serial, durationDays: 365,
+        deviceLimit: normalizeTier(tier) === 'basic' ? 2 : 3,
+        payload: bytes.slice(0, 6), signature: bytes.slice(6, 70) };
+    }
+    if (bytes[0] === 2 && bytes.length === 73) {
+      const durationDays = (bytes[6] << 8) | bytes[7];
+      const deviceLimit = bytes[8];
+      if (!(durationDays >= 1 && durationDays <= 3660) || !(deviceLimit >= 1 && deviceLimit <= 10)) return null;
+      return { tier, effectiveTier: normalizeTier(tier), serial, durationDays, deviceLimit,
+        payload: bytes.slice(0, 9), signature: bytes.slice(9, 73) };
+    }
+    return null;
   }
   let _licPubKeyPromise = null;
   function licencePublicKey() {
@@ -774,7 +791,7 @@
     try {
       const key = await licencePublicKey();
       const ok = await globalThis.crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, p.signature, p.payload);
-      return ok ? { valid: true, tier: p.tier, effectiveTier: p.effectiveTier, serial: p.serial } : { valid: false, reason: 'signature' };
+      return ok ? { valid: true, tier: p.tier, effectiveTier: p.effectiveTier, serial: p.serial, durationDays: p.durationDays, deviceLimit: p.deviceLimit } : { valid: false, reason: 'signature' };
     } catch (e) { return { valid: false, reason: 'crypto' }; }
   }
   async function activateLicence(code, deviceFp, nowISO, existing) {
@@ -784,8 +801,11 @@
       return { ok: false, error: 'device' };
     }
     const activatedAt = nowISO || new Date().toISOString();
-    const exp = new Date(activatedAt); exp.setFullYear(exp.getFullYear() + 1);
-    return { ok: true, record: { tier: v.effectiveTier, issuedTier: v.tier, serial: v.serial, deviceFp: deviceFp || null, activatedAt, expiresAt: exp.toISOString() } };
+    const durationDays = v.durationDays || 365;
+    const exp = new Date(new Date(activatedAt).getTime() + durationDays * 86400000);
+    return { ok: true, record: { tier: v.effectiveTier, issuedTier: v.tier, serial: v.serial, deviceFp: deviceFp || null,
+      durationDays, deviceLimit: v.deviceLimit || (v.effectiveTier === 'basic' ? 2 : 3),
+      activatedAt, expiresAt: exp.toISOString() } };
   }
   function licenceStatus(record, deviceFp, nowISO) {
     if (!record || !record.tier || !LICENCE_TIERS[record.tier]) return { active: false, tier: 'demo', reason: 'none' };
@@ -808,8 +828,12 @@
     if (t === 'pro') return { tier: t, dailyInspection: true, ai: true, whiteLabel: true, brand: true, signature: true,
       advancedModules: true, analytics: true, projectLimit: null, formLimit: null, deviceLimit: 3,
       recordLimit: null, demoStamp: false, readExportLegacy: true };
-    return { tier: 'demo', dailyInspection: true, ai: true, whiteLabel: false, brand: false, signature: true,
-      advancedModules: true, analytics: true, projectLimit: null, formLimit: 1, deviceLimit: 0,
+    /* Link-only demo (owner gate 2026-12-29): daily inspection, camera,
+       actions and a stamped report only. Advanced modules, documents
+       library, AI and analytics stay locked until a signed activation
+       code for this buyer/trainer is entered; older data stays readable. */
+    return { tier: 'demo', dailyInspection: true, ai: false, whiteLabel: false, brand: false, signature: true,
+      advancedModules: false, analytics: false, projectLimit: 1, formLimit: 1, deviceLimit: 0,
       recordLimit: DEMO_RECORD_LIMIT, demoStamp: true, readExportLegacy: true };
   }
   function featureAllowed(tier, feature) { return tierFeatures(tier)[feature] === true; }
@@ -1273,7 +1297,7 @@
       pin_wrong: 'رمز غير صحيح — حاول مرة أخرى.', pin_wait: 'محاولات خاطئة متكررة — انتظر {n} ثانية ثم حاول.',
       pin_clear: 'مسح', pin_back: 'حذف',
       lic_title: 'الترخيص والتفعيل — HSEye',
-      lic_status_demo: 'الحالة الحالية: النسخة التجريبية (Demo) — كل الفحص يعمل، لكن التقرير يحمل ختم «نسخة تجريبية» بارزًا، وسجلات رصد الكاميرا محدودة بـ 10 سجلات.',
+      lic_status_demo: 'الحالة الحالية: تجريبية محدودة — الفحص اليومي والكاميرا والإجراءات وتقرير مختوم «نسخة تجريبية» بحد 10 سجلات ومشروع واحد. الوحدات المتقدمة والمستندات والذكاء الاصطناعي مقفولة حتى تدخل كود تفعيل موقّع خاص بك من «المزيد ← الترخيص والتفعيل». الرابط وحده لا يفتح النسخة الكاملة.',
       lic_status_active: 'الحالة الحالية: فئة {tier} — مفعّلة على هذا الجهاز حتى {date}.',
       lic_status_expired: 'انتهت صلاحية ترخيص فئة {tier} المحفوظ على هذا الجهاز بتاريخ {date} — جدّد الاشتراك وأدخل كودًا جديدًا.',
       lic_status_device: 'يوجد ترخيص فئة {tier} لكنه مرتبط بجهاز آخر — على هذا الجهاز تعمل النسخة التجريبية. تواصل مع المالك لنقل التفعيل.',
@@ -1282,13 +1306,13 @@
       lic_overview_demo: 'الفئة: تجريبية (Demo) — فعّل ترخيصك من «المزيد ← الترخيص والتفعيل» لرفع ختم التجريبي وحد السجلات.',
       lic_overview_active: 'الفئة: {tier} · صالحة حتى {date}',
       lic_features_title: 'الفئات والمزايا',
-      lic_features_text: 'تجريبية (Demo): كما هي للتجربة بختم «نسخة تجريبية» وحدودها الحالية، وبياناتك لا تُحذف. · الأساسية: فحص يومي وتقارير نظيفة بلا ختم، واسم وشعار وتوقيع، ونماذجك حتى 5، و3 مشروعات، وجهازان لنفس الشخص؛ بلا ذكاء اصطناعي ولا وحدات متقدمة ولا تحليلات، وبياناتك القديمة تبقى للقراءة والتصدير. · الاحترافية: كل شيء بلا حدود الباقة الأساسية، شامل الذكاء الاصطناعي والوحدات المتقدمة والتحليلات، و3 أجهزة. أكواد الاستشارية القديمة تتحول تلقائيًا إلى الاحترافية. التفعيل صالح سنة كاملة من تاريخ إدخال الكود.',
+      lic_features_text: 'تجريبية محدودة بالرابط وحده: فحص يومي وكاميرا وإجراءات وتقرير مختوم، 10 سجلات ومشروع واحد، والوحدات المتقدمة والمستندات والذكاء مقفولة. الكامل بكود تفعيل موقّع خاص بك مرتبط بمدة وأجهزة (مدرب تجريبي: احترافي 30 يومًا جهاز واحد)، وبياناتك لا تُحذف. · الأساسية: فحص يومي وتقارير نظيفة بلا ختم، واسم وشعار وتوقيع، ونماذجك حتى 5، و3 مشروعات، وجهازان لنفس الشخص؛ بلا ذكاء اصطناعي ولا وحدات متقدمة ولا تحليلات، وبياناتك القديمة تبقى للقراءة والتصدير. · الاحترافية: كل شيء بلا حدود الباقة الأساسية، شامل الذكاء الاصطناعي والوحدات المتقدمة والتحليلات، و3 أجهزة. أكواد الاستشارية القديمة تتحول تلقائيًا إلى الاحترافية. مدة التفعيل وعدد الأجهزة داخل الكود الموقّع نفسه: المشتري سنة، والتجريبي للمدرب 30 يومًا.',
       lic_activating: 'جارٍ التحقق من توقيع الكود…',
       lic_ok: 'تم التفعيل بنجاح ✓ — فئة {tier} صالحة حتى {date}.',
       lic_err_invalid: 'الكود غير صحيح أو مزوّر أو ناقص — انسخ الكود كاملًا كما وصلك وحاول مجددًا. لم يتم أي تفعيل.',
       lic_err_device: 'هذا الكود مفعّل على جهاز آخر. تواصل مع المالك لنقل التفعيل.',
       lic_demo_limit: 'وصلت لحد النسخة التجريبية: 10 سجلات رصد كحد أقصى. فعّل ترخيصًا من «المزيد ← الترخيص» لإضافة المزيد.',
-      lic_ai_locked_basic: '🔒 تحليل الذكاء الاصطناعي غير مشمول في الأساسية — متاح في الاحترافية. فحصك اليومي ولقطاتك وبياناتك القديمة كما هي، ويمكنك إضافة النتائج يدويًا أو الترقية من «الترخيص والتفعيل».',
+      lic_ai_locked_basic: '🔒 تحليل الذكاء الاصطناعي مقفول في التجريبية والأساسية — متاح في الاحترافية بكود تفعيل. فحصك اليومي ولقطاتك وبياناتك القديمة كما هي، ويمكنك إضافة النتائج يدويًا أو الترقية من «الترخيص والتفعيل».',
       lic_brand_title: 'اسم وشعار شركتك على التقارير (الأساسية والاحترافية)',
       lic_brand_name: 'اسم الشركة', lic_brand_logo: 'شعار الشركة (صورة اختيارية)', lic_brand_save: 'حفظ الهوية', lic_brand_saved: 'تم حفظ هوية الشركة على هذا الجهاز ✓',
       lic_brand_locked: '🔒 إظهار اسم/شعار شركتك على التقارير متاح في الأساسية والاحترافية. فعّل باقة أو رقِّ من «الترخيص والتفعيل» — بياناتك الحالية لا تُحذف.',
@@ -1396,7 +1420,7 @@
       pin_wrong: 'Incorrect PIN — try again.', pin_wait: 'Repeated wrong attempts — wait {n} seconds, then try again.',
       pin_clear: 'Clear', pin_back: 'Delete',
       lic_title: 'Licence & activation — HSEye',
-      lic_status_demo: 'Current status: Demo version — the full checklist works, but reports carry a prominent “Demo” stamp and camera monitoring records are limited to 10 records.',
+      lic_status_demo: 'Current status: limited demo — daily inspection, camera, actions and a stamped “Demo” report, up to 10 records and one project. Advanced modules, documents and AI stay locked until you enter your own signed activation code via “More → Licence & activation”. The link alone never opens the full version.',
       lic_status_active: 'Current status: {tier} plan — active on this device until {date}.',
       lic_status_expired: 'The saved {tier} licence on this device expired on {date} — renew your subscription and enter a new code.',
       lic_status_device: 'A {tier} licence exists but is bound to another device — this device runs the Demo version. Contact the owner to transfer the activation.',
@@ -1405,13 +1429,13 @@
       lic_overview_demo: 'Plan: Demo — activate your licence via “More → Licence & activation” to remove the demo stamp and the record limit.',
       lic_overview_active: 'Plan: {tier} · valid until {date}',
       lic_features_title: 'Plans & features',
-      lic_features_text: 'Demo: the existing trial, with its Demo stamp and current limits; your data is never deleted. · Basic: daily inspection and clean unstamped reports, name/logo/signature, up to 5 of your own forms, 3 projects and 2 devices for the same person; no AI, advanced modules or analytics, and older data stays readable and exportable. · Professional: everything with no Basic limits, including AI, advanced modules and analytics, on 3 devices. Legacy Consultant codes convert automatically to Professional. Activation is valid for one full year from the day the code is entered.',
+      lic_features_text: 'Limited demo from the link alone: daily inspection, camera, actions and a stamped report, 10 records and one project, with advanced modules, documents and AI locked. The full version needs your own signed activation code tied to a duration and device limit (trainer trial: Professional 30 days, 1 device); your data is never deleted. · Basic: daily inspection and clean unstamped reports, name/logo/signature, up to 5 of your own forms, 3 projects and 2 devices for the same person; no AI, advanced modules or analytics, and older data stays readable and exportable. · Professional: everything with no Basic limits, including AI, advanced modules and analytics, on 3 devices. Legacy Consultant codes convert automatically to Professional. Duration and device limit are inside the signed code itself: one year for buyers, 30 days for a trainer trial.',
       lic_activating: 'Verifying the code signature…',
       lic_ok: 'Activated successfully ✓ — {tier} plan, valid until {date}.',
       lic_err_invalid: 'The code is incorrect, forged or incomplete — copy the code exactly as received and try again. Nothing was activated.',
       lic_err_device: 'This code is already activated on another device. Contact the owner to transfer the activation.',
       lic_demo_limit: 'You reached the Demo limit: a maximum of 10 monitoring records. Activate a licence via “More → Licence” to add more.',
-      lic_ai_locked_basic: '🔒 AI analysis is not included in Basic — it is available in Professional. Your daily inspection, frames and older data stay as they are; add findings manually or upgrade via Licence & activation.',
+      lic_ai_locked_basic: '🔒 AI analysis is locked in Demo and Basic — it is available in Professional with an activation code. Your daily inspection, frames and older data stay as they are; add findings manually or upgrade via Licence & activation.',
       lic_brand_title: 'Your company name and logo on reports (Basic and Professional)',
       lic_brand_name: 'Company name', lic_brand_logo: 'Company logo (optional image)', lic_brand_save: 'Save identity', lic_brand_saved: 'Company identity saved on this device ✓',
       lic_brand_locked: '🔒 Showing your company name/logo on reports is available on Basic and Professional. Activate or upgrade via Licence & activation — your current data is not deleted.',

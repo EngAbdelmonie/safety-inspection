@@ -9,6 +9,7 @@ function read(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e
 function isDemo(){return ['basic','pro','consultant'].indexOf(window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo')<0;}
 function tier(){const x=window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo';return P.normalizeTier?P.normalizeTier(x):x;}
 function isBasic(){return tier()==='basic';}
+function isPro(){return tier()==='pro';} /* analytics/CSV: signed Professional code only, demo locked too */
 function lockedNote(){return '<p class="note">🔒 '+t('متاح في الاحترافية: هذه التحليلات/الاستيراد المتقدم غير مشمول في الأساسية. بياناتك القديمة محفوظة للقراءة والتصدير والنسخ الاحتياطي، والترقية من «الترخيص والتفعيل» تفتح كل شيء دون حذف.','Available in Professional: this analytics/advanced import is not included in Basic. Your older data stays readable, exportable and backed up; upgrade via Licence & activation to open everything without deleting data.')+'</p>';}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);}
 function status(id,msg,kind){const e=$(id);if(!e)return;e.textContent=msg||'';e.className='warn'+(msg?' show':'')+(kind==='err'?' err':kind==='ok'?' ok':'');e.setAttribute('role','status');e.setAttribute('aria-live','polite');}
@@ -144,7 +145,7 @@ async function previewCsv(file){
  }catch(e){status('pzCsvStatus',t('تعذر قراءة CSV.','Could not read CSV.'),'err');}
 }
 function importCsv(){
- if(isBasic()){status('pzCsvStatus',t('🔒 استيراد CSV المتقدم متاح في الاحترافية. إجراءاتك وبياناتك القديمة كما هي للقراءة والتصدير، ورقِّ من الترخيص والتفعيل.','🔒 Advanced CSV import is available in Professional. Your actions and older data stay readable/exportable; upgrade via Licence & activation.'),'err');return;}
+ if(!isPro()){status('pzCsvStatus',t('🔒 استيراد CSV المتقدم متاح في الاحترافية. إجراءاتك وبياناتك القديمة كما هي للقراءة والتصدير، ورقِّ من الترخيص والتفعيل.','🔒 Advanced CSV import is available in Professional. Your actions and older data stay readable/exportable; upgrade via Licence & activation.'),'err');return;}
  if(!csvPreview||csvPreview.errors.length)return;
  const insp=read('safety-inspection-v2')||{};insp.records=Array.isArray(insp.records)?insp.records:[];
  if(isDemo()&&insp.records.length+csvPreview.actions.length>10){
@@ -183,7 +184,7 @@ function renderReminders(){
   :'<p class="note">'+t('لا بنود متأخرة أو مستحقة اليوم أو غدًا.','No overdue, today or tomorrow items.')+'</p>';
 }
 function weeklyExcel(){
- if(isBasic()){status('pzWeeklyStatus',t('🔒 ملف الإدارة الأسبوعي تحليلات احترافية. بياناتك القديمة متاحة للقراءة والتصدير والنسخة المشفرة، ورقِّ من الترخيص والتفعيل لفتحه.','🔒 The weekly management pack is Professional analytics. Your older data remains readable/exportable via the encrypted backup; upgrade via Licence & activation to open it.'),'err');return;}
+ if(!isPro()){status('pzWeeklyStatus',t('🔒 ملف الإدارة الأسبوعي تحليلات احترافية. بياناتك القديمة متاحة للقراءة والتصدير والنسخة المشفرة، ورقِّ من الترخيص والتفعيل لفتحه.','🔒 The weekly management pack is Professional analytics. Your older data remains readable/exportable via the encrypted backup; upgrade via Licence & activation to open it.'),'err');return;}
  const X=window.HSEyeExcel;if(!X)return;
  const inventory=P.inventoryRows(k=>read(k),lang());
  const sheets=X.sheetsFromData({inspection:read('safety-inspection-v2')||{},documents:inventory,inventory,weekly:P.weeklySummary(stores())},lang(),isDemo());
@@ -194,7 +195,7 @@ function weeklyExcel(){
 function licenceRegister(){return read('hseye-licence-register-v1')||{devices:[]};}
 function renderLicenceRegister(){
  const box=$('pzLicenceList');if(!box)return;
- const lic=read('hseye-licence')||{},reg=licenceRegister(),st=P.licenceRegisterState(reg,tier());
+ const lic=read('hseye-licence')||{},reg=licenceRegister(),st=P.licenceRegisterState(reg,tier(),lic.deviceLimit);
  const tierName={basic:t('الأساسية (جهازان لنفس الشخص)','Basic (2 devices, same person)'),pro:t('الاحترافية (3 أجهزة)','Professional (3 devices)'),demo:t('تجريبية','Demo')}[tier()];
  box.innerHTML='<p><strong>'+t('الفئة الحالية: ','Current plan: ')+esc(tierName)+'</strong> · '+
   t('حد الأجهزة التعاقدي: ','Contract device limit: ')+(st.limit||'—')+' · '+
@@ -205,7 +206,7 @@ function renderLicenceRegister(){
 }
 function addDevice(){
  const reg=licenceRegister();
- const res=P.addLicenceDevice(reg,{label:$('pzDeviceLabel').value,note:$('pzDeviceNote').value},tier());
+ const lic2=read('hseye-licence')||{};const res=P.addLicenceDevice(reg,{label:$('pzDeviceLabel').value,note:$('pzDeviceNote').value},tier(),lic2.deviceLimit);
  if(!res.ok){status('pzLicenceStatus',res.error==='limit'?t('وصلت لحد أجهزة فئتك في هذا السجل.','You reached your plan device limit in this register.'):
   res.error==='duplicate'?t('الجهاز مسجل قبل ذلك.','This device is already registered.'):
   t('اكتب اسم الجهاز.','Enter a device name.'),'err');return;}
@@ -232,7 +233,7 @@ function mountHome(root){
  '<div class="card"><h2>'+t('استيراد إجراءات CSV آمن','Safe CSV action import')+'</h2>'+
  '<p class="tagline">'+t('قالب ثابت ومعاينة قبل الاستيراد ومنع تكرار وحد 1000 صف. النص المستورد بيانات فقط ولا يتنفذ كصيغة أو كود.',
  'Fixed template, preview before import, duplicate protection and a 1,000-row cap. Imported text is data only, never a formula or code.')+'</p>'+
- (isBasic()?lockedNote():'')+
+ (!isPro()?lockedNote():'')+
  '<div class="row"><button type="button" class="alt" id="pzCsvTemplate">'+t('تنزيل قالب CSV','Download CSV template')+'</button></div>'+
  '<label for="pzCsvFile">'+t('ملف CSV','CSV file')+'</label><input id="pzCsvFile" type="file" accept=".csv,text/csv">'+
  '<div class="row"><button type="button" id="pzCsvImport" disabled>'+t('استيراد بعد المعاينة','Import after preview')+'</button></div>'+
@@ -256,7 +257,7 @@ function mountHome(root){
  '<div class="card"><h2>'+t('ملف الإدارة الأسبوعي','Weekly management pack')+'</h2>'+
  '<p class="tagline">'+t('Excel واحد فيه الملخص وسجل الإجراءات وجرد كل الوحدات الحديثة، وملف Word مصمم للمشاركة مع الإدارة.',
  'One Excel file with summary, action register and inventory of every current module, plus a designed Word file to share with management.')+'</p>'+
- (isBasic()?lockedNote():'')+
+ (!isPro()?lockedNote():'')+
  '<div class="row"><button type="button" id="pzWeeklyExcel">'+t('تنزيل Excel الأسبوعي','Download weekly Excel')+'</button>'+
  '<button type="button" class="alt" id="pzWeeklyWhatsApp">'+t('مشاركة ملف Word — ملخص الإدارة','Share Word file — management summary')+'</button></div>'+
  '<div id="pzWeeklyStatus" class="warn"></div></div>';
@@ -273,7 +274,7 @@ function mountHome(root){
  $('pzWeeklyWhatsApp').onclick=()=>{if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(P.weeklyText(stores(),lang()),lang(),'weekly-summary');};renderReminders();renderLicenceRegister();
  $('pzDeviceAdd').onclick=addDevice;
  $('pzWeeklyExcel').onclick=weeklyExcel;
- if(isBasic()){const w=$('pzWeeklyExcel');if(w)w.textContent='🔒 '+t('ملف الإدارة الأسبوعي — احترافي','Weekly management pack — Professional');}
+ if(!isPro()){const w=$('pzWeeklyExcel');if(w)w.textContent='🔒 '+t('ملف الإدارة الأسبوعي — احترافي','Weekly management pack — Professional');}
  if(localStorage.getItem('hseye-local-reminders-v1')==='1')notifyDue(false);
 }
 window.HSEyePhaseZeroUI={mountHome,exportBackup,restoreBackup,notifyDue,weeklyExcel};
