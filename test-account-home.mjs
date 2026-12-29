@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+let pass=0,fail=0;const ok=(c,n)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+n)};
+const app=fs.readFileSync('account-home.js','utf8'),idx=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
+const worker=fs.readFileSync('../../safety_tool_dev/activation-server-2026-12-29/worker.js','utf8');
+ok(idx.includes('account-home.js'),'index loads account-home');
+ok(sw.includes('v70-account-dashboard')&&sw.includes('account-home.js'),'sw v70 + asset');
+for(const x of ['حسابي — البريد وكلمة السر','لوحة المتابعة','كروت ملخص حالة الموقع','تنبيهات الموقع والتطبيق','تفعيل تذكيرات الجهاز','/auth/login','/auth/register'])ok(app.includes(x),'app has '+x);
+ok(app.includes('لا يفتح الباقة المدفوعة')||app.includes('does not open the paid plan'),'account does not unlock paid');
+for(const x of ['/auth/register','/auth/login','/auth/me','PBKDF2','email_exists','invalid_credentials'])ok(worker.includes(x),'worker has '+x);
+ok(!/password\s*[:=]\s*body\.password/.test(worker),'worker never stores raw password field');
+console.log(`account-home ${pass}/${pass+fail}`);process.exit(fail?1:0);

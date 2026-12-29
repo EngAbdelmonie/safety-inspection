@@ -1,0 +1,147 @@
+/* HSEye account + phone dashboard + summary cards + alerts.
+   Account (email/password) is identity on the free activation server;
+   it never unlocks paid tiers — activation code stays separate.
+   Dashboard/summary/alerts read this device's real records only. */
+(function () {
+  'use strict';
+  var API = 'https://hseye-activation.abdelmoniemdarwish2020.workers.dev';
+  var LS_SESSION = 'hseye-account-session-v1';
+  function lang() { try { return localStorage.getItem('safety-inspection-lang') === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; } }
+  function t(ar, en) { return lang() === 'en' ? en : ar; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function read(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function records() { var d = read('safety-inspection-v2') || {}; return Array.isArray(d.records) ? d.records : []; }
+  function dueMs(v) { if (!v) return null; var s = String(v); var ms = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(s + 'T23:59:59').getTime() : new Date(s).getTime(); return isNaN(ms) ? null : ms; }
+  function stats() {
+    var now = Date.now(), day = 86400000;
+    var st = { total: 0, open: 0, overdue: 0, today: 0, tomorrow: 0, closed: 0, highOpen: 0, alerts: [] };
+    records().forEach(function (r) {
+      if (!r || typeof r !== 'object') return;
+      st.total++;
+      var closed = r.status === 'مغلقة' || r.status === 'closed';
+      if (closed) { st.closed++; return; }
+      st.open++;
+      if (r.severity === 'عالية' || r.severity === 'high') st.highOpen++;
+      var ms = dueMs(r.dueAt);
+      var bucket = null;
+      if (r.escalated || r.status === 'متأخرة' || (ms != null && ms < now)) { st.overdue++; bucket = 'overdue'; }
+      else if (ms != null && ms < now + day) { st.today++; bucket = 'today'; }
+      else if (ms != null && ms < now + 2 * day) { st.tomorrow++; bucket = 'tomorrow'; }
+      if (bucket) st.alerts.push({ bucket: bucket, title: r.description || r.title || '', owner: r.owner || '', due: String(r.dueAt || '').slice(0, 10), ms: ms || 0 });
+    });
+    st.alerts.sort(function (a, b) { return a.ms - b.ms; });
+    st.closurePct = st.total ? Math.round(1000 * st.closed / st.total) / 10 : null;
+    return st;
+  }
+  function session() { return read(LS_SESSION); }
+  async function post(path, payload) {
+    var r = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+    var data = await r.json().catch(function () { return {}; });
+    return { status: r.status, data: data };
+  }
+  function errText(code) {
+    var m = {
+      invalid_email: t('اكتب بريدًا إلكترونيًا صحيحًا.', 'Enter a valid email.'),
+      weak_password: t('كلمة السر 8 أحرف على الأقل.', 'Password must be at least 8 characters.'),
+      email_exists: t('البريد مسجل قبل ذلك، سجّل دخولك.', 'Email already registered, sign in.'),
+      invalid_credentials: t('البريد أو كلمة السر غير صحيحة.', 'Email or password is incorrect.')
+    };
+    return m[code] || t('تعذر الاتصال بالخادم، جرّب وأنت متصل بالإنترنت.', 'Could not reach the server, try while online.');
+  }
+  function goActions() { var b = document.querySelector('[data-panel="actions"].tabs button, .tabs [data-panel="actions"]'); if (b) b.click(); }
+  function render() {
+    var host = document.getElementById('accountHome');
+    if (!host) return;
+    var s = session(), st = stats();
+    var accountHtml = s && s.email
+      ? '<p><strong>' + t('مسجل الدخول: ', 'Signed in: ') + esc(s.email) + '</strong></p>' +
+        '<p class="note">' + t('حسابك للهوية والدخول. فتح الباقة الكاملة بكود التفعيل وحده، وشغل الموقع محفوظ على هذا الجهاز.', 'Your account is for identity and sign-in. Full plan opens by activation code only, and site work is saved on this device.') + '</p>' +
+        '<div class="row"><button type="button" class="small alt" id="ahLogout">' + t('تسجيل الخروج', 'Sign out') + '</button></div>'
+      : '<label>' + t('البريد الإلكتروني', 'Email') + '</label><input id="ahEmail" type="email" autocomplete="email" dir="ltr">' +
+        '<label>' + t('كلمة السر', 'Password') + '</label><input id="ahPass" type="password" autocomplete="current-password">' +
+        '<div class="row"><button type="button" id="ahLogin">' + t('تسجيل الدخول', 'Sign in') + '</button>' +
+        '<button type="button" class="alt" id="ahRegister">' + t('إنشاء حساب', 'Create account') + '</button></div>' +
+        '<p class="note">' + t('الحساب للهوية والدخول، ولا يفتح الباقة المدفوعة؛ كود التفعيل منفصل. شغل الموقع محفوظ على هذا الجهاز.', 'Account is for identity and sign-in; it does not open the paid plan. Activation code is separate. Site work is saved on this device.') + '</p>';
+    var alertsHtml = st.alerts.length
+      ? st.alerts.slice(0, 8).map(function (a) {
+          var label = a.bucket === 'overdue' ? t('متأخر', 'Overdue') : a.bucket === 'today' ? t('اليوم', 'Today') : t('غدًا', 'Tomorrow');
+          return '<p><strong>' + label + ':</strong> ' + esc(a.title) + (a.owner ? ' — ' + esc(a.owner) : '') + (a.due ? ' — ' + esc(a.due) : '') + '</p>';
+        }).join('')
+      : '<p class="note">' + t('لا تنبيهات متأخرة أو مستحقة اليوم أو غدًا.', 'No overdue, today or tomorrow alerts.') + '</p>';
+    host.innerHTML =
+      '<div class="card" id="ahAccountCard"><h2>' + t('حسابي — البريد وكلمة السر', 'My account — email and password') + '</h2>' + accountHtml +
+      '<div class="warn" id="ahStatus" role="status"></div></div>' +
+      '<div class="card" id="ahDashboardCard"><h2>' + t('لوحة المتابعة', 'Dashboard') + '</h2>' +
+      '<p class="note">' + t('حالة الموقع من بيانات هذا الجهاز الحقيقية.', 'Site status from this device\u2019s real data.') + '</p>' +
+      '<h3>' + t('كروت ملخص حالة الموقع', 'Site status summary cards') + '</h3>' +
+      '<div class="counters">' +
+      '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + st.open + '</div><div class="lbl">' + t('مفتوحة', 'Open') + '</div></button>' +
+      '<button type="button" class="counter alert" data-ah-go="actions"><div class="num">' + st.overdue + '</div><div class="lbl">' + t('متأخرة', 'Overdue') + '</div></button>' +
+      '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + st.closed + '</div><div class="lbl">' + t('مغلقة', 'Closed') + '</div></button>' +
+      '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + st.highOpen + '</div><div class="lbl">' + t('عالية ومفتوحة', 'High & open') + '</div></button>' +
+      '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + (st.closurePct == null ? '—' : st.closurePct + '%') + '</div><div class="lbl">' + t('نسبة الإغلاق', 'Closure rate') + '</div></button>' +
+      '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + st.total + '</div><div class="lbl">' + t('إجمالي السجلات', 'Total records') + '</div></button>' +
+      '</div></div>' +
+      '<div class="card" id="ahAlertsCard"><h2>' + t('تنبيهات الموقع والتطبيق', 'Site and app alerts') + '</h2>' + alertsHtml +
+      '<div class="row"><button type="button" class="small" id="ahEnableAlerts">' + t('تفعيل تذكيرات الجهاز', 'Enable device reminders') + '</button>' +
+      '<button type="button" class="small alt" id="ahCheckAlerts">' + t('مراجعة التنبيهات الآن', 'Check alerts now') + '</button></div>' +
+      '<p class="note">' + t('التذكير داخل التطبيق عند فتحه، وإشعار الجهاز بموافقتك. لا إرسال تلقائي لغيرك.', 'In-app reminder on open, device notification with your consent. Nothing is sent to others automatically.') + '</p>' +
+      '<div class="warn" id="ahAlertStatus" role="status"></div></div>';
+    host.querySelectorAll('[data-ah-go]').forEach(function (b) { b.onclick = goActions; });
+    var status = function (id, msg, ok) { var e = document.getElementById(id); if (e) { e.textContent = msg; e.className = 'warn show' + (ok ? ' ok' : ' err'); } };
+    async function auth(path) {
+      var email = (document.getElementById('ahEmail') || {}).value || '';
+      var pass = (document.getElementById('ahPass') || {}).value || '';
+      try {
+        var r = await post(path, { email: email.trim(), password: pass });
+        if (r.data && r.data.ok) {
+          localStorage.setItem(LS_SESSION, JSON.stringify({ email: r.data.email, token: r.data.token, at: new Date().toISOString() }));
+          render();
+        } else status('ahStatus', errText(r.data && r.data.error));
+      } catch (e) { status('ahStatus', errText('offline')); }
+    }
+    var login = document.getElementById('ahLogin'), reg = document.getElementById('ahRegister'), out = document.getElementById('ahLogout');
+    if (login) login.onclick = function () { auth('/auth/login'); };
+    if (reg) reg.onclick = function () { auth('/auth/register'); };
+    if (out) out.onclick = function () { localStorage.removeItem(LS_SESSION); render(); };
+    var enable = document.getElementById('ahEnableAlerts'), check = document.getElementById('ahCheckAlerts');
+    if (enable) enable.onclick = async function () {
+      if (!('Notification' in window)) { status('ahAlertStatus', t('المتصفح لا يدعم إشعارات الجهاز؛ تنبيهات التطبيق ظاهرة هنا.', 'Browser has no device notifications; in-app alerts are shown here.')); return; }
+      var perm = await Notification.requestPermission();
+      if (perm === 'granted') { localStorage.setItem('hseye-local-reminders-v1', '1'); status('ahAlertStatus', t('اتفعّلت تذكيرات الجهاز.', 'Device reminders enabled.'), true); notify(); }
+      else status('ahAlertStatus', t('الإشعارات غير مفعلة من إعدادات الجهاز.', 'Notifications are off in device settings.'));
+    };
+    if (check) check.onclick = function () { render(); notify(true); };
+  }
+  function notify(force) {
+    var st = stats();
+    if (!st.alerts.length) return;
+    if (!force && localStorage.getItem('hseye-local-reminders-v1') !== '1') return;
+    if ('Notification' in window && Notification.permission === 'granted') {
+      var title = t('عين السلامة: تنبيهات موقع', 'HSEye: site alerts');
+      var body = st.alerts.length + ' ' + t('بند متأخر أو مستحق اليوم/غدًا.', 'item(s) overdue or due today/tomorrow.');
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+        navigator.serviceWorker.ready.then(function (reg) { return reg.showNotification(title, { body: body, tag: 'hseye-due', icon: 'icon-192.svg' }); }).catch(function () { try { new Notification(title, { body: body }); } catch (e) {} });
+      } else { try { new Notification(title, { body: body }); } catch (e) {} }
+    }
+  }
+  function mount() {
+    var overview = document.querySelector('[data-panel="overview"]');
+    if (!overview || document.getElementById('accountHome')) return;
+    var host = document.createElement('div');
+    host.id = 'accountHome';
+    var journey = document.getElementById('journeyCard');
+    if (journey && journey.parentNode === overview) overview.insertBefore(host, journey);
+    else overview.insertBefore(host, overview.firstChild);
+    render();
+    notify(false);
+    document.addEventListener('click', function (e) {
+      if (e.target && (e.target.id === 'langAr' || e.target.id === 'langEn')) setTimeout(render, 50);
+    });
+    window.addEventListener('storage', render);
+    setInterval(render, 60000);
+  }
+  if (typeof module !== 'undefined' && module.exports) module.exports = { stats: stats };
+  else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+})();
