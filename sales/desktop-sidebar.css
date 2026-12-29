@@ -78,3 +78,12 @@ header nav a[aria-current]{color:#15803d;border-bottom:3px solid #22c55e}
 .hero{background:#fff;color:#0f2d5b}
 .hero p,.hero .lead{color:#475569}
 .hero .chip,.hero li{color:#0f2d5b}
+
+/* Owner screenshot fix 2026-12-29: services bar never covers headings on phone. */
+@media(max-width:1023px){
+  header{position:static!important;min-height:54px;padding-top:4px;padding-bottom:4px}
+  header .logo{height:34px}
+  .ds-menu-toggle{min-height:44px;background:#e8f7ee!important;border:1.5px solid #15803d!important;color:#0f2d5b!important;font-size:16px;padding:7px 10px}
+  html{scroll-padding-top:12px}
+  main h1,main h2,main h3{scroll-margin-top:12px}
+}
