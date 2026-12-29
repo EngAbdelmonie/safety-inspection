@@ -688,6 +688,7 @@
   </div>
 </div>
 <script src="inspection-logic.js"></script>
+<script src="activation-online.js"></script>
 <script src="modules-logic.js"></script>
 <script src="extras-logic.js"></script>
 <script src="attachments-logic.js"></script>
@@ -1476,7 +1477,22 @@
   }
   function loadLicence(){ try{ licenceRecord=JSON.parse(localStorage.getItem(LIC_LS)||'null'); }catch(e){ licenceRecord=null; }
     try{ const b=JSON.parse(localStorage.getItem(BRAND_LS)||'null'); if(b) brand={name:b.name||'',logo:b.logo||''}; }catch(e){} }
-  function refreshLicenceState(){ licenceState=L.licenceStatus(licenceRecord,deviceFp,new Date().toISOString()); renderLicence(); }
+  function leaseExpiredOffline(){ /* signed 14-day lease: offline use ends with it until renewed online */
+    try{ if(!licenceRecord||!licenceRecord.lease) return false;
+      const body=JSON.parse(atob(licenceRecord.lease.split('.')[0].replace(/-/g,'+').replace(/_/g,'/')));
+      return Date.now()>body.exp*1000; }catch(e){ return false; } }
+  function refreshLicenceState(){ licenceState=L.licenceStatus(licenceRecord,deviceFp,new Date().toISOString());
+    if(licenceState.active&&licenceRecord&&(licenceRecord.revoked||leaseExpiredOffline()))
+      licenceState={active:false,tier:'demo',reason:licenceRecord.revoked?'revoked':'lease_expired',savedTier:licenceState.tier,expiresAt:licenceState.expiresAt};
+    renderLicence(); }
+  async function onlineLicenceCheck(){ /* renew lease / learn revocation when online; offline keeps lease */
+    if(!licenceRecord||!licenceRecord.lease||!window.HSEyeActivation||!navigator.onLine) return;
+    const r=await window.HSEyeActivation.checkOnline(licenceRecord,deviceFp);
+    if(r.ok){ licenceRecord.lease=r.lease; if(r.expiresAt) licenceRecord.expiresAt=r.expiresAt; delete licenceRecord.revoked; }
+    else if(r.error==='revoked'||r.error==='expired'||r.error==='device_not_registered'){ licenceRecord.revoked=true; }
+    else return;
+    try{ localStorage.setItem(LIC_LS,JSON.stringify(licenceRecord)); }catch(e){}
+    refreshLicenceState(); if(window.HSEyeModulesUI)window.HSEyeModulesUI.renderHome(); }
   function setLicStatus(msg,kind){ const w=$('licStatus'); if(!w) return; w.textContent=msg||''; w.className='warn'+(msg?' show':'')+(kind==='err'?' err':kind==='ok'?' ok':''); }
   function setBrandStatus(msg,kind){ const w=$('brandStatus'); if(!w) return; w.textContent=msg||''; w.className='warn'+(msg?' show':'')+(kind==='err'?' err':kind==='ok'?' ok':''); }
   function renderLicence(){
@@ -1512,7 +1528,16 @@
       if(!deviceFp) deviceFp=await computeDeviceFp();
       const res=await L.activateLicence($('licCode').value,deviceFp,new Date().toISOString(),licenceRecord);
       if(!res.ok){ setLicStatus(res.error==='device'?T.lic_err_device:T.lic_err_invalid,'err'); return; }
-      licenceRecord=res.record;
+      /* Online gate (2026-12-29): register this device against the serial
+         on the free activation server; a shared code stops at its signed
+         device limit. No connection = no unlock, or sharing works again. */
+      const on=window.HSEyeActivation?await window.HSEyeActivation.activateOnline($('licCode').value,deviceFp):{ok:false,error:'offline'};
+      if(!on.ok){ const msgs={device_limit:['هذا الكود مفعّل بالفعل على الحد الأقصى من الأجهزة. تواصل معنا لنقل التفعيل لجهازك الجديد.','This code is already active on its maximum number of devices. Contact us to move activation to your new device.'],
+        revoked:['هذا الكود موقوف. تواصل معنا.','This code has been revoked. Please contact us.'],
+        expired:['انتهت مدة هذا الكود. تواصل معنا للتجديد.','This code has expired. Please contact us to renew.'],
+        offline:['التفعيل الأول يحتاج اتصالًا بالإنترنت مرة واحدة لتسجيل جهازك، وبعدها يعمل البرنامج دون اتصال. اتصل بالإنترنت وحاول مرة أخرى.','First activation needs an internet connection once to register your device; after that the program works offline. Connect and try again.']};
+        const m=msgs[on.error]||msgs.offline; setLicStatus(lang==='en'?m[1]:m[0],'err'); return; }
+      licenceRecord=res.record; licenceRecord.lease=on.lease; licenceRecord.expiresAt=on.expiresAt; delete licenceRecord.revoked;
       try{ localStorage.setItem(LIC_LS,JSON.stringify(licenceRecord)); }catch(e){}
       if(w) delete w.dataset.sticky;
       refreshLicenceState();
@@ -1702,7 +1727,7 @@
   /* ---------- بدء التشغيل ---------- */
   restore(); loadGeminiSettings(); loadFramesMeta(); loadLicence(); loadPinRecord();
   applyLang(lang); /* persist routed language before module scripts read it */
-  computeDeviceFp().then(fp=>{ deviceFp=fp; refreshLicenceState(); });
+  computeDeviceFp().then(fp=>{ deviceFp=fp; refreshLicenceState(); onlineLicenceCheck(); });
   updateScore(); validateWarn(); renderActions(); renderFrames(); renderSuggestions(); renderRecords();
   if(pinRecord) showPinLock();
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
