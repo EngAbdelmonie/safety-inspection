@@ -80,17 +80,18 @@ function lang(){return document.documentElement.lang==='en'?'en':'ar';}
 function decorate(){
  var ar=lang()==='ar';
  var ov=document.querySelector('section.panel[data-panel="overview"]');
- if(ov&&!ov.querySelector('.bm-welcome')){
-  var w=document.createElement('div');w.className='bm-welcome no-print';
-  w.innerHTML='<h2>'+(ar?'مرحبًا بك':'Welcome')+'</h2><p>'+(ar?'في عين السلامة — بيئة أكثر أمانًا لليوم والغد':'to HSEye — a safer workplace, today and tomorrow')+'</p>';
-  ov.insertBefore(w,ov.firstChild);
+ if(ov){
+  var w=ov.querySelector('.bm-welcome');
+  if(!w){w=document.createElement('div');w.className='bm-welcome no-print';ov.insertBefore(w,ov.firstChild);}
+  if(w.dataset.lang!==lang()){w.dataset.lang=lang();
+   w.innerHTML='<h2>'+(ar?'مرحبًا بك':'Welcome')+'</h2><p>'+(ar?'في عين السلامة — بيئة أكثر أمانًا لليوم والغد':'to HSEye — a safer workplace, today and tomorrow')+'</p>';}
  }
  var icons={journeyCamera:['▶',ar?'ابدأ جولة تفتيش':'Start an inspection tour',ar?'ابدأ جولة تفتيش جديدة':'Begin a new inspection tour'],
   journeyInspect:['📷',ar?'صوّر ملاحظة':'Photograph a finding',ar?'التقط صورة وسجّل ملاحظة':'Capture a photo and record a finding'],
   journeyActions:['🕐',ar?'المتأخرات وإجراءات اليوم':'Overdue and today actions',ar?'الملاحظات والإجراءات المستحقة':'Findings and actions due'],
   journeyReport:['📊',ar?'التقرير':'Report',ar?'عرض التقارير والملخصات':'View reports and summaries']};
  Object.keys(icons).forEach(function(id){
-  var b=document.getElementById(id);if(!b||b.dataset.bm)return;b.dataset.bm='1';
+  var b=document.getElementById(id);if(!b||b.dataset.bm===lang())return;b.dataset.bm=lang();
   var d=icons[id];
   b.innerHTML='<span class="bm-ic" aria-hidden="true">'+d[0]+'</span><span>'+d[1]+'<span class="bm-sub">'+d[2]+'</span></span>';
  });
@@ -112,6 +113,8 @@ function openParam(){try{var q=new URLSearchParams(location.search).get('open');
  var tries=0;var iv=setInterval(function(){tries++;var items=document.querySelectorAll('#deskSidebar .ds-item');
   if(items[idx]){clearInterval(iv);items[idx].click();}
   if(tries>20)clearInterval(iv);},400);}catch(e){}}
-document.addEventListener('DOMContentLoaded',function(){decorate();setTimeout(decorate,600);setInterval(decorate,4000);openParam();});
+new MutationObserver(decorate).observe(document.documentElement,{attributes:true,attributeFilter:['lang','dir']});
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.lang-toggle')){setTimeout(decorate,0);setTimeout(decorate,150);}});
+document.addEventListener('DOMContentLoaded',function(){decorate();setTimeout(decorate,600);setInterval(decorate,1000);openParam();});
 if(document.readyState!=='loading'){decorate();setTimeout(decorate,600);}
 })();

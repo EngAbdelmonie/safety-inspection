@@ -850,7 +850,7 @@
   function tierLabel(tier, lang) {
     const t = normalizeTier(tier);
     if (lang2(lang) === 'en') return t === 'demo' ? 'Demo' : LICENCE_TIERS[t].en;
-    return t === 'demo' ? 'تجريبية (Demo)' : LICENCE_TIERS[t].ar;
+    return t === 'demo' ? 'تجريبية' : LICENCE_TIERS[t].ar;
   }
 
   /* ============ التقرير الكامل (بلغة الواجهة) ============ */
