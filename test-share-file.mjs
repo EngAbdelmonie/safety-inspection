@@ -11,5 +11,5 @@ ok(intl.includes('ifxPrintRoot')&&intl.includes('body.ifx-printing'),'same-page 
 ok(fs.readFileSync('modules.js','utf8').includes('shareDesigned(lastSpec)'),'modules share designed spec file');
 ok(fs.readFileSync('index.html','utf8').includes('shareFileBtn'),'main report share-file button');
 ok(!fs.readFileSync('phase-zero.js','utf8').includes('whatsappShareUrl(P.'),'phase-zero no WhatsApp text links');
-ok(fs.readFileSync('sw.js','utf8').includes('v60-menu-forms-compact-brand'),'cache bumped v59');
+ok(fs.readFileSync('sw.js','utf8').includes('v61-real-service-en-labels'),'cache bumped v59');
 console.log(`\n${pass} PASS, ${fail} FAIL`);process.exit(fail?1:0);

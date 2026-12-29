@@ -70,7 +70,7 @@ const read=f=>fs.readFileSync(new URL('./'+f,import.meta.url),'utf8');
 const idx=read('index.html'),mods=read('modules.js'),sw=read('sw.js'),sales=read('sales/features/index.html')+read('sales/en/features/index.html'),ui=read('own-form.js');
 t('index loads logic+ui',idx.includes('own-form-logic.js')&&idx.includes('own-form.js'));
 t('modules mounts own form',mods.includes('HSEyeOwnFormUI'));
-t('sw precaches own form v14',sw.includes('v60-menu-forms-compact-brand')&&sw.includes('./own-form.js')&&sw.includes('./own-form-logic.js'));
+t('sw precaches own form v14',sw.includes('v61-real-service-en-labels')&&sw.includes('./own-form.js')&&sw.includes('./own-form-logic.js'));
 t('sales own-form ar+en',sales.includes('مستندات قابلة للملء')&&sales.includes('Fillable documents'));
 t('prices unchanged',read('sales/pricing/index.html').includes('1,499')&&read('sales/pricing/index.html').includes('249')&&read('sales/pricing/index.html').includes('69'));
 t('ui demo caps wired',ui.includes('canAddTemplate')&&ui.includes('canFill')&&ui.includes('stampDocumentXml'));
