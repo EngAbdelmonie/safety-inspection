@@ -24,7 +24,7 @@ const L={
   timeline:'تسلسل الحادث والتحقيق',occurred:'وقوع الحادث',injuries:'الإصابات / التلفيات',
   immediate:'الإجراء الفوري',causes:'الأسباب (لماذا ×5)',rootCause:'السبب الجذري',
   inspection:'بنود الفحص',item:'البند',status:'الحالة',action:'الإجراء التصحيحي',owner:'المسؤول',due:'الموعد',
-  ok:'مطابق',no:'غير مطابق',na:'لا ينطبق',unrated:'غير مقيّم',score:'النتيجة',applicable:'من البنود المنطبقة',
+  ok:'ينطبق',no:'لا ينطبق',na:'غير منطبق على هذا العمل',unrated:'غير مقيّم',score:'النتيجة',applicable:'من البنود المنطبقة',
   attachments:'فهرس المرفقات',refs:'المراجع',
   disclaimer:'أداة مساعدة للتوثيق — لا تحل محل مهندس سلامة مختص ولا اشتراطات الجهات المختصة.',
   empty:'—',cover:'بيانات المستند'},
@@ -40,7 +40,7 @@ const L={
   timeline:'Incident sequence and investigation',occurred:'Incident occurrence',injuries:'Injuries / damage',
   immediate:'Immediate action',causes:'Causes (5 Whys)',rootCause:'Root cause',
   inspection:'Inspection items',item:'Item',status:'Status',action:'Corrective action',owner:'Owner',due:'Due date',
-  ok:'Compliant',no:'Non-compliant',na:'N/A',unrated:'Not rated',score:'Score',applicable:'of applicable items',
+  ok:'Applies',no:'Does not apply',na:'Not applicable to this work',unrated:'Not rated',score:'Score',applicable:'of applicable items',
   attachments:'Attachments index',refs:'References',
   disclaimer:'Assistive tool for documentation — it does not replace a competent safety engineer or the requirements of the competent authorities.',
   empty:'—',cover:'Document control'}};
@@ -60,7 +60,7 @@ function docNoFor(spec){
  else if(spec.kind==='capa')code='CAPA';
  else code=PREFIX[spec.id]||String(spec.id||'RPT').toUpperCase().replace(/[^A-Z0-9-]/g,'');
  return 'HSE-'+code+'-'+ymd;}
-const SIGN_FIELDS=['issuer','receiver','areaOwner','liftDirector','operator','rigger','signal','approval'];
+const SIGN_FIELDS=['issuer','receiver','areaOwner','liftDirector','operator','rigger','signal','approval','entrySupervisor','supervisor','fireWatch'];
 const TIMELINE_FIELDS=['when','description','injuries','immediate','causes','rootCause'];
 function fieldLabel(f,lang){return f.label[lang==='en'?'en':'ar'];}
 function fieldValue(f,v,lang){
@@ -69,7 +69,7 @@ function fieldValue(f,v,lang){
  return String(v);}
 function statusChip(v,lang){const t=L[lang==='en'?'en':'ar'];
  const map={open:['medium',lang==='en'?'Open':'مفتوح'],closed:['low',lang==='en'?'Closed':'مغلق'],
-  done:['low',lang==='en'?'Done':'منجز'],suspended:['extreme',lang==='en'?'Suspended':'موقوف مؤقتًا']};
+  done:['low',lang==='en'?'Done':'منجز'],ok:['low',lang==='en'?'Applies':'ينطبق'],no:['extreme',lang==='en'?'Does not apply':'لا ينطبق'],na:['none',lang==='en'?'Not applicable':'غير منطبق'],suspended:['extreme',lang==='en'?'Suspended':'موقوف مؤقتًا']};
  const m=map[v];return m?{text:m[1],chip:m[0]}:null;}
 
 /* ---------- model: one structure feeds HTML + Word + Excel ---------- */
@@ -123,10 +123,14 @@ function buildModel(spec){
    [['injuries',t.injuries],['immediate',t.immediate],['causes',t.causes],['rootCause',t.rootCause]]
     .forEach(x=>{if(clean(data[x[0]]))steps.push({label:x[1],value:clean(data[x[0]])});});
    if(steps.length)model.sections.push({type:'timeline',title:t.timeline,steps});}
-  const scored=(spec.kind==='module'&&(spec.id==='risk'||spec.id==='jsa'));
+  const scored=(spec.kind==='module'&&(spec.id==='risk'||spec.id==='jsa'))||(spec.kind==='doc'&&(spec.id==='A1'||spec.id==='A2'));
   const markers={initial:[],residual:[]};
   (def.groups||[]).forEach(g=>{
-   const rows=(data[g.id]||[]).filter(r=>r&&Object.values(r).some(v=>clean(v)!==''));
+   const rows=(data[g.id]||[]).map(r=>{r=Object.assign({},r||{});
+     const ids=g.fields.map(f=>f.id);
+     if(r.item&&ids[0]&&!r[ids[0]])r[ids[0]]=r.item;
+     if(r.detail&&ids[1]&&!r[ids[1]])r[ids[1]]=r.detail;
+     return r;}).filter(r=>Object.values(r).some(v=>clean(v)!==''));
    if(!rows.length)return;
    const headers=[t.no].concat(g.fields.map(f=>fieldLabel(f,lang)));
    if(scored)headers.push(t.initial,t.residual);
@@ -144,7 +148,7 @@ function buildModel(spec){
     return cells;});
    if(headers.length>7)model.wide=true;
    model.sections.push({type:'table',title:g.label[lang],headers,rows:body});});
-  if(scored||(spec.kind==='doc'&&(spec.id==='A1'||spec.id==='A2')))
+  if(scored)
    model.sections.push({type:'matrix',title:t.matrix,initial:markers.initial,residual:markers.residual});
   if(signBoxes.length)model.sections.push({type:'signatures',title:t.signatures,boxes:signBoxes});
   model.preparedName=clean(data.assessor)||clean(data.responsible)||clean(data.preparer)||clean(data.issuer)||clean(data.coordinator)||'';
@@ -174,7 +178,7 @@ const CSS='<style>'+
 '.ifx-control div{background:#eef7f3;border:1px solid #dff5e6;border-radius:8px;padding:3px 8px;min-width:0}'+
 '.ifx-control b{display:block;color:#15803D;font-size:12px}'+
 '.ifx-h{background:#15803D;color:#fff;border-radius:8px;padding:3px 10px;font-size:14.5px;margin:8px 0 4px;break-after:avoid}'+
-'.ifx{scroll-margin-top:150px}.ifx-fields{table-layout:fixed}.ifx td,.ifx th{overflow-wrap:anywhere}.ifx-scroll{overflow-x:auto}.ifx[data-wide="1"] .ifx-scroll table{min-width:1050px}'+
+'.ifx{scroll-margin-top:150px}.ifx-fields{table-layout:fixed}.ifx td,.ifx th{overflow-wrap:anywhere}.ifx-scroll{overflow-x:auto}.ifx[data-wide="1"] .ifx-scroll table{min-width:760px}'+
 '.ifx table{width:100%;border-collapse:collapse;margin:3px 0;font-size:12.5px}'+
 '.ifx th{background:#0F2D5B;color:#fff;padding:4px 6px;text-align:start;break-inside:avoid;word-break:normal;overflow-wrap:break-word}'+
 '.ifx td{border:1px solid #d8e6df;padding:4px 6px;vertical-align:top;word-break:normal;overflow-wrap:break-word}'+
@@ -199,7 +203,7 @@ const CSS='<style>'+
 '.ifx-sign .ifx-line{border-bottom:1px dashed #9db8ab;margin-top:14px;font-size:11.5px;color:#5b6b7a}'+
 '.ifx-note{white-space:pre-wrap;background:#f7fbf9;border:1px solid #d8e6df;border-radius:8px;padding:5px 8px}'+
 '.ifx-refs{font-size:10.5px;line-height:1.45;color:#5b6b7a;margin:5px 0 0}.ifx-foot{border-top:2px solid #F97316;margin-top:5px;padding-top:4px;font-size:10.5px;line-height:1.45;color:#5b6b7a;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}'+
-'@media(max-width:640px){.ifx-fields,.ifx-fields tbody{display:block}.ifx-fields tr{display:grid;grid-template-columns:34% 66%}.ifx-fields td{width:auto!important}.ifx-control{grid-template-columns:repeat(2,1fr)}.ifx-sign{grid-template-columns:1fr}.ifx-kpi{grid-template-columns:repeat(3,1fr)}}'+
+'@media(max-width:640px){.ifx-fields{table-layout:fixed;width:100%}.ifx-fields td.ifx-lab{width:38%}.ifx-fields td{min-width:0;overflow-wrap:anywhere}.ifx[data-wide="1"] .ifx-scroll table.ifx-fields{min-width:0;width:100%}.ifx-control{grid-template-columns:repeat(2,1fr)}.ifx-sign{grid-template-columns:1fr}.ifx-kpi{grid-template-columns:repeat(3,1fr)}}'+
 '@media print{.ifx{border:0;border-radius:0;padding:0;margin:0;font-size:12.5px}'+
 '.ifx table{font-size:11.5px}.ifx[data-wide="1"] .ifx-scroll table{min-width:0;width:100%;font-size:9.5px}.ifx[data-wide="1"] th,.ifx[data-wide="1"] td{padding:4px 5px}'+
 '.ifx thead{display:table-header-group}.ifx tr,.ifx-sign div,.ifx-timeline li{break-inside:avoid}'+
@@ -224,10 +228,10 @@ function sectionHTML(m,sec){
  if(sec.type==='fields'){
   h+='<div class="ifx-scroll"><table class="ifx-fields"><tbody>';let row=[];
   const flush=()=>{if(!row.length)return;
-   if(row.length===1)h+='<tr><td class="ifx-lab">'+esc(row[0].label)+'</td><td colspan="3">'+(row[0].chip?chipHTML(row[0].chip):esc(row[0].value).replace(/\n/g,'<br>'))+'</td></tr>';
+   if(row.length===1)h+='<tr><td class="ifx-lab">'+esc(row[0].label)+'</td><td>'+(row[0].chip?chipHTML(row[0].chip):esc(row[0].value).replace(/\n/g,'<br>'))+'</td></tr>';
    else h+='<tr>'+row.map(p=>'<td class="ifx-lab">'+esc(p.label)+'</td><td>'+(p.chip?chipHTML(p.chip):esc(p.value).replace(/\n/g,'<br>'))+'</td>').join('')+'</tr>';
    row=[];};
-  sec.pairs.forEach(p=>{if(p.wide){flush();row=[p];flush();}else{row.push(p);if(row.length===2)flush();}});
+  sec.pairs.forEach(p=>{row=[p];flush();});
   flush();h+='</tbody></table></div>';}
  else if(sec.type==='table'){
   h+='<div class="ifx-scroll"><table><thead><tr>'+sec.headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+
@@ -373,7 +377,7 @@ function wordBytes(spec){
    const rows=[];let row=[];
    const flush=()=>{if(row.length===1)rows.push([row[0].label,row[0].chip||row[0].value,'','']);
     else if(row.length===2)rows.push([row[0].label,row[0].chip||row[0].value,row[1].label,row[1].chip||row[1].value]);row=[];};
-   sec.pairs.forEach(p=>{if(p.wide){flush();row=[p];flush();}else{row.push(p);if(row.length===2)flush();}});
+   sec.pairs.forEach(p=>{row=[p];flush();});
    flush();body.push(wTable(rows,rtl,false));}
   else if(sec.type==='table')body.push(wTable([sec.headers].concat(sec.rows),rtl,true));
   else if(sec.type==='matrix'){

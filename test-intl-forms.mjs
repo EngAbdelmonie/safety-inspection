@@ -106,8 +106,8 @@ const insp = F.render({ lang: 'en', kind: 'inspection', id: 'scaffolding',
     actions: { 1: { action: 'Tie ladder', owner: 'Ali', due: '2027-01-02' } },
     site: 'Tower A', inspector: 'Eng. Ali', date: '2026-12-29' } });
 check('inspection chips ok/no/na/unrated + score 50%',
-  insp.includes('✓ Compliant') && insp.includes('✗ Non-compliant') &&
-  insp.includes('>N/A<') && insp.includes('Not rated') && insp.includes('50%') &&
+  insp.includes('✓ Applies') && insp.includes('✗ Does not apply') &&
+  insp.includes('>Not applicable to this work<') && insp.includes('Not rated') && insp.includes('50%') &&
   insp.includes('Tie ladder') && insp.includes('HSE-INSP-SCAFFOLDING-20261229'));
 
 /* --- escaping --- */
@@ -221,7 +221,7 @@ check('observer: button beside visible pre + capa storage button',
   intl.includes('mountActions') &&
   intl.includes("pre.id==='modReport'"));
 check('sw cache v57 + assets intl/dashboard',
-  sw.includes('safety-inspection-v75-live-test-fix') &&
+  sw.includes('safety-inspection-v76-documents-country-patterns') &&
   sw.includes("'./intl-forms.js'") && sw.includes("'./dashboard.js'"));
 
 console.log(fails ? ('FAILURES: ' + fails + '/' + total) : ('ALL INTL-FORMS TESTS PASSED (' + total + '/' + total + ')'));

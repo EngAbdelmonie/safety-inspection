@@ -1,0 +1,48 @@
+/* Activation gate: link alone = limited demo; full = signed code with
+   duration+devices inside signature. Uses generator (private key stays
+   outside app) + app logic verification. */
+import {makeCode} from '/home/hatch/workspace/safety_tool_dev/hseye-licence/generate-code.mjs';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const L=require('./inspection-logic.js');
+let pass=0,fail=0; const check=(n,c)=>{console.log(c?'PASS':'FAIL',n);c?pass++:fail++;};
+// demo locked
+const d=L.tierFeatures('demo');
+check('demo: daily only, advanced/AI/analytics locked, stamp+10+1 project',
+ d.dailyInspection&&!d.advancedModules&&!d.ai&&!d.analytics&&d.demoStamp&&d.recordLimit===10&&d.projectLimit===1&&!d.whiteLabel);
+check('no code = demo status', L.licenceStatus(null,'fp1').tier==='demo'&&!L.licenceStatus(null,'fp1').active);
+// trainer trial 30d/1 device full pro
+const trial=makeCode('pro',Buffer.from('aabbccdd','hex'),{durationDays:30,deviceLimit:1});
+const v=await L.verifyLicenceCode(trial);
+check('trial code verifies pro 30d 1 device', v.valid&&v.effectiveTier==='pro'&&v.durationDays===30&&v.deviceLimit===1);
+const act=await L.activateLicence(trial,'fp-trainer','2026-12-29T00:00:00.000Z',null);
+check('trial activates, expiry +30d', act.ok&&act.record.expiresAt.startsWith('2027-01-28')&&act.record.deviceLimit===1);
+check('trial active day 29, expired day 31',
+ L.licenceStatus(act.record,'fp-trainer','2027-01-27T00:00:00Z').active&&
+ L.licenceStatus(act.record,'fp-trainer','2027-01-30T00:00:00Z').tier==='demo');
+check('trial record on other device = demo (device-bound record)',
+ L.licenceStatus(act.record,'fp-other','2027-01-10T00:00:00Z').tier==='demo');
+// buyer annual
+const buyer=makeCode('pro',Buffer.from('11223344','hex'));
+const vb=await L.verifyLicenceCode(buyer);
+check('buyer pro 365d 3 devices', vb.valid&&vb.durationDays===365&&vb.deviceLimit===3);
+const basic=makeCode('basic',Buffer.from('55667788','hex'));
+const vbas=await L.verifyLicenceCode(basic);
+check('buyer basic 365d 2 devices, advanced locked', vbas.valid&&vbas.deviceLimit===2&&!L.tierFeatures('basic').advancedModules);
+// legacy v1 still valid
+const legacy=makeCode('consultant',Buffer.from('99aabbcc','hex'),{legacyTest:true,legacyV1:true});
+const vl=await L.verifyLicenceCode(legacy);
+check('legacy v1 consultant = pro 365/3', vl.valid&&vl.effectiveTier==='pro'&&vl.durationDays===365&&vl.deviceLimit===3);
+// tamper duration/device chars -> invalid
+const tampered=trial.slice(0,-2)+(trial.endsWith('0')?'1':'0')+trial.slice(-1);
+check('tampered code rejected', !(await L.verifyLicenceCode(tampered)).valid);
+check('garbage code rejected', !(await L.verifyLicenceCode('HSEYE-AAAAAA')).valid);
+// pasted with surrounding text (generator comment / WhatsApp line) still valid
+const pasted='كودك يا باشمهندس: '+trial+'   # tier=pro durationDays=30 devices=1';
+check('code pasted with surrounding text verifies', (await L.verifyLicenceCode(pasted)).valid);
+// CSP must allow the activation server or browser activation can never connect
+import {readFileSync} from 'node:fs';
+const indexHtml=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+check('CSP connect-src allows activation server',
+ /connect-src[^"]*hseye-activation\.abdelmoniemdarwish2020\.workers\.dev/.test(indexHtml));
+console.log(`\n${pass} PASS, ${fail} FAIL`); process.exit(fail?1:0);

@@ -130,11 +130,11 @@ function projectHeader(lang2){const p=activeProject();if(!p)return '';
  add('المشروع','Project',p.name);add('الشركة','Company',p.company);add('الموقع','Location',p.location);
  add('المقاول','Contractor',p.contractor);add('مدير المشروع','Project manager',p.pm);
  add('مدير السلامة','Safety manager',p.safetyManager);add('عدد العمال','Workers',p.workers);
- add('نوع الأعمال','Work type',p.workType);add('أرقام الطوارئ','Emergency numbers',p.emergency);
+ add('نوع الأعمال','Work type',p.workType);add('نمط الدولة','Country pattern',p.country);add('أرقام الطوارئ','Emergency numbers',p.emergency);
  return L.join('\n');}
 function autofill(def,data){data=Object.assign({},data||{});const p=activeProject();if(!p)return data;
  const map={site:p.name||p.location,location:p.location,responsible:p.safetyManager,assessor:p.safetyManager,
-  coordinator:p.safetyManager,contacts:p.emergency,team:p.workType};
+  coordinator:p.safetyManager,contacts:p.emergency,team:p.workType,jurisdiction:p.country||'all',contractor:p.contractor,contractorName:p.contractor};
  def.fields.forEach(f=>{if(!data[f.id]&&map[f.id])data[f.id]=map[f.id];});
  return data;}
 function instantGenerate(){
@@ -262,6 +262,9 @@ function renderHome(){
  pf.forEach(f=>{h+='<label>'+f[1]+'</label><input data-proj="'+f[0]+'" value="'+esc(ap?ap[f[0]]||'':'')+'">';});
  h+='<label>'+t('نوع المشروع','Project type')+'</label><select data-proj="type"><option value="">'+t('اختر النوع','Choose type')+'</option>'+
   M.PROJECT_TYPES.map(x=>'<option value="'+x.id+'"'+(ap&&ap.type===x.id?' selected':'')+'>'+esc(x.label[lang])+'</option>').join('')+'</select>';
+ h+='<label>'+t('نمط الدولة للمستندات','Country pattern for documents')+'</label><select data-proj="country">'+
+  M.JURISDICTIONS.map(o=>'<option value="'+o.v+'"'+(((ap&&ap.country)||'all')===o.v?' selected':'')+'>'+esc(o.label[lang])+'</option>').join('')+'</select>'+
+  '<p class="note">'+t('كل مستند وتصريح يطلع بنمط الدولة دي: مراجع سعودية أو مصرية أو عالمية، وعند الاختلاف يطبق الأشد.','Every document and permit follows this country pattern: Saudi, Egyptian or global references; where they differ, the strictest applies.')+'</p>';
  const ptype=ap?ap.type:null;const relBadge=t('مناسب لمشروعك','For your project');
  h+='<div class="row"><button type="button" id="projSave">'+t('حفظ بيانات المشروع','Save project details')+'</button>'+
   '<button type="button" class="alt" id="projNew">'+t('مشروع جديد','New project')+'</button>'+
@@ -358,7 +361,7 @@ function renderForm(kind,id,data){
   '<h2>'+esc((kind==='doc'?id+' — ':'')+def.title[lang])+'</h2>'+
   '<div class="row"><button type="button" id="modGenerate">✨ '+t('ولّد المستند كاملًا من بياناتي','Generate the full document from my data')+'</button></div>'+
   '<p class="note">'+t('ادخل البيانات الرئيسية بس واضغط التوليد: البرنامج يكتب المستند كاملًا حسب نوع مشروعك، وكل نص قابل للتعديل قبل الحفظ. ما عليه علامة ⚠ افتراضي يحتاج تأكيدك الميداني.','Enter only the master data and tap generate: the app drafts the full document for your project type; every text is editable before saving. Items marked as default need your on-site confirmation.')+'</p>'+(def.desc?'<p class="tagline">'+esc(def.desc[lang])+'</p>':'')+(def.refs?'<p class="note">'+esc(def.refs[lang])+'</p>':'')+
-  '<form id="modForm">'+formHTML(def,autofill(def,data))+'</form>'+reportActionsHTML()+
+  '<form id="modForm">'+formHTML(def,autofill(def,kind==='doc'&&M.normalizeDocData?M.normalizeDocData(def,data):data))+'</form>'+reportActionsHTML()+
   '<div id="modSaved">'+savedListHTML(key)+'</div></div>';
  $('modBack').onclick=renderHome;wireAddRows(def);
  if(kind==='module'&&id==='ptw'&&window.HSEyeExtras){const g=document.createElement('div');$('modForm').appendChild(g);window.HSEyeExtras.mountPtwGate(g);}
@@ -396,7 +399,7 @@ function renderInspection(catId){
   '<label>'+t('التاريخ','Date')+'</label><input id="inspDate" type="date">';
  items.forEach((text,i)=>{
   h+='<div class="item"><p>'+(i+1)+'. '+esc(text)+'</p><div class="opts" data-item="'+i+'">'+
-   [['ok',t('مطابق','Compliant')],['no',t('غير مطابق','Non-compliant')],['na',t('لا ينطبق','N/A')]].map(o=>
+   [['ok',t('ينطبق','Applies')],['no',t('لا ينطبق','Does not apply')],['na',t('غير منطبق على هذا العمل','Not applicable to this work')]].map(o=>
    '<button type="button" data-v="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>'+
    '<div class="action-box" id="inspAct'+i+'"><label>'+t('الإجراء التصحيحي','Corrective action')+'</label><textarea rows="2" data-a="action"></textarea>'+
    '<label>'+t('المسؤول','Owner')+'</label><input data-a="owner"><label>'+t('الموعد','Due date')+'</label><input type="date" data-a="due"></div></div>';});
@@ -420,7 +423,7 @@ function renderInspection(catId){
   L.push(t('التاريخ: ','Date: ')+$('inspDate').value);
   L.push(t('النتيجة: ','Score: ')+(s.percent==null?'—':s.percent+'%')+' ('+s.ok+'/'+s.applicable+')');L.push('');
   items.forEach((text,i)=>{const v=answers[i];
-   L.push((i+1)+'. ['+(v==='ok'?t('مطابق','Compliant'):v==='no'?t('غير مطابق','Non-compliant'):v==='na'?t('لا ينطبق','N/A'):t('غير مقيّم','Not rated'))+'] '+text);
+   L.push((i+1)+'. ['+(v==='ok'?t('ينطبق','Applies'):v==='no'?t('لا ينطبق','Does not apply'):v==='na'?t('غير منطبق على هذا العمل','Not applicable to this work'):t('غير مقيّم','Not rated'))+'] '+text);
    if(v==='no'){const a=collectActs().find(x=>x.description.includes(text));
     if(a)L.push('   '+t('الإجراء: ','Action: ')+a.description.split(' — ')[1]+' · '+t('المسؤول: ','Owner: ')+a.owner+' · '+t('الموعد: ','Due: ')+a.due);}});
   L.push('');L.push(t('أداة مساعدة للتوثيق — لا تحل محل مهندس سلامة مختص.','Assistive documentation tool — not a substitute for a competent safety engineer.'));

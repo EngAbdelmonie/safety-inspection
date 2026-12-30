@@ -4,6 +4,19 @@
 'use strict';
 const F=(id,ar,en,type,opts)=>({id,label:{ar,en},type:type||'text',options:opts||null});
 const OPT=(pairs)=>pairs.map(p=>({v:p[0],label:{ar:p[1],en:p[2]}}));
+const JURISDICTIONS=OPT([['all','السعودية + مصر + عالمي (الأشد)','Saudi + Egypt + Global (strictest)'],['saudi','السعودية','Saudi Arabia'],['egypt','مصر','Egypt'],['global','عالمي','Global'],['saudi_global','السعودية + عالمي','Saudi Arabia + Global'],['egypt_global','مصر + عالمي','Egypt + Global']]);
+function jurisdictionField(){return F('jurisdiction','نمط الدولة / المرجع الحاكم','Country pattern / governing reference','select',JURISDICTIONS);}
+function authorityField(){return F('authorityRef','مرجع الجهة المختصة وإصداره (يؤكده المهندس من المصدر الرسمي الحالي)','Competent-authority reference and edition (engineer confirms from current official source)','textarea');}
+function patternOf(project,inputs){const v=(inputs&&inputs.jurisdiction)||(project&&project.country)||'all';
+ return JURISDICTIONS.some(o=>o.v===v)?v:'all';}
+function authorityDefault(pattern,lang){const en=lang==='en';
+ const sa=en?'Saudi Labour Law, Chapter Eight (arts.121-126, injuries 132-136) + OSH Management Regulation where applicable + SBC 801 for fire/egress where applicable.':'نظام العمل السعودي، الباب الثامن (مواد 121-126، وإصابات العمل 132-136) + لائحة إدارة السلامة والصحة المهنية عند انطباقها + الكود السعودي SBC 801 للحريق والمخارج عند انطباقه.';
+ const eg=en?'Egypt Labour Law 14/2025, OSH book (arts.246-253 hazards/emergency, 256-258 inspection) + competent-authority decisions applicable to the activity.':'قانون العمل المصري 14/2025، كتاب السلامة والصحة المهنية (مواد 246-253 مخاطر وطوارئ، و256-258 تفتيش) + قرارات الجهة المختصة المنطبقة على النشاط.';
+ const gl=en?'ISO 45001:2018 concepts + OSHA 29 CFR 1926/1910 topic standard cited in this document. ISO does not prescribe this form and no authority approval is claimed.':'مفاهيم ISO 45001:2018 + معيار OSHA 29 CFR 1926/1910 الخاص بموضوع هذا المستند. ISO لا تفرض هذا النموذج ولا ندعي اعتماد أي جهة.';
+ const tail=en?' Confirm the current official text and any client/authority form before use; where requirements differ, apply the strictest.':' تأكد من النص الرسمي الحالي وأي نموذج ملزم من العميل/الجهة قبل الاستخدام؛ وعند الاختلاف طبّق الأشد.';
+ const body=pattern==='saudi'?sa:pattern==='egypt'?eg:pattern==='global'?gl:
+  pattern==='saudi_global'?sa+' '+gl:pattern==='egypt_global'?eg+' '+gl:sa+' '+eg+' '+gl;
+ return body+tail;}
 const MODULES=[
 {id:'risk',refs:{ar:'مراجع: ISO 45001 بند 6.1.2 تحديد المخاطر وتقييمها و8.1.2 هرم الضوابط؛ نظام العمل السعودي مواد 121-123؛ قانون العمل المصري 14/2025 مواد 246-249 و253 تقييم مخاطر.',en:'Refs: ISO 45001 6.1.2 hazard identification/risk assessment and 8.1.2 hierarchy of controls; Saudi Labour Law arts.121-123; Egypt Law 14/2025 arts.246-249, 253.'},icon:'⚠',title:{ar:'تقييم المخاطر',en:'Risk Assessment'},desc:{ar:'نشاط وخطر ومصفوفة 5×5 وخطورة متبقية ومسؤول وموعد.',en:'Activity, hazard, 5x5 matrix, residual risk, owner and due date.'},
  fields:[F('activity','النشاط / المهمة','Activity / task'),F('location','الموقع','Location'),F('assessor','المقيّم','Assessor'),F('date','التاريخ','Date','date'),F('reviewDate','تاريخ المراجعة','Review date','date')],
@@ -55,6 +68,18 @@ const MODULES=[
  groups:[{id:'rigging',label:{ar:'ملحقات الرفع',en:'Lifting accessories'},fields:[F('item','الملحق (حزام/سلسلة/قيد)','Accessory (sling/chain/shackle)'),F('swl','الحمولة الآمنة SWL','Safe working load'),F('cert','شهادة الفحص وتاريخها','Inspection certificate and date')]}]},
 
 ];
+const MODULE_EXTRA_FIELDS={
+ risk:[F('participants','المشاركون من عمال المهمة وممثلوهم (أسماء)','Task workers and representatives participating (names)','textarea'),F('reviewTrigger','محفز المراجعة (تغيير/حادث/موعد)','Review trigger (change/incident/date)')],
+ jsa:[F('supervisor','المشرف المعتمد (الاسم والتوقيع)','Approving supervisor (name and signature)'),F('briefedWorkers','العمال الموعّون بالمهمة (أسماء/توقيعات)','Workers briefed on the task (names/signatures)','textarea')],
+ ptw:[F('contractor','المقاول / الشركة المنفذة','Contractor / executing company'),F('simultaneousOps','أعمال متزامنة متعارضة وكيف عولجت','Conflicting simultaneous operations and resolution','textarea'),F('gasTester','فاحص الغاز وجهاز القياس ومعايرته','Gas tester, instrument and calibration'),F('shiftHandover','تسليم الوردية (لمن ومتى)','Shift handover (to whom and when)')],
+ incident:[F('classification','تصنيف الحادث (إصابة/وشيك/تلف/بيئي)','Incident classification'),F('authorityNotification','إبلاغ الجهة المختصة/العميل (لمن ومتى ورقم البلاغ)','Authority/client notification (who, when, reference)','textarea'),F('witnesses','الشهود (أسماء ووسيلة تواصل)','Witnesses (names and contact)','textarea')],
+ emergency:[F('assemblyPoint','نقطة التجمع الرئيسية والبديلة','Main and alternate assembly points'),F('drillDate','آخر تدريب طوارئ وتاريخ التدريب القادم','Last emergency drill and next drill date'),F('authorityNotification','جهات الإبلاغ الخارجية وترتيبها','External notification bodies and order','textarea')],
+ evacuation:[F('occupancy','عدد شاغلي المبنى/المنطقة','Building/area occupancy'),F('fireSystem','أنظمة الإنذار والإطفاء وحالة فحصها','Fire alarm/suppression systems and inspection status','textarea')],
+ safetyplan:[F('legalRegister','سجل المتطلبات القانونية المنطبقة ومسؤول تحديثه','Applicable legal-requirements register and update owner','textarea'),F('safetyCommittee','لجنة السلامة وممثلو العمال وموعد الاجتماع','Safety committee, worker representatives and meeting schedule','textarea'),F('contractorControl','ضبط المقاولين قبل وأثناء العمل','Contractor control before and during work','textarea')],
+ lifting:[F('permitNo','رقم تصريح الرفع المرتبط','Linked lifting permit No.'),F('trialLift','رفع تجريبي ونتيجته','Trial lift and result','textarea'),F('weatherCheck','فحص الطقس ومصدره ووقته','Weather check, source and time')]};
+MODULES.forEach(m=>{m.fields.push(...(MODULE_EXTRA_FIELDS[m.id]||[]),
+ F('contractorName','المقاول / الجهة المنفذة إن وجدت','Contractor / executing party if any'),
+ jurisdictionField(),authorityField());});
 function clampScore(n){n=parseInt(n,10);if(isNaN(n))return null;return Math.max(1,Math.min(5,n));}
 function riskScore(l,s){l=clampScore(l);s=clampScore(s);if(l==null||s==null)return null;return l*s;}
 function riskBand(score,lang){if(score==null)return lang==='en'?'Not scored':'غير مقيّمة';
@@ -110,43 +135,315 @@ const DOC_GROUPS=[
  {id:'C',label:{ar:'قوائم الفحص',en:'Checklists'}},
  {id:'D',label:{ar:'الحوادث',en:'Incidents'}},
  {id:'E',label:{ar:'إدارة قسم السلامة',en:'Safety department management'}}];
-function doc(id,group,ar,en,extra){return{id,group,title:{ar,en},
- fields:[F('title','العنوان / الموضوع','Title / subject'),F('site','الموقع','Site'),F('date','التاريخ','Date','date'),F('responsible','المسؤول','Responsible')].concat(extra||[]),
- groups:[{id:'rows',label:{ar:'البنود / السجلات',en:'Items / records'},fields:[F('item','البند','Item'),F('detail','التفاصيل / النتيجة','Details / result','textarea'),F('owner','المسؤول','Owner'),F('due','الموعد','Due date','date')]}]};}
+/* Country-pattern documents: every library document has its own fields,
+   checklist/register columns and Saudi + Egypt + global references.
+   No invented limits: gas/wind/capacity/exposure values are engineer fields
+   taken from the site procedure, manufacturer chart or competent authority. */
+const STATUS_OPTS=OPT([['ok','ينطبق','Applies / compliant'],['no','لا ينطبق','Does not apply / non-compliant'],['na','غير منطبق على هذا العمل','Not applicable to this work']]);
+const OPEN_OPTS=OPT([['open','مفتوح','Open'],['closed','مغلق','Closed'],['suspended','موقوف مؤقتًا','Suspended']]);
+function refs3(sa,eg,gl){const latin=(String(gl).match(/[A-Za-z][A-Za-z0-9 .:\/-]*/g)||[]).join(' ').replace(/\s+/g,' ').trim();
+ return{
+ ar:'السعودية: '+sa+' | مصر: '+eg+' | عالمي: '+gl+' — تأكد من النص الرسمي الحالي ونموذج الجهة/العميل الملزم قبل الاستخدام، وعند الاختلاف طبّق الأشد.',
+ en:'Saudi: Labour Law, Chapter Eight (arts.121-126; work injuries 132-136 where cited) and the OSH Management Regulation/SBC 801 where applicable | Egypt: Labour Law 14/2025 (arts.246-253; inspection 256-258 where cited) | Global: '+(latin||'ISO 45001:2018')+' — confirm the current official text and any binding authority/client form before use; where requirements differ, apply the strictest.'};}
+const SA='نظام العمل، الباب الثامن، مواد 121-126';
+const EG='قانون العمل 14/2025، مواد 246-253';
+function doc(id,group,ar,en,spec){
+ spec=spec||{};
+ return{id,group,title:{ar,en},refs:spec.refs||refs3(SA,EG,'ISO 45001:2018'),
+  fields:[F('title','العنوان / الموضوع','Title / subject'),F('site','الموقع','Site'),
+   F('date','التاريخ','Date','date'),F('responsible','المسؤول','Responsible'),
+   jurisdictionField(),authorityField()].concat(spec.fields||[]),
+  groups:[{id:'rows',label:spec.groupLabel||{ar:'البنود / السجلات',en:'Items / records'},
+   fields:spec.groupFields||[F('item','البند','Item'),F('detail','التفاصيل / النتيجة','Details / result','textarea'),
+    F('status','الحالة','Status','select',STATUS_OPTS),F('owner','المسؤول','Owner'),F('due','الموعد','Due date','date')]}],
+  seed:spec.seed||null,blankRows:spec.blankRows||0};}
+const checkFields=(itemAr,itemEn)=>[F('item',itemAr,itemEn),F('criterion','معيار القبول / ما يُتحقق منه ميدانيًا','Acceptance criterion / field verification','textarea'),
+ F('status','ينطبق؟','Applies?','select',STATUS_OPTS),F('evidence','الدليل (صورة/رقم/قياس)','Evidence (photo/reference/reading)'),
+ F('action','الإجراء عند عدم الانطباق','Action if it does not apply','textarea'),F('owner','المسؤول','Owner'),F('due','الموعد','Due date','date')];
+const permitFields=(extra)=>[F('work','وصف العمل بالتفصيل','Detailed work description','textarea'),
+ F('area','المنطقة / المعدة بالضبط','Exact area / equipment'),F('contractor','المقاول / فريق التنفيذ','Contractor / work team'),
+ F('validFrom','صالح من','Valid from','datetime-local'),F('validTo','صالح حتى (لا يتجاوز الوردية إلا بإجراء الموقع)','Valid until (shift limit per site procedure)','datetime-local'),
+ F('hazards','المخاطر الخاصة بهذا العمل','Job-specific hazards','textarea'),F('controls','الضوابط قبل وأثناء العمل','Controls before and during work','textarea'),
+ F('ppe','مهمات الوقاية المطلوبة','Required PPE','textarea')].concat(extra||[]).concat([
+ F('issuer','مُصدر التصريح (الاسم والتوقيع)','Permit issuer (name and signature)'),
+ F('receiver','مستلم التصريح (الاسم والتوقيع)','Permit receiver (name and signature)'),
+ F('areaOwner','مسؤول المنطقة (الاسم والتوقيع)','Area owner (name and signature)'),
+ F('status','حالة التصريح','Permit status','select',OPEN_OPTS),
+ F('closure','الإغلاق: إعادة الموقع آمنًا ورفع العزل بالإجراء','Closure: area left safe, isolations removed by procedure','textarea')]);
 const DOCUMENTS=[
- doc('A1','A','نموذج تقييم المخاطر','Risk assessment form'),doc('A2','A','تحليل سلامة العمل JSA','Job safety analysis'),
- doc('A3','A','سجل المخاطر الرئيسي','Master risk register'),
- doc('B1','B','تصريح العمل العام','General work permit'),doc('B1R','B','سجل تصاريح العمل','Permit register'),
- doc('B2','B','تصريح العمل الساخن','Hot work permit'),doc('B3','B','تصريح دخول الأماكن المحصورة','Confined-space entry permit'),
- doc('B4','B','تصريح العمل على ارتفاعات','Work-at-height permit'),doc('B5','B','تصريح أعمال الحفريات','Excavation permit'),
- doc('B6','B','تصريح العزل والقفل LOTO','LOTO isolation permit'),doc('B7','B','تصريح أعمال الرفع وخطة الرفع','Lifting permit and lift plan'),
- doc('C1','C','قائمة فحص تفتيش سلامة الموقع','Site safety inspection checklist'),doc('C2','C','قائمة فحص السقالات','Scaffold checklist'),
- doc('C3','C','قائمة فحص المعدات الثقيلة والمركبات','Heavy equipment and vehicle checklist'),doc('C4','C','قائمة فحص معدات الوقاية الشخصية','PPE checklist'),
- doc('D1','D','بلاغ حادث وشيك','Near-miss report'),doc('D2','D','تقرير حادث وإصابة','Incident and injury report'),
- doc('D3','D','تحقيق الحوادث وتحليل الأسباب','Incident investigation and cause analysis'),doc('D4','D','سجل الحوادث والإحصاءات','Incident register and statistics'),
- doc('E1','E','سياسة السلامة والصحة المهنية','Occupational safety and health policy',[F('body','نص السياسة','Policy text','textarea')]),
- doc('E2','E','إجراء عمل آمن','Safe work procedure',[F('body','خطوات الإجراء','Procedure steps','textarea')]),
- doc('E3','E','تعليمات سلامة','Safety instruction',[F('body','التعليمات','Instructions','textarea')]),
- doc('E4','E','سجل تدريب سلامة','Safety training record',[F('trainer','المدرب','Trainer'),F('topic','موضوع التدريب','Training topic')]),
- doc('E5','E','كشف حضور اجتماع / توعية','Attendance sheet',[F('topic','الموضوع','Topic')]),
- doc('E6','E','محضر اجتماع سلامة','Safety meeting minutes',[F('attendees','الحضور','Attendees','textarea'),F('decisions','القرارات','Decisions','textarea')]),
- doc('E7','E','اجتماع سلامة قصير قبل الوردية','Toolbox talk',[F('topic','الموضوع','Topic'),F('attendees','الحضور','Attendees','textarea')]),
- doc('E8','E','سجل صرف مهمات وقاية PPE','PPE issue register'),
- doc('E9','E','سجل فحص معدات وأدوات','Equipment and tool inspection register'),
- doc('E10','E','خطة تدريب سنوية','Annual training plan'),
- doc('E11','E','سجل ملاحظات ومخالفات السلامة','Safety observations and violations register'),
- doc('E12','E','تقرير سلامة شهري','Monthly safety report',[F('summary','الملخص والمؤشرات','Summary and indicators','textarea')])
+ doc('A1','A','نموذج تقييم المخاطر','Risk assessment form',{refs:refs3('مواد 121-123 إحاطة بالمخاطر ووقاية وتدريب','مادة 253 تقييم مخاطر و246-249 أنواعها','ISO 45001 بندا 6.1.2 و8.1.2 هرم الضوابط'),
+  fields:[F('activity','النشاط / المهمة','Activity / task'),F('team','فريق العمل والمشاركون من العمال','Work team and participating workers','textarea'),
+   F('assessor','المقيّم وكفاءته','Assessor and competence'),F('reviewer','مراجع مستقل عن المقيّم','Reviewer independent of assessor'),
+   F('reviewDate','تاريخ المراجعة أو محفزها','Review date or trigger')],
+  groupLabel:{ar:'المخاطر وضوابطها',en:'Hazards and controls'},
+  groupFields:[F('hazard','الخطر','Hazard'),F('who','من قد يتضرر وكيف','Who may be harmed and how'),F('likelihood','الاحتمال 1-5','Likelihood 1-5','score'),
+   F('severity','الشدة 1-5','Severity 1-5','score'),F('controls','الضوابط الحالية بهرم الضوابط','Current controls by hierarchy','textarea'),
+   F('resLikelihood','الاحتمال بعد الضوابط 1-5','Residual likelihood 1-5','score'),F('resSeverity','الشدة بعد الضوابط 1-5','Residual severity 1-5','score'),
+   F('action','إجراء إضافي','Further action','textarea'),F('owner','المسؤول','Owner'),F('due','الموعد','Due date','date')],
+  seed:{ar:[['سقوط من ارتفاع','درابزين/منصات وحزام بنقاط تثبيت معتمدة واستبعاد أسفل العمل'],['صعق كهربائي','عزل وقفل واختبار صفر طاقة وكابلات وأدوات مفحوصة'],['سقوط حمل أثناء الرفع','خطة رفع ومنطقة استبعاد وملحقات مفحوصة وموجه مؤهل'],['انهيار حفر','كشف مرافق وتدعيم أو ميل بقرار مهندس وفحص يومي وسلالم خروج']],
+        en:[['Fall from height','Guardrails/platforms, harness with approved anchors, exclusion below'],['Electric shock','LOTO, zero-energy test, inspected cables and tools'],['Dropped load during lifting','Lift plan, exclusion zone, inspected accessories, qualified signal person'],['Excavation collapse','Utility detection, engineer-decided shoring/sloping, daily inspection, egress ladders']]}}),
+ doc('A2','A','تحليل سلامة العمل JSA','Job safety analysis',{refs:refs3('مواد 122-123 احتياطات وإحاطة قبل العمل','مادة 247 مخاطر هندسية و253 تقييم مخاطر','ISO 45001 بندا 6.1.2 و8.1؛ OSHA 1926 حسب النشاط'),
+  fields:[F('job','العمل / المهمة','Job / task'),F('supervisor','المشرف المعتمد (الاسم والتوقيع)','Approving supervisor (name and signature)'),
+   F('team','فريق العمل الموعّى (أسماء)','Briefed work team (names)','textarea'),F('ppe','مهمات الوقاية PPE','PPE','textarea'),
+   F('emergency','إجراء الطوارئ لهذه المهمة','Emergency procedure for this task','textarea')],
+  groupLabel:{ar:'خطوات العمل',en:'Job steps'},
+  groupFields:[F('step','الخطوة بالترتيب','Step in sequence'),F('hazard','مخاطر هذه الخطوة','Hazards of this step','textarea'),
+   F('likelihood','الاحتمال 1-5','Likelihood 1-5','score'),F('severity','الشدة 1-5','Severity 1-5','score'),
+   F('controls','الضوابط ومن ينفذها','Controls and who applies them','textarea'),
+   F('resLikelihood','الاحتمال بعد الضوابط 1-5','Residual likelihood 1-5','score'),F('resSeverity','الشدة بعد الضوابط 1-5','Residual severity 1-5','score'),
+   F('owner','المسؤول','Owner')],
+  seed:{ar:[['تجهيز وتوعية الفريق','نطاق غير واضح أو عامل غير مدرب — اجتماع سلامة وفحص تصاريح وأدوات'],['تجهيز منطقة العمل','تعثر وسقوط أجسام ودخول غير مصرح — حواجز ونظافة واستبعاد'],['تنفيذ المهمة','مخاطر المهمة الرئيسية — اتباع الإجراء وإشراف وإيقاف عند تغير الظروف'],['إنهاء وتسليم','مخاطر متبقية وطاقة موصلة — تنظيف ورفع عزل بالإجراء وإبلاغ بالإنهاء']],
+        en:[['Prepare and brief team','Unclear scope or untrained worker — toolbox talk, check permits and tools'],['Set up work area','Trips, falling objects, unauthorised entry — barriers, housekeeping, exclusion'],['Execute task','Main task hazards — follow procedure, supervision, stop if conditions change'],['Finish and hand over','Left-over hazards and energised equipment — clean, remove isolations by procedure, report completion']]}}),
+ doc('A3','A','سجل المخاطر الرئيسي','Master risk register',{refs:refs3('مواد 121-123 ومسؤولية صاحب العمل عن الاحتياطات','مواد 246 فيزيائية و247 هندسية و248 بيولوجية و249 كيميائية و253 تقييم','ISO 45001 بندا 6.1.2 و6.1.3 متطلبات قانونية'),
+  fields:[F('department','القسم / النطاق','Department / scope'),F('reviewCycle','دورة المراجعة','Review cycle'),F('registerOwner','مالك السجل','Register owner')],
+  groupLabel:{ar:'المخاطر المسجلة',en:'Registered risks'},
+  groupFields:[F('hazard','الخطر ومصدره','Hazard and source'),F('category','التصنيف (فيزيائي/هندسي/بيولوجي/كيميائي/تنظيمي)','Category (physical/engineering/biological/chemical/organisational)'),
+   F('initial','الخطورة قبل الضوابط','Initial risk'),F('controls','الضوابط القائمة','Existing controls','textarea'),
+   F('residual','الخطورة المتبقية','Residual risk'),F('owner','المسؤول','Owner'),F('reviewDate','تاريخ المراجعة','Review date','date'),
+   F('status','الحالة','Status','select',OPEN_OPTS)],
+  seed:{ar:[['مخاطر فيزيائية: حرارة وضوضاء وإضاءة وإشعاع','قياس تعرض وحدود عتبية من الجهة المختصة وضوابط هندسية قبل مهمات الوقاية'],['مخاطر هندسية: ميكانيكية وكهربائية وتشييد ورفع','حواجز وعزل وتصاريح وفحص معدات وملحقات'],['مخاطر بيولوجية','نظافة وتطعيم/فحص حسب النشاط وإجراءات عدوى ومهمات وقاية'],['مخاطر كيميائية','بطاقات سلامة وتخزين متوافق وتهوية واحتواء تسرب']],
+        en:[['Physical hazards: heat, noise, lighting, radiation','Exposure measurement, authority threshold limits, engineering controls before PPE'],['Engineering hazards: mechanical, electrical, construction, lifting','Guards, isolation, permits, equipment and accessory inspection'],['Biological hazards','Hygiene, activity-based vaccination/screening, infection procedures, PPE'],['Chemical hazards','Safety data sheets, compatible storage, ventilation, spill containment']]}}),
+ doc('B1','B','تصريح العمل العام','General work permit',{refs:refs3(SA,'مواد 247 و253','ISO 45001 بندا 8.1 ضبط التشغيل و8.1.4 المقاولون'),
+  fields:permitFields([F('isolation','العزل المطلوب ونقاطه','Required isolation and points','textarea'),F('simultaneousOps','أعمال متزامنة متعارضة','Conflicting simultaneous operations','textarea')]),
+  groupLabel:{ar:'فحوصات قبل بدء العمل',en:'Pre-start checks'},groupFields:checkFields('الفحص','Check'),
+  seed:{ar:[['توعية الفريق بمخاطر العمل وضوابطه','أسماء الموعّين وتوقيعاتهم'],['عزل مصادر الطاقة والتحقق منه','نقاط عزل وأقفال واختبار صفر طاقة عند الحاجة'],['منطقة عمل محددة بحواجز ولوحات','لا دخول لغير المصرح لهم'],['مهمات وقاية مناسبة وسليمة','فحص قبل الاستخدام'],['طريق هروب ووسيلة اتصال طوارئ','خالية ومعروفة للفريق']],
+        en:[['Team briefed on job hazards and controls','Briefed names and signatures'],['Energy isolation verified','Isolation points, locks and zero-energy test where needed'],['Work area barricaded and signed','No unauthorised entry'],['Suitable sound PPE','Pre-use inspection'],['Escape route and emergency communication','Clear and known to the team']]}}),
+ doc('B1R','B','سجل تصاريح العمل','Permit register',{refs:refs3(SA,EG,'ISO 45001 بند 8.1؛ حفظ التصاريح الملغاة للمراجعة كممارسة عالمية'),
+  fields:[F('period','الفترة','Period'),F('custodian','حافظ السجل','Register custodian')],
+  groupLabel:{ar:'التصاريح الصادرة',en:'Issued permits'},
+  groupFields:[F('permitNo','رقم التصريح','Permit No.'),F('type','النوع','Type'),F('work','العمل','Work'),F('location','الموقع','Location'),
+   F('issuer','المُصدر','Issuer'),F('receiver','المستلم','Receiver'),F('validTo','انتهاء الصلاحية','Expiry','datetime-local'),
+   F('status','الحالة','Status','select',OPEN_OPTS),F('closureDate','تاريخ الإغلاق','Closure date','date')],blankRows:5}),
+ doc('B2','B','تصريح العمل الساخن','Hot work permit',{refs:refs3('مادة 125 وقاية من الحريق ومخارج نجاة + SBC 801 عند انطباقه','مادة 251 اشتراطات وقاية من الحريق و247','OSHA 1926.352 لحام وقطع؛ NFPA 51B كممارسة عالمية'),
+  fields:permitFields([F('fireWatch','مراقب الحريق (الاسم)','Fire watch (name)'),
+   F('postWatch','مراقبة بعد انتهاء العمل (المدة من إجراء الموقع/الجهة)','Post-work fire watch (duration from site/authority procedure)'),
+   F('extinguishers','طفايات ووسائل إطفاء جاهزة ومفحوصة','Extinguishers and fire equipment ready and inspected','textarea'),
+   F('gasTest','قياس غاز عند الحاجة: قراءات وحدود من إجراء الموقع وفاحص وجهاز معاير','Gas test where needed: readings and limits from site procedure, tester and calibrated instrument','textarea')]),
+  groupLabel:{ar:'فحوصات منع الحريق',en:'Fire-prevention checks'},groupFields:checkFields('الفحص','Check'),
+  seed:{ar:[['إبعاد أو تغطية المواد القابلة للاشتعال','ضمن نطاق إجراء الموقع المعتمد'],['إغلاق الفتحات والمصارف التي قد تنقل الشرر','فحص أسفل وخلف منطقة العمل'],['مراقب حريق حاضر ومدرب','يعرف الإنذار والإطفاء والإخلاء'],['طفايات مناسبة وجاهزة','نوع وصلاحية ووصول خالٍ'],['فحص المنطقة بعد الانتهاء','طوال مدة المراقبة المقررة بإجراء الموقع']],
+        en:[['Combustibles removed or covered','Within the approved site-procedure radius'],['Openings and drains that could carry sparks sealed','Check below and behind the work area'],['Trained fire watch present','Knows alarm, extinguishing and evacuation'],['Suitable extinguishers ready','Type, validity and clear access'],['Area checked after completion','For the site-procedure watch duration']]}}),
+ doc('B3','B','تصريح دخول الأماكن المحصورة','Confined-space entry permit',{refs:refs3(SA,'مواد 247 و252 أماكن مغلقة و253 طوارئ','OSHA 1926.1204 برنامج و1926.1205 تصريح دخول و1926.1211 إنقاذ؛ ISO 45001 بند 8.2'),
+  fields:permitFields([F('space','المكان المحصور وسبب تصنيفه','Confined space and why it is classified so','textarea'),
+   F('entrants','الداخلون المصرح لهم (أسماء)','Authorised entrants (names)','textarea'),F('attendant','المراقب خارج المكان (الاسم)','Attendant outside the space (name)'),
+   F('entrySupervisor','مشرف الدخول (الاسم والتوقيع)','Entry supervisor (name and signature)'),
+   F('isolation','عزل خطوط وطاقة وأجزاء متحركة','Isolation of lines, energy and moving parts','textarea'),
+   F('ventilation','التهوية وطريقتها','Ventilation method','textarea'),
+   F('gasReadings','قراءات الغاز قبل وأثناء الدخول: أكسجين ثم قابل للاشتعال ثم سام، والحدود من إجراء الموقع','Gas readings before/during entry: oxygen, then flammable, then toxic; limits from site procedure','textarea'),
+   F('gasTester','فاحص الغاز والجهاز ومعايرته','Gas tester, instrument and calibration'),
+   F('rescue','خطة الإنقاذ والفريق والمعدات (إنقاذ دون دخول أولًا)','Rescue plan, team and equipment (non-entry rescue first)','textarea'),
+   F('communication','وسيلة اتصال داخل/خارج','Inside/outside communication')]),
+  groupLabel:{ar:'فحوصات الدخول',en:'Entry checks'},groupFields:checkFields('الفحص','Check'),
+  seed:{ar:[['منع الدخول غير المصرح','لوحات وحواجز ومراقب حاضر طوال الدخول'],['عزل وتفريغ وتنظيف المكان','خطوط وطاقة وأجزاء متحركة مؤمنة'],['قياس هواء قبل الدخول وباستمرار','بالترتيب: أكسجين، قابل للاشتعال، سام — بجهاز معاير'],['تهوية فعالة','هواء نقي دون إدخال ملوثات'],['إنقاذ مجرب وجاهز','معدات وفريق واتصال مختبر قبل الدخول']],
+        en:[['Unauthorised entry prevented','Signs, barriers and attendant present throughout'],['Space isolated, drained and cleaned','Lines, energy and moving parts secured'],['Air tested before and during entry','In order: oxygen, flammable, toxic — calibrated instrument'],['Effective ventilation','Clean air without introducing contaminants'],['Rescue practised and ready','Equipment, team and communication tested before entry']]}}),
+ doc('B4','B','تصريح العمل على ارتفاعات','Work-at-height permit',{refs:refs3(SA,'مادة 247 سقوط وتشييد','OSHA 1926.501 حماية سقوط و1926.502 أنظمة و1926.503 تدريب؛ ISO 45001 بند 8.1'),
+  fields:permitFields([F('height','ارتفاع العمل ووسيلة الوصول','Work height and access method'),
+   F('anchor','نقاط التثبيت المعتمدة ومن اعتمدها','Approved anchor points and approver','textarea'),
+   F('weather','فحص الطقس والرياح ومصدره وحد الإيقاف من إجراء الموقع','Weather/wind check, source and stop limit from site procedure','textarea'),
+   F('rescue','خطة إنقاذ من الارتفاع','Rescue-from-height plan','textarea')]),
+  groupLabel:{ar:'فحوصات الارتفاع',en:'Height checks'},groupFields:checkFields('الفحص','Check'),
+  seed:{ar:[['حماية جماعية أولًا: درابزين أو منصة','قبل الاعتماد على الحزام وحده'],['حزام وملحقات مفحوصة','قبل الاستخدام وشهادات سارية'],['نقطة تثبيت معتمدة','فوق العامل قدر الإمكان وباعتماد مختص'],['استبعاد أسفل العمل','لا أحد تحت منطقة السقوط المحتمل'],['أدوات مربوطة ومواد مؤمنة','منع سقوط أجسام'],['إنقاذ جاهز ومجرب','لا تعليق طويل بلا خطة']],
+        en:[['Collective protection first: guardrails or platform','Before relying on harness alone'],['Harness and accessories inspected','Pre-use check and valid certification'],['Approved anchor point','Above worker where possible, approved by competent person'],['Exclusion below work','Nobody under potential fall zone'],['Tools tethered and materials secured','Prevent falling objects'],['Rescue ready and practised','No prolonged suspension without a plan']]}}),
+ doc('B5','B','تصريح أعمال الحفريات','Excavation permit',{refs:refs3(SA,'مادة 247 حفر وانهيار وسقوط','OSHA 1926.651 متطلبات عامة و1926.652 حماية من الانهيار وفحص شخص مختص'),
+  fields:permitFields([F('depth','عمق الحفر وأبعاده','Excavation depth and dimensions'),F('soil','نوع التربة ومن صنفها','Soil type and classifier'),
+   F('utilities','مرافق مدفونة وكيف كُشفت وعُلمت','Buried utilities, detection and marking','textarea'),
+   F('protection','نظام الحماية: تدعيم/ميل/درع وقرار المهندس','Protective system: shoring/sloping/shield and engineer decision','textarea'),
+   F('competentPerson','الشخص المختص بالفحص اليومي','Competent person for daily inspection'),
+   F('water','مياه جوفية/أمطار وكيف تعالج','Groundwater/rain and control','textarea')]),
+  groupLabel:{ar:'فحوصات الحفر',en:'Excavation checks'},groupFields:checkFields('الفحص','Check'),
+  seed:{ar:[['كشف المرافق قبل الحفر','مخططات وكشف ميداني وتعليم واتصال بالجهات عند الحاجة'],['حماية من الانهيار مناسبة للعمق والتربة','بقرار شخص مختص/مهندس'],['فحص يومي وبعد مطر أو اهتزاز','من الشخص المختص قبل دخول العمال'],['سلالم/منحدرات خروج آمنة','داخل مسافة إجراء الموقع المعتمد'],['ناتج حفر ومواد بعيدًا عن الحافة','ومعدات لا تحمل جوانب الحفر'],['حواجز وإضاءة ولوحات','منع سقوط أشخاص ومركبات']],
+        en:[['Utilities detected before digging','Drawings, field detection, marking and authority contact where needed'],['Cave-in protection suited to depth and soil','By competent person/engineer decision'],['Daily inspection and after rain/vibration','By competent person before workers enter'],['Safe ladders/ramps for egress','Within approved site-procedure travel distance'],['Spoil and materials away from edge','Plant does not surcharge excavation sides'],['Barriers, lighting and signs','Prevent people and vehicles falling in']]}}),
+ doc('B6','B','تصريح العزل والقفل LOTO','LOTO isolation permit',{refs:refs3('مواد 122-123 احتياطات وإحاطة','مادة 247 مخاطر ميكانيكية وكهربائية','OSHA 1910.147 عزل الطاقة و1926.417 كهرباء؛ ISO 45001 بند 8.1'),
+  fields:permitFields([F('equipment','المعدة / النظام المعزول','Isolated equipment / system'),
+   F('energySources','مصادر الطاقة: كهرباء وضغط وهيدروليك وجاذبية وحرارة ومخزنة','Energy sources: electrical, pressure, hydraulic, gravity, thermal, stored','textarea'),
+   F('zeroTest','اختبار صفر طاقة: الطريقة والنتيجة ومن اختبر','Zero-energy test: method, result and tester','textarea'),
+   F('affectedNotified','المتأثرون المُبلَّغون قبل العزل وقبل إعادة التشغيل','Affected people notified before isolation and before restart','textarea'),
+   F('restoration','إعادة التشغيل: فحص المنطقة والأشخاص والأدوات ومن يرفع كل قفل','Restoration: area/people/tools check and who removes each lock','textarea')]),
+  groupLabel:{ar:'نقاط العزل والأقفال',en:'Isolation points and locks'},
+  groupFields:[F('energy','مصدر الطاقة','Energy source'),F('point','نقطة العزل بالضبط','Exact isolation point'),F('lockNo','رقم القفل','Lock No.'),
+   F('tag','بطاقة التحذير واسم صاحب القفل','Warning tag and lock owner'),F('verified','كيف تُحقق من العزل','How isolation was verified'),F('status','الحالة','Status','select',OPEN_OPTS)],
+  seed:{ar:[['طاقة كهربائية','قاطع رئيسي مقفل وموسوم واختبار غياب جهد'],['طاقة مخزنة/ضغط','تفريغ وتنفيس وقياس صفر'],['أجزاء متحركة/جاذبية','تثبيت ميكانيكي ومنع حركة']],
+        en:[['Electrical energy','Main breaker locked/tagged and absence of voltage tested'],['Stored energy/pressure','Released, bled and zero verified'],['Moving parts/gravity','Mechanically blocked against movement']]}}),
+ doc('B7','B','تصريح أعمال الرفع وخطة الرفع','Lifting permit and lift plan',{refs:refs3(SA,'مادة 247 معدات رفع وجر','OSHA 1926 Subpart CC رافعات وBS 7121 ممارسة رفع آمنة'),
+  fields:permitFields([F('load','الحمل ووزنه ومصدر الوزن','Load, weight and weight source'),F('crane','الرافعة ونوعها ورقمها وتجهيزها','Crane type, serial and configuration','textarea'),
+   F('radiusCapacity','نصفا قطر الالتقاط والوضع وسعة جدول الأحمال عند الأكبر','Pick/set radii and load-chart capacity at the greater'),
+   F('ground','الأرضية والدعامات والمرافق المدفونة تحتها','Ground, mats and buried services below','textarea'),
+   F('wind','حد الرياح من جدول المصنع والسرعة الفعلية ومصدرها','Manufacturer wind limit, actual speed and source'),
+   F('powerLines','خطوط كهرباء قريبة ومسافة الأمان بإجراء الموقع','Nearby power lines and site-procedure clearance','textarea'),
+   F('liftDirector','مدير الرفع','Lift director'),F('operator','المشغل وشهادته','Operator and certification'),
+   F('rigger','الرافع','Rigger'),F('signal','موجه الإشارة','Signal person'),
+   F('exclusion','منطقة الاستبعاد ومسار الحمل','Exclusion zone and load path','textarea'),
+   F('critical','رفع حرج؟ ولماذا واعتماد المهندس','Critical lift? Why, and engineer approval','textarea')]),
+  groupLabel:{ar:'ملحقات الرفع',en:'Lifting accessories'},
+  groupFields:[F('item','الملحق','Accessory'),F('swl','الحمولة الآمنة SWL من الشهادة','SWL from certificate'),F('cert','شهادة الفحص وتاريخها','Inspection certificate and date'),
+   F('angle','زاوية الرفع وتأثيرها','Sling angle and effect'),F('status','الحالة','Status','select',STATUS_OPTS)],
+  seed:{ar:[['أحزمة/سلاسل بمقاس الحمل وزاوية الرفع','حمولة آمنة من شهادة الملحق لا تقدير'],['قيود وخطافات ومزلاج أمان','فحص بصري قبل الرفع'],['رفع تجريبي قصير والثبات','توازن حمل وفرامل قبل المسار الكامل']],
+        en:[['Slings/chains sized for load and angle','SWL from accessory certificate, not estimated'],['Shackles, hooks and safety latches','Visual check before lift'],['Short trial lift and hold','Load balance and brakes before full travel']]}}),
+ doc('C1','C','قائمة فحص تفتيش سلامة الموقع','Site safety inspection checklist',{refs:refs3('مواد 121-126 بيئة واحتياطات وحريق ومسؤولية تجاه الداخلين',EG,'ISO 45001 بندا 8.1 و9.1 مراقبة وقياس'),
+  fields:[F('area','المنطقة المفحوصة','Inspected area'),F('inspector','المفتش','Inspector'),F('shift','الوردية','Shift')],
+  groupLabel:{ar:'بنود التفتيش',en:'Inspection items'},groupFields:checkFields('البند','Item'),
+  seed:{ar:[['نظافة وترتيب ومسارات خالية','لا تعثر ولا مواد سائبة'],['مخارج نجاة وطرق هروب خالية ومعلمة','تفتح وتستخدم في أي وقت'],['طفايات وإنذار حريق مفحوصة ووصول خالٍ','صلاحية ظاهرة'],['كهرباء: كابلات ولوحات وأغطية سليمة','لا توصيلات مكشوفة'],['ارتفاعات وسقالات وحواف محمية','درابزين وبطاقات حالة'],['مهمات وقاية مستخدمة فعلًا','مناسبة للمهمة لا شكلية'],['مياه شرب واغتسال وإنارة ومرافق صحية','حسب اشتراط الجهة المختصة'],['لوحات وتعليمات سلامة بالعربية ولغة يفهمها العمال','في مكان ظاهر']],
+        en:[['Housekeeping and clear walkways','No trips or loose materials'],['Escape routes clear and marked','Usable at any time'],['Extinguishers and fire alarm inspected, access clear','Validity visible'],['Electrical: sound cables, panels and covers','No exposed connections'],['Height, scaffolds and edges protected','Guardrails and status tags'],['PPE actually worn','Suited to task, not token'],['Drinking/washing water, lighting and welfare','Per competent-authority requirements'],['Safety signs/instructions in Arabic and worker language','Displayed prominently']]}}),
+ doc('C2','C','قائمة فحص السقالات','Scaffold checklist',{refs:refs3(SA,'مادة 247 تشييد وسقوط','OSHA 1926.451 سقالات و1926.454 تدريب'),
+  fields:[F('scaffoldId','رقم/معرف السقالة ومكانها','Scaffold ID and location'),F('scaffoldType','النوع والارتفاع والحمولة المسموحة من المصنع/المهندس','Type, height and allowable load from manufacturer/engineer'),
+   F('erector','المركب وكفاءته','Erector and competence'),F('competentPerson','الشخص المختص بالفحص','Competent inspector'),
+   F('tagStatus','بطاقة الحالة: صالحة/موقوفة وتاريخها','Status tag: fit/stopped and date')],
+  groupLabel:{ar:'بنود فحص السقالة',en:'Scaffold checks'},groupFields:checkFields('البند','Item'),
+  seed:{ar:[['قواعد وأرضية ودعامات','مستوية وصلبة ولا هبوط'],['ربط وتثبيت بالمبنى/الهيكل','حسب تصميم/تعليمات المصنع'],['منصة كاملة بلا فراغات خطرة','ألواح سليمة ومثبتة'],['درابزين كامل ولوح قدم','على كل جهة مفتوحة'],['وسيلة وصول آمنة','سلم داخلي/خارجي لا تسلق هيكل'],['حمولة ومواد ضمن المسموح','لا تخزين زائد على المنصة'],['فحص قبل الوردية وبعد طقس/تعديل','من شخص مختص وبطاقة محدثة']],
+        en:[['Base, ground and sole boards','Level, firm, no settlement'],['Ties to building/structure','Per design/manufacturer instructions'],['Complete platform without dangerous gaps','Sound secured boards'],['Full guardrails and toe boards','Every open side'],['Safe access','Internal/external ladder, no climbing frame'],['Load and materials within allowance','No excess storage on platform'],['Inspection before shift and after weather/change','By competent person, tag updated']]}}),
+ doc('C3','C','قائمة فحص المعدات الثقيلة والمركبات','Heavy equipment and vehicle checklist',{refs:refs3(SA,'مادة 247 معدات ونقل حركة','OSHA 1926.600 معدات و1926.602 مناولة مواد؛ ISO 45001 بند 8.1'),
+  fields:[F('equipmentId','المعدة ورقمها ونوعها','Equipment, ID and type'),F('operator','المشغل وتصريحه/رخصته','Operator and authorisation/licence'),
+   F('hourMeter','قراءة العداد','Meter reading'),F('inspectionType','فحص قبل التشغيل/دوري','Pre-start/periodic inspection')],
+  groupLabel:{ar:'بنود فحص المعدة',en:'Equipment checks'},groupFields:checkFields('البند','Item'),
+  seed:{ar:[['فرامل وتوجيه','استجابة طبيعية بلا انحراف'],['إطارات/جنازير وعجلات','ضغط وحالة وربط'],['أضواء وإنذار رجوع وبوق ومرايا/كاميرا','تعمل كلها'],['تسرب زيت/وقود/هيدروليك','لا تسرب مؤثر'],['حزام أمان وكابينة وحماية انقلاب عند الحاجة','سليمة ومستخدمة'],['طفاية حريق وعدة طوارئ','صالحة وفي مكانها'],['ملحقات وخطافات وأسلاك رفع','فحص وشهادات عند الانطباق']],
+        en:[['Brakes and steering','Normal response, no pull'],['Tyres/tracks and wheels','Pressure, condition and fixing'],['Lights, reversing alarm, horn, mirrors/camera','All working'],['Oil/fuel/hydraulic leaks','No significant leak'],['Seat belt, cab and rollover protection where fitted','Sound and used'],['Fire extinguisher and emergency kit','Valid and in place'],['Attachments, hooks and lifting ropes','Inspected/certified where applicable']]}}),
+ doc('C4','C','قائمة فحص مهمات الوقاية الشخصية','PPE checklist',{refs:refs3('مواد 122-124 توفير وتدريب بلا تحميل العامل واستعمال العامل','مواد 246-249 وقاية حسب نوع الخطر','OSHA 1910.132 عام و1926.95 إنشاءات؛ ISO 45001 بند 8.1.2'),
+  fields:[F('area','المنطقة / المهمة','Area / task'),F('hazardBasis','الخطر الذي اختيرت المهمات له','Hazard the PPE was selected for','textarea')],
+  groupLabel:{ar:'المهمات المطلوبة',en:'Required PPE'},
+  groupFields:[F('item','المهمة','PPE item'),F('hazard','الخطر المقابل','Hazard addressed'),F('spec','المواصفة/العلامة من المصنع أو الجهة','Specification/marking from manufacturer or authority'),
+   F('fit','المقاس والملاءمة والتدريب','Size, fit and training'),F('condition','الحالة','Condition'),F('status','الحالة','Status','select',STATUS_OPTS),
+   F('action','إجراء الاستبدال/الإصلاح','Replacement/repair action'),F('owner','المسؤول','Owner'),F('due','الموعد','Due date','date')],
+  seed:{ar:[['خوذة بحزام ذقن عند الحاجة','سقوط أجسام/اصطدام'],['حماية عين ووجه','شرر وغبار ورذاذ'],['حماية سمع','ضوضاء فوق حد الجهة المختصة'],['حماية تنفس مناسبة للملوث','غبار/أبخرة — ملاءمة وجه مختبرة'],['قفازات مناسبة للمهمة','قطع وكيماويات وحرارة'],['حذاء سلامة','سقوط وثقب وانزلاق'],['حزام أمان وملحقاته','سقوط من ارتفاع — فحص قبل الاستخدام']],
+        en:[['Helmet with chin strap where needed','Falling objects/impact'],['Eye and face protection','Sparks, dust, splash'],['Hearing protection','Noise above authority limit'],['Respiratory protection suited to contaminant','Dust/fumes — fit tested'],['Task-suitable gloves','Cut, chemicals, heat'],['Safety footwear','Falling, puncture, slip'],['Harness and accessories','Fall from height — pre-use inspection']]}}),
+ doc('D1','D','بلاغ حادث وشيك','Near-miss report',{refs:refs3('مواد 122-123 احتياطات وإحاطة بالمخاطر','مادة 253 خطر وشيك وتقييم مخاطر','ISO 45001 بند 10.2 حوادث وعدم مطابقة'),
+  fields:[F('when','وقت الواقعة','Date and time','datetime-local'),F('location','المكان بالضبط','Exact location'),
+   F('reporter','المبلغ (اختياري دون لوم)','Reporter (optional, no blame)'),F('description','ماذا حدث بالحقائق','What happened — facts','textarea'),
+   F('potential','أسوأ نتيجة كانت ممكنة','Worst credible outcome','textarea'),F('immediate','الإجراء الفوري','Immediate action','textarea')],
+  groupLabel:{ar:'إجراءات منع التكرار',en:'Preventive actions'},
+  groupFields:[F('action','الإجراء','Action','textarea'),F('owner','المسؤول','Owner'),F('due','الموعد','Due date','date'),F('status','الحالة','Status','select',OPEN_OPTS),F('effectiveness','التحقق من الفعالية','Effectiveness check')],blankRows:3}),
+ doc('D2','D','تقرير حادث وإصابة','Incident and injury report',{refs:refs3('مواد 132-136 إصابات العمل والعلاج والتعويض','أحكام إصابة العمل ومواد 256-258 تفتيش','ISO 45001 بند 10.2؛ OSHA 1904 تسجيل وإبلاغ كممارسة عالمية'),
+  fields:[F('when','وقت الحادث','Date and time','datetime-local'),F('location','المكان بالضبط','Exact location'),
+   F('injured','المصابون ومهنهم (بيانات لازمة فقط)','Injured people and jobs (necessary data only)','textarea'),
+   F('description','تسلسل ما حدث بالحقائق','Sequence of events — facts','textarea'),F('injuries','الإصابات/التلفيات','Injuries/damage','textarea'),
+   F('treatment','الإسعاف والنقل والمستشفى','First aid, transfer and hospital','textarea'),F('witnesses','الشهود','Witnesses','textarea'),
+   F('notification','إبلاغ الشركة/العميل/الجهة المختصة: لمن ومتى ورقم البلاغ','Company/client/authority notification: who, when, reference','textarea'),
+   F('lostDays','أيام عمل مفقودة حتى تاريخه','Lost workdays to date','number'),F('scenePreserved','حفظ مكان الحادث للتحقيق','Scene preserved for investigation')],
+  groupLabel:{ar:'إجراءات فورية وتصحيحية',en:'Immediate and corrective actions'},
+  groupFields:[F('action','الإجراء','Action','textarea'),F('owner','المسؤول','Owner'),F('due','الموعد','Due date','date'),F('status','الحالة','Status','select',OPEN_OPTS)],blankRows:3}),
+ doc('D3','D','تحقيق الحوادث وتحليل الأسباب','Incident investigation and cause analysis',{refs:refs3('مواد 132-136 إصابات و122 احتياطات','مواد 253 و256-258 تفتيش وتحقيق','ISO 45001 بند 10.2 و7.4 اتصال ومشاركة'),
+  fields:[F('incidentRef','مرجع الحادث وتاريخه','Incident reference and date'),F('team','فريق التحقيق وممثلو العمال','Investigation team and worker representatives','textarea'),
+   F('method','طريقة التحليل (لماذا×5/شجرة أسباب/غيرها)','Analysis method (5 Whys/causal tree/other)'),
+   F('timeline','التسلسل الزمني بالأدلة','Evidence-based timeline','textarea'),F('evidence','الأدلة: صور وقياسات ووثائق ومقابلات','Evidence: photos, readings, documents, interviews','textarea'),
+   F('rootCause','السبب الجذري','Root cause','textarea'),F('lessons','الدروس ونشرها على من','Lessons and who they were shared with','textarea')],
+  groupLabel:{ar:'الأسباب والإجراءات',en:'Causes and actions'},
+  groupFields:[F('cause','السبب (مباشر/مساهم/جذري)','Cause (direct/contributory/root)','textarea'),F('category','التصنيف (إنسان/معدة/إجراء/بيئة/إدارة)','Category (people/equipment/procedure/environment/management)'),
+   F('action','الإجراء التصحيحي/الوقائي','Corrective/preventive action','textarea'),F('owner','المسؤول','Owner'),F('due','الموعد','Due date','date'),
+   F('status','الحالة','Status','select',OPEN_OPTS),F('effectiveness','التحقق من الفعالية ومن تحقق','Effectiveness check and verifier')],blankRows:4}),
+ doc('D4','D','سجل الحوادث والإحصاءات','Incident register and statistics',{refs:refs3('مواد 132-136 إصابات العمل',EG+' و256-258','ISO 45001 بند 9.1 قياس أداء؛ OSHA 1904 سجلات كممارسة'),
+  fields:[F('period','الفترة','Period'),F('manHours','ساعات العمل في الفترة (من سجلات الشركة)','Man-hours in period (company records)','number'),
+   F('summary','ملخص: إصابات ووشيك وأيام مفقودة ومعدلات تحسبها الشركة بمنهجها المعلن','Summary: injuries, near misses, lost days and rates by the company stated method','textarea')],
+  groupLabel:{ar:'سجل الحوادث',en:'Incident register'},
+  groupFields:[F('date','التاريخ','Date','date'),F('type','النوع','Type'),F('location','الموقع','Location'),F('injury','الإصابة/الضرر','Injury/damage'),
+   F('lostDays','أيام مفقودة','Lost days','number'),F('rootCause','السبب الجذري باختصار','Root cause summary'),F('status','الحالة','Status','select',OPEN_OPTS)],blankRows:5}),
+ doc('E1','E','سياسة السلامة والصحة المهنية','Occupational safety and health policy',{refs:refs3('مواد 121-124 ولائحة إدارة السلامة عند انطباقها',EG,'ISO 45001 بند 5.2 سياسة و5.4 مشاركة عمال'),
+  fields:[F('body','نص السياسة','Policy text','textarea'),F('approval','اعتماد الإدارة العليا (الاسم والتوقيع والتاريخ)','Top-management approval (name, signature, date)'),
+   F('communication','كيف أُعلنت للعمال والمقاولين وبلغاتهم','How communicated to workers/contractors in their languages','textarea'),
+   F('reviewDate','تاريخ المراجعة','Review date','date')],
+  groupLabel:{ar:'التزامات السياسة ومسؤولياتها',en:'Policy commitments and owners'},
+  groupFields:[F('commitment','الالتزام','Commitment','textarea'),F('owner','المسؤول','Owner'),F('review','كيف يراجع','How reviewed'),F('status','الحالة','Status','select',STATUS_OPTS)],
+  seed:{ar:[['حماية كل عامل ومقاول وزائر وتوفير أنظمة عمل آمنة','موارد وإشراف مؤهل وتدريب ومهمات وقاية'],['حق إيقاف العمل الخطر والإبلاغ دون لوم','يعرفه كل عامل'],['امتثال قانوني ومشاركة عمال','سجل متطلبات ولجنة/ممثلون'],['تحسين مستمر ومراجعة عند التغيير','مؤشرات ومراجعة إدارة']],
+        en:[['Protect every worker, contractor and visitor; safe systems of work','Resources, competent supervision, training and PPE'],['Right to stop unsafe work and report without blame','Known to every worker'],['Legal compliance and worker participation','Requirements register and committee/representatives'],['Continual improvement and review on change','Indicators and management review']]}}),
+ doc('E2','E','إجراء عمل آمن','Safe work procedure',{refs:refs3('مادة 122 تعليمات ظاهرة بالعربية ولغة العمال و123 إحاطة','مواد 247 و253','ISO 45001 بند 8.1 ضبط تشغيل و7.5 معلومات موثقة'),
+  fields:[F('scope','النطاق ومن ينطبق عليه','Scope and who it applies to','textarea'),F('references','مراجع الإجراء وإصداراتها','Procedure references and editions','textarea'),
+   F('ppe','مهمات الوقاية','PPE','textarea'),F('emergency','إجراء الطوارئ والإيقاف','Emergency and stop-work procedure','textarea'),
+   F('body','نص الإجراء الكامل','Full procedure text','textarea')],
+  groupLabel:{ar:'خطوات الإجراء',en:'Procedure steps'},
+  groupFields:[F('step','الخطوة','Step'),F('hazard','الخطر','Hazard'),F('control','الضابط','Control','textarea'),F('owner','المنفذ/المسؤول','Performer/owner'),F('status','الحالة','Status','select',STATUS_OPTS)],
+  seed:{ar:[['تحديد العمل الخطر الذي يحتاج تصريحًا','عمل بلا تصريح','قائمة أعمال مصرحة ومعلنة'],['طلب التصريح مع تقييم مخاطر/تحليل عمل','ضوابط ناقصة','مرفقات إلزامية قبل التوقيع'],['تحقق المصدر ميدانيًا من الضوابط والعزل والغاز','توقيع مكتبي','فحص في الموقع قبل البدء'],['عمل داخل الصلاحية وإيقاف عند تغير الظروف','تجاوز تصريح','إيقاف وإعادة إصدار'],['إغلاق بعد ترك المنطقة آمنة وحفظ ومراجعة','مخاطر متبقية','توقيعات إغلاق وسجل تصاريح']],
+        en:[['Identify high-risk work needing a permit','Unpermitted work','Published permitted-work list'],['Request permit with risk assessment/JSA','Missing controls','Mandatory attachments before signing'],['Issuer verifies controls, isolation and gas on site','Desk signing','Field check before start'],['Work within validity; stop on condition change','Permit overrun','Stop and reissue'],['Close after area left safe; file and review','Left-over hazards','Closure signatures and permit register']]}}),
+ doc('E3','E','تعليمات سلامة','Safety instruction',{refs:refs3('مادة 122 إعلان التعليمات بالعربية ولغة يفهمها العمال','مواد 246-253','ISO 45001 بندا 7.3 وعي و7.4 اتصال'),
+  fields:[F('audience','المخاطبون','Audience'),F('language','لغة التعليمات ولغات العمال','Instruction language and worker languages'),
+   F('postedAt','مكان الإعلان/النشر','Where posted/published'),F('body','نص التعليمات','Instruction text','textarea')],
+  groupLabel:{ar:'التعليمات وأسبابها',en:'Instructions and reasons'},
+  groupFields:[F('instruction','التعليمة','Instruction','textarea'),F('reason','لماذا','Why'),F('owner','المسؤول عن التطبيق','Application owner'),F('status','الحالة','Status','select',STATUS_OPTS)],
+  seed:{ar:[['خوذة وحذاء سلامة دائمًا في الموقع','سقوط أجسام واصطدام وثقب'],['لا عمل على ارتفاع بلا حماية سقوط','سقوط قاتل'],['لا دخول أماكن مغلقة بلا تصريح وقياس غاز','اختناق وغازات'],['لا وقوف تحت حمل مرفوع أبدًا','سقوط حمل'],['عزل وقفل قبل الصيانة','طاقة مخزنة'],['إبلاغ عن إصابة ووشيك في نفس الوردية','منع تكرار'],['مخارج ومعدات حريق خالية دائمًا','هروب وإطفاء']],
+        en:[['Helmet and safety shoes always on site','Falling objects, impact, puncture'],['No height work without fall protection','Fatal falls'],['No confined-space entry without permit and gas test','Asphyxiation and gases'],['Never stand under a suspended load','Dropped load'],['Isolate and lock before maintenance','Stored energy'],['Report injury and near miss same shift','Prevent recurrence'],['Exits and fire equipment always clear','Escape and firefighting']]}}),
+ doc('E4','E','سجل تدريب سلامة','Safety training record',{refs:refs3('مادة 123 إحاطة وتدريب على الوقاية',EG,'ISO 45001 بند 7.2 كفاءة و7.3 وعي'),
+  fields:[F('trainer','المدرب وكفاءته','Trainer and competence'),F('topic','موضوع التدريب وأهدافه','Training topic and objectives','textarea'),
+   F('duration','المدة','Duration'),F('assessment','طريقة التقييم ونتيجته العامة','Assessment method and overall result','textarea'),
+   F('language','لغة التدريب','Training language')],
+  groupLabel:{ar:'المتدربون',en:'Trainees'},
+  groupFields:[F('trainee','اسم المتدرب','Trainee name'),F('job','المهنة/الشركة','Job/company'),F('attendance','الحضور','Attendance'),
+   F('result','نتيجة التقييم','Assessment result'),F('signature','التوقيع','Signature')],blankRows:5}),
+ doc('E5','E','كشف حضور اجتماع / توعية','Attendance sheet',{refs:refs3('مادة 123 إحاطة قبل العمل',EG,'ISO 45001 بندا 7.3 و7.4'),
+  fields:[F('topic','الموضوع','Topic'),F('presenter','المقدم','Presenter'),F('language','اللغة','Language')],
+  groupLabel:{ar:'الحضور',en:'Attendees'},
+  groupFields:[F('name','الاسم','Name'),F('company','الشركة','Company'),F('job','المهنة','Job'),F('signature','التوقيع','Signature')],blankRows:6}),
+ doc('E6','E','محضر اجتماع سلامة','Safety meeting minutes',{refs:refs3('لائحة إدارة السلامة عند انطباقها ومواد 121-124',EG,'ISO 45001 بندا 5.4 مشاركة و9.3 مراجعة إدارة'),
+  fields:[F('chair','رئيس الاجتماع','Meeting chair'),F('attendees','الحضور وممثلو العمال','Attendees and worker representatives','textarea'),
+   F('decisions','القرارات','Decisions','textarea'),F('nextMeeting','الاجتماع القادم','Next meeting','date')],
+  groupLabel:{ar:'بنود وإجراءات الاجتماع',en:'Meeting items and actions'},
+  groupFields:[F('item','البند/القرار','Item/decision','textarea'),F('action','الإجراء','Action','textarea'),F('owner','المسؤول','Owner'),
+   F('due','الموعد','Due date','date'),F('status','الحالة','Status','select',OPEN_OPTS)],blankRows:4}),
+ doc('E7','E','اجتماع سلامة قصير قبل الوردية','Toolbox talk',{refs:refs3('مادة 123 إحاطة بمخاطر المهنة قبل العمل',EG,'ISO 45001 بندا 7.3 و8.1'),
+  fields:[F('topic','موضوع اليوم ومخاطر مهمة الوردية','Today topic and shift-task hazards','textarea'),F('presenter','المقدم','Presenter'),
+   F('language','لغة الاجتماع','Talk language'),F('questions','أسئلة العمال وردودها','Worker questions and answers','textarea')],
+  groupLabel:{ar:'حضور الاجتماع القصير',en:'Toolbox attendees'},
+  groupFields:[F('name','الاسم','Name'),F('company','الشركة','Company'),F('signature','التوقيع','Signature')],blankRows:6}),
+ doc('E8','E','سجل صرف مهمات وقاية PPE','PPE issue register',{refs:refs3('مواد 122-124 توفير وتدريب بلا مقابل واستعمال وحفظ','مواد 246-249','OSHA 1910.132 و1926.95؛ ISO 45001 بند 8.1.2'),
+  fields:[F('storekeeper','أمين المخزن/الصارف','Storekeeper/issuer'),F('freeIssue','إقرار: الصرف بلا تحميل العامل أي مبلغ','Declaration: issued at no cost to the worker')],
+  groupLabel:{ar:'حركات الصرف والاستبدال',en:'Issue and replacement movements'},
+  groupFields:[F('employee','العامل','Worker'),F('item','المهمة ومواصفتها','PPE item and specification'),F('size','المقاس','Size'),
+   F('date','تاريخ الصرف','Issue date','date'),F('training','دُرب على الاستعمال؟','Trained in use?'),
+   F('returned','المستبدل/المرتجع وحالته','Replaced/returned item and condition'),F('signature','توقيع الاستلام','Receipt signature')],blankRows:5}),
+ doc('E9','E','سجل فحص معدات وأدوات','Equipment and tool inspection register',{refs:refs3(SA,'مادة 247 معدات وآلات','ISO 45001 بند 8.1؛ OSHA حسب نوع المعدة'),
+  fields:[F('custodian','حافظ السجل','Register custodian'),F('area','المنطقة','Area')],
+  groupLabel:{ar:'المعدات وفحوصاتها',en:'Equipment and inspections'},
+  groupFields:[F('equipment','المعدة/الأداة ورقمها','Equipment/tool and ID'),F('inspectionType','نوع الفحص ومرجعه','Inspection type and reference'),
+   F('date','تاريخ الفحص','Inspection date','date'),F('next','الفحص القادم','Next inspection','date'),
+   F('result','النتيجة','Result','select',STATUS_OPTS),F('inspector','الفاحص وكفاءته','Inspector and competence'),
+   F('defectAction','عيب وإجراء إيقاف/إصلاح','Defect and stop/repair action','textarea'),F('status','الحالة','Status','select',OPEN_OPTS)],blankRows:5}),
+ doc('E10','E','خطة تدريب سنوية','Annual training plan',{refs:refs3('مادة 123 تدريب وقاية ولائحة إدارة السلامة عند انطباقها',EG,'ISO 45001 بند 7.2 كفاءة'),
+  fields:[F('year','السنة','Year'),F('planOwner','مالك الخطة','Plan owner'),F('needsBasis','أساس الاحتياجات: مخاطر وحوادث وتغييرات','Needs basis: hazards, incidents, changes','textarea')],
+  groupLabel:{ar:'برامج التدريب',en:'Training programmes'},
+  groupFields:[F('topic','الموضوع','Topic'),F('audience','الفئة المستهدفة','Target audience'),F('trainer','المدرب','Trainer'),
+   F('month','الشهر المخطط','Planned month'),F('status','الحالة','Status','select',OPEN_OPTS),F('evaluation','تقييم الفعالية','Effectiveness evaluation')],
+  seed:{ar:[['توعية بداية قبل بدء العمل','كل عامل جديد'],['عمل على ارتفاعات وسقالات','فرق الارتفاعات والمركبين'],['رفع وتجهيز أحمال وإشارات','رافعون وموجهون ومشغلون'],['أماكن مغلقة وإنقاذ','فرق الدخول والمراقبون'],['عزل وقفل LOTO','صيانة وكهربائيون'],['حريق وإخلاء وإسعافات أولية','كل العمال ومسعفون معينون'],['تحقيق حوادث وبلاغ وشيك','مشرفون ومديرو سلامة']],
+        en:[['Induction before starting work','Every new worker'],['Work at height and scaffolds','Height teams and erectors'],['Lifting, rigging and signalling','Riggers, signal persons, operators'],['Confined spaces and rescue','Entry teams and attendants'],['LOTO isolation','Maintenance and electricians'],['Fire, evacuation and first aid','All workers and appointed first aiders'],['Incident investigation and near-miss reporting','Supervisors and safety managers']]}}),
+ doc('E11','E','سجل ملاحظات ومخالفات السلامة','Safety observations and violations register',{refs:refs3('مواد 122-124 احتياطات وواجب العامل',EG+' و256-258 تفتيش','ISO 45001 بندا 9.1 و10.2'),
+  fields:[F('period','الفترة','Period'),F('area','المنطقة','Area')],
+  groupLabel:{ar:'الملاحظات والمخالفات',en:'Observations and violations'},
+  groupFields:[F('date','التاريخ','Date','date'),F('location','المكان','Location'),F('observation','الملاحظة/المخالفة بالحقائق والصورة','Observation/violation — facts and photo','textarea'),
+   F('risk','الخطورة','Risk'),F('action','الإجراء التصحيحي','Corrective action','textarea'),F('owner','المسؤول','Owner'),
+   F('due','الموعد','Due date','date'),F('status','الحالة','Status','select',OPEN_OPTS),F('closureEvidence','دليل الإغلاق (صورة بعد)','Closure evidence (after photo)')],blankRows:5}),
+ doc('E12','E','تقرير سلامة شهري','Monthly safety report',{refs:refs3('لائحة إدارة السلامة عند انطباقها ومواد 121-126',EG,'ISO 45001 بندا 9.1 قياس و9.3 مراجعة إدارة'),
+  fields:[F('month','الشهر','Month'),F('manHours','ساعات العمل (من سجلات الشركة)','Man-hours (company records)','number'),
+   F('summary','الملخص: حوادث ووشيك وفحوصات وتدريب وإجراءات ومخاطر مفتوحة وتركيز الشهر القادم — أرقام من سجلات الموقع لا يخترعها البرنامج','Summary: incidents, near misses, inspections, training, actions, open risks and next-month focus — figures from site records, never invented','textarea'),
+   F('authorityReport','تقارير أُرسلت للعميل/الجهة ومراجعها','Reports sent to client/authority and references','textarea')],
+  groupLabel:{ar:'مؤشرات الأداء',en:'Performance indicators'},
+  groupFields:[F('kpi','المؤشر','KPI'),F('target','المستهدف','Target'),F('actual','الفعلي من السجلات','Actual from records'),
+   F('owner','المسؤول','Owner'),F('comment','تعليق وإجراء','Comment and action','textarea')],
+  seed:{ar:[['حوادث مضيعة للوقت','صفر'],['بلاغات وشيك','اتجاه متزايد وثقافة إبلاغ'],['فحوصات أسبوعية منجزة','100%'],['إجراءات مغلقة في الموعد','95%'],['تدريب مخطط منجز','100%'],['تصاريح مغلقة في صلاحيتها','100%']],
+        en:[['Lost-time incidents','Zero'],['Near-miss reports','Increasing trend, reporting culture'],['Weekly inspections completed','100%'],['Actions closed on time','95%'],['Planned training completed','100%'],['Permits closed within validity','100%']]}})
 ];
+function normalizeDocData(def,data){
+ data=Object.assign({},data||{});
+ if(!def||!def.groups)return data;
+ def.groups.forEach(g=>{
+  const rows=Array.isArray(data[g.id])?data[g.id]:[];
+  data[g.id]=rows.map(r=>{
+   r=Object.assign({},r||{});
+   const ids=g.fields.map(f=>f.id);
+   /* legacy generic rows item/detail/owner/due stay visible, never dropped */
+   if(r.item&&ids[0]&&!r[ids[0]])r[ids[0]]=r.item;
+   if(r.detail&&ids[1]&&!r[ids[1]])r[ids[1]]=r.detail;
+   return r;});});
+ return data;}
+
 function docById(id){return DOCUMENTS.find(d=>d.id===id)||null;}
 function buildDocReport(id,data,lang,meta){const d=docById(id);if(!d)return '';
- const fake={title:d.title,fields:d.fields,groups:d.groups};
- const en=lang==='en';data=data||{};meta=meta||{};const L=[];
+ const en=lang==='en';data=normalizeDocData(d,data||{});meta=meta||{};const L=[];
  L.push((en?'HSEye — ':'عين السلامة HSEye — ')+d.id+' '+d.title[en?'en':'ar']);
  if(meta.savedAt)L.push((en?'Saved: ':'حُفظ: ')+meta.savedAt);L.push('');
- for(const f of d.fields){const v=data[f.id];if(v==null||String(v).trim()==='')continue;L.push(fieldLabel(f,lang)+': '+v);}
+ for(const f of d.fields){let v=data[f.id];if(v==null||String(v).trim()==='')continue;
+  if(f.type==='select')v=optLabel(f,v,lang);
+  L.push(fieldLabel(f,lang)+': '+v);}
  for(const g of d.groups){const rows=(data[g.id]||[]).filter(r=>Object.values(r).some(v=>String(v||'').trim()!==''));
   if(!rows.length)continue;L.push('');L.push('— '+g.label[en?'en':'ar']+' —');
-  rows.forEach((r,i)=>{L.push((i+1)+'.');for(const f of g.fields){const v=r[f.id];if(v==null||String(v).trim()==='')continue;L.push('   '+fieldLabel(f,lang)+': '+v);}});}
+  rows.forEach((r,i)=>{L.push((i+1)+'.');
+   for(const f of g.fields){let v=r[f.id];if(v==null||String(v).trim()==='')continue;
+    if(f.type==='select')v=optLabel(f,v,lang);
+    L.push('   '+fieldLabel(f,lang)+': '+v);}});}
+ if(d.refs)L.push('',d.refs[en?'en':'ar']);
  L.push('');L.push(en?'Assistive tool for documentation — it does not replace a competent safety engineer or the requirements of the competent authorities.':'أداة مساعدة للتوثيق — لا تحل محل مهندس سلامة مختص ولا اشتراطات الجهات المختصة.');
  return L.join('\n');}
 function inspectionScore(answers){let ok=0,no=0,na=0;Object.values(answers||{}).forEach(v=>{if(v==='ok')ok++;else if(v==='no')no++;else if(v==='na')na++;});
@@ -242,7 +539,7 @@ function liftingCalc(inp){inp=inp||{};const load=parseFloat(inp.loadWeight)||0,r
  const margin=cap?Math.round((cap-total)*100)/100:null;
  let verdict='unknown';if(util!=null)verdict=util>100?'over':util>=90?'high':util>=75?'elevated':'normal';
  return{load,rigging:rig,total,capacity:cap,utilization:util,margin,verdict};}
-function generateModuleData(modId,project,inputs,lang){
+function generateModuleDataInner(modId,project,inputs,lang){
  const en=lang==='en',p=project||{},inp=Object.assign({},inputs||{}),mark=GEN_MARK[en?'en':'ar'];
  const type=p.type||'construction',name=p.name||mark+(en?'Project name':'اسم المشروع'),
   loc=p.location||name,sm=p.safetyManager||'',pm=p.pm||'',workers=parseInt(p.workers,10)||0;
@@ -340,33 +637,51 @@ function generateModuleData(modId,project,inputs,lang){
    approval:inp.approval||'',
    rigging:[{item:mark+(en?'Slings/chains sized for load and angle — engineer confirms SWL':'أحزمة/سلاسل بمقاس الحمل وزاوية الرفع — المهندس يؤكد الحمولة الآمنة'),swl:mark+(en?'From accessory certificate':'من شهادة الملحق'),cert:mark+(en?'Inspection certificate number/date':'رقم شهادة الفحص وتاريخها')}]};}
  return Object.assign({},inp);}
+function generateModuleData(modId,project,inputs,lang){
+ const out=generateModuleDataInner(modId,project,inputs,lang)||{};
+ const pattern=patternOf(project,inputs);
+ if(!out.jurisdiction)out.jurisdiction=pattern;
+ if(!out.authorityRef)out.authorityRef=authorityDefault(pattern,lang);
+ if(!out.contractorName&&project&&project.contractor)out.contractorName=project.contractor;
+ return out;}
 function generateDocData(docId,project,inputs,lang){
  const en=lang==='en',p=project||{},inp=Object.assign({},inputs||{}),mark=GEN_MARK[en?'en':'ar'];
- const name=p.name||mark+(en?'Project name':'اسم المشروع'),sm=p.safetyManager||'',today=new Date().toISOString().slice(0,10);
- const base={title:inp.title||name,site:p.location||name,date:inp.date||today,responsible:sm,rows:[]};
- if(docId==='E1'){const sp=generateModuleData('safetyplan',p,{},lang);return Object.assign(base,{body:sp.policy+'\n\n'+(en?'Signed: Project manager / Safety manager — Date: ':'توقيع: مدير المشروع / مدير السلامة — التاريخ: ')+today});}
- if(docId==='E2')return Object.assign(base,{title:inp.title||(en?'Safe work procedure — permit to work':'إجراء عمل آمن — تصريح العمل'),
-  body:inp.body||(en?'1) Identify high-risk work requiring permit (hot, confined, height, electrical, excavation, lifting).\n2) Receiver requests permit with risk assessment/JSA attached.\n3) Issuer verifies controls, isolations and gas tests on site before signing.\n4) Work only within permit validity; suspend on alarm or condition change.\n5) Close permit after area left safe; file and review weekly.':
-   '١) تحديد الأعمال الخطرة التي تحتاج تصريحًا (ساخن، مغلقة، ارتفاعات، كهرباء، حفر، رفع).\n٢) المستلم يطلب التصريح مرفقًا تقييم المخاطر/تحليل العمل.\n٣) المصدر يتحقق ميدانيًا من الضوابط والعزل وقياسات الغاز قبل التوقيع.\n٤) العمل داخل صلاحية التصريح فقط؛ إيقاف عند إنذار أو تغير ظروف.\n٥) إغلاق التصريح بعد ترك المنطقة آمنة؛ حفظ ومراجعة أسبوعية.')});
- if(docId==='E3')return Object.assign(base,{body:inp.body||(en?'Golden rules: helmet and safety shoes always; no height work without fall protection; no confined-space entry without permit and gas test; never stand under a load; isolate before maintenance; report injuries and near misses same shift; keep exits clear.':
-   'القواعد الذهبية: خوذة وحذاء سلامة دائمًا؛ لا ارتفاعات بلا حماية سقوط؛ لا أماكن مغلقة بلا تصريح وقياس غاز؛ لا وقوف تحت حمل أبدًا؛ عزل قبل الصيانة؛ إبلاغ عن الإصابات والوشيك في نفس الوردية؛ مخارج خالية دائمًا.')});
- if(docId==='E10')return Object.assign(base,{rows:(en?
-   [['Induction','All new workers before starting',sm,''],['Work at height','Scaffold/platform teams',sm,''],['Lifting and rigging','Riggers, signal persons, operators',sm,''],['Confined space + rescue','Entry teams',sm,''],['LOTO','Maintenance and electricians',sm,''],['Fire and evacuation drill','All workers',sm,''],['First aid','Appointed first aiders',sm,'']]:
-   [['توعية بداية','كل عامل جديد قبل البدء',sm,''],['عمل على ارتفاعات','فرق السقالات والمنصات',sm,''],['رفع وتجهيز أحمال','رافعون وموجهون ومشغلون',sm,''],['أماكن مغلقة وإنقاذ','فرق الدخول',sm,''],['عزل وقفل','صيانة وكهربائيون',sm,''],['حريق وتدريب إخلاء','كل العمال',sm,''],['إسعافات أولية','مسعفون معينون',sm,'']])
-   .map(r=>({item:r[0],detail:mark+r[1],owner:r[2],due:r[3]}))});
- if(docId==='E12')return Object.assign(base,{summary:inp.summary||(en?
-   'Month summary for '+name+': man-hours, incidents, near misses, inspections done, actions closed on time, training completed, top open risks and next-month focus. Figures entered by safety manager from site records — app does not invent statistics.':
-   'ملخص شهر '+name+': ساعات عمل وحوادث ووشيك وفحوصات منجزة وإجراءات مغلقة في الموعد وتدريب مكتمل وأهم المخاطر المفتوحة وتركيز الشهر القادم. الأرقام يدخلها مدير السلامة من سجلات الموقع — البرنامج لا يخترع إحصاءات.'),
-  rows:generateModuleData('safetyplan',p,{},lang).kpis.map(k=>({item:k.kpi,detail:(en?'Target: ':'المستهدف: ')+k.target,owner:k.owner,due:''}))});
- if(docId==='A3')return Object.assign(base,{rows:genHazards(p.type||'construction',lang,sm).map(h=>({item:h.hazard,detail:h.controls,owner:h.owner,due:''}))});
- /* generic library docs: ready rows from project-type hazards */
- return Object.assign(base,{rows:genHazards(p.type||'construction',lang,sm).slice(0,4).map(h=>({item:h.hazard,detail:h.controls,owner:h.owner,due:''}))});}
+ const def=docById(docId);if(!def)return Object.assign({},inp);
+ const name=p.name||mark+(en?'Project name':'اسم المشروع'),sm=p.safetyManager||'',
+  today=new Date().toISOString().slice(0,10),pattern=patternOf(p,inp);
+ const out=Object.assign({},inp);
+ out.title=inp.title||name;out.site=inp.site||p.location||name;
+ out.date=inp.date||today;out.responsible=inp.responsible||sm;
+ out.jurisdiction=pattern;
+ if(!out.authorityRef)out.authorityRef=authorityDefault(pattern,lang);
+ const g=def.groups[0],f0=g.fields[0].id,f1=g.fields[1]?g.fields[1].id:null;
+ const seedRows=def.seed?(def.seed[en?'en':'ar']||[]):null;
+ if(seedRows&&seedRows.length){
+  out.rows=seedRows.map(r=>{const row={};row[f0]=r[0];if(f1)row[f1]=mark+r[1];
+   g.fields.forEach(f=>{if(f.id==='owner'&&sm)row.owner=sm;});return row;});
+ }else if(def.blankRows){
+  out.rows=Array.from({length:def.blankRows},()=>({}));
+ }
+ if(docId==='E1'){const sp=generateModuleData('safetyplan',p,{},lang);
+  if(!out.body)out.body=sp.policy+'\n\n'+(en?'Signed: Top management / Safety manager — Date: ':'توقيع: الإدارة العليا / مدير السلامة — التاريخ: ')+today;
+  if(!out.communication)out.communication=mark+(en?'Posted and briefed in Arabic and each worker language; confirm locations.':'معلنة وموعّاة بالعربية ولغة كل عامل؛ تأكيد الأماكن.');}
+ if(docId==='E2'&&!out.body)out.body=en?
+  'Purpose, scope, responsibilities, step-by-step method, hazards and controls, PPE, emergency/stop-work, records and review on change. The steps table below is the controlled method; confirm it against the site risk assessment before approval.':
+  'الغرض والنطاق والمسؤوليات والطريقة خطوة بخطوة والمخاطر والضوابط ومهمات الوقاية والطوارئ وإيقاف العمل والسجلات والمراجعة عند التغيير. جدول الخطوات أدناه هو الطريقة المعتمدة؛ أكده مقابل تقييم مخاطر الموقع قبل الاعتماد.';
+ if(docId==='E3'&&!out.body)out.body=en?
+  'Golden rules below apply to everyone on site. Supervisors brief them in Arabic and each worker language and record attendance.':
+  'القواعد الذهبية أدناه تنطبق على كل من في الموقع. المشرفون يوعّون بها بالعربية ولغة كل عامل ويسجلون الحضور.';
+ if(docId==='E12'&&!out.summary)out.summary=en?
+  'Month summary for '+name+': man-hours, incidents, near misses, inspections, actions closed on time, training, permits, top open risks and next-month focus. Figures come from site records — the app does not invent statistics.':
+  'ملخص شهر '+name+': ساعات عمل وحوادث ووشيك وفحوصات وإجراءات مغلقة في الموعد وتدريب وتصاريح وأهم مخاطر مفتوحة وتركيز الشهر القادم. الأرقام من سجلات الموقع — البرنامج لا يخترع إحصاءات.';
+ if(docId==='A3'&&p.type){/* keep category seeds; project hazards stay in risk module */}
+ return normalizeDocData(def,out);}
 function generateAll(project,lang){
  const out=[];const p=project||{};
  ['safetyplan','emergency','evacuation','risk'].forEach(id=>out.push({kind:'module',id,data:generateModuleData(id,p,{},lang)}));
  ['E1','E2','E3','E10','E12','A3'].forEach(id=>out.push({kind:'doc',id,data:generateDocData(id,p,{},lang)}));
  return out;}
 
-return{MODULES,PROJECT_TYPES,projectTypeById,sortRelevant,moduleById,riskScore,riskBand,validateEntry,buildModuleReport,actionsFromEntry,drillStats,DOC_GROUPS,DOCUMENTS,docById,buildDocReport,inspectionScore,generateModuleData,generateDocData,generateAll,liftingCalc,GEN_MARK};
+return{MODULES,PROJECT_TYPES,projectTypeById,sortRelevant,moduleById,riskScore,riskBand,validateEntry,buildModuleReport,actionsFromEntry,drillStats,DOC_GROUPS,DOCUMENTS,docById,buildDocReport,inspectionScore,generateModuleData,generateDocData,generateAll,liftingCalc,GEN_MARK,JURISDICTIONS,patternOf,authorityDefault,normalizeDocData};
 });
 /* documents library appended marker */
