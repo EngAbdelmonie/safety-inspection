@@ -709,13 +709,19 @@
           if (f) loadImageFile(f, 'gallery');
         });
       }
-      ['cmNote', 'cmOwner', 'cmDue'].forEach(function (id) {
+      ['cmNote', 'cmOwner', 'cmDue', 'cmPlace', 'cmHazardType'].forEach(function (id) {
         var el = document.getElementById(id); if (!el) return;
-        el.addEventListener('input', function () {
+        var sync = function () {
           if (id === 'cmNote') state.note = el.value;
           if (id === 'cmOwner') state.owner = el.value;
+          if (id === 'cmPlace') state.place = el.value;
+          if (id === 'cmHazardType') { state.hazardType = el.value;
+            state.hazardTypeEn = el.value && el.selectedOptions[0]
+              ? (el.selectedOptions[0].getAttribute('data-en') || '') : ''; }
           if (id === 'cmDue') { state.due = el.value; state.dueDirty = true; }
-        });
+        };
+        el.addEventListener('input', sync);
+        el.addEventListener('change', sync);
       });
       card.querySelectorAll('[data-cm-days]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -732,6 +738,12 @@
             state.due = dateInputPlusDays(suggestedDueDays(score(state.likelihood, state.severity)));
           var noteEl = document.getElementById('cmNote'); if (noteEl) state.note = noteEl.value;
           var ownerEl = document.getElementById('cmOwner'); if (ownerEl) state.owner = ownerEl.value;
+          var placeEl = document.getElementById('cmPlace'); if (placeEl) state.place = placeEl.value;
+          var htEl = document.getElementById('cmHazardType');
+          if (htEl) { state.hazardType = htEl.value;
+            state.hazardTypeEn = htEl.value && htEl.selectedOptions[0]
+              ? (htEl.selectedOptions[0].getAttribute('data-en') || '') : ''; }
+          var dueEl = document.getElementById('cmDue'); if (dueEl && dueEl.value) state.due = dueEl.value;
           render();
           if (originalCanvas) refreshPreview();
           var sel = card.querySelector('[data-cm-l="' + state.likelihood + '"][data-cm-s="' + state.severity + '"]');

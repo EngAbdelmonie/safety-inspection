@@ -367,7 +367,7 @@ function renderForm(kind,id,data){
   renderForm(kind,id,gen);
   const msg=$('modMsg');if(msg)msg.textContent=t('اتولد المستند كاملًا من بياناتك — راجع وعدّل ثم احفظ.','Full document generated from your data — review, edit, then save.');};
  const collect=()=>collectForm(def,$('modForm'));
- const titleOf=d=>d[def.fields[0].id]||def.title[lang];
+ const titleOf=d=>{const pref=['work','job','activity','description','site','load','title','name'].map(k=>d[k]).find(v=>v&&String(v).trim());if(pref)return String(pref).slice(0,80);const f0=def.fields[0];const v=d[f0.id];const opt=f0.options&&f0.options.find(o=>o.v===v);return (opt?opt.label[lang]:v)||def.title[lang];};
  $('modSave').onclick=()=>{if(demoLimitReached()){$('modMsg').textContent=t('وصلت لحد النسخة التجريبية (10 محفوظات). فعّل اشتراكك للحفظ بلا حد وبلا ختم تجريبي.','Demo limit reached (10 saved entries). Activate a subscription for unlimited clean saving.');return;}const d=collect();
   if(kind==='module'){const v=M.validateEntry(id,d);
    if(!v.ok){$('modMsg').textContent=t('اكتب أول حقل على الأقل قبل الحفظ.','Fill at least the first field before saving.');return;}}

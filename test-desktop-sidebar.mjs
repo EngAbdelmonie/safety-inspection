@@ -12,7 +12,7 @@ ok(sb.includes('padding-inline-start:284px'), 'content fills rest');
 ok(sb.includes('mod-tile') && sb.includes('dataset.doc') && sb.includes('dataset.insp'), 'harvests services fields documents');
 ok(sb.includes('history.back()') && sb.includes('history.forward()'), 'back forward');
 ok(!/face|biometric/i.test(sb), 'no face recognition');
-ok(sw.includes('v74-pre-camera') && sw.includes('./desktop-sidebar.js'), 'sw cache and asset');
+ok(sw.includes('v75-live-test-fix') && sw.includes('./desktop-sidebar.js'), 'sw cache and asset');
 for (const rel of ['sales/index.html', 'sales/tour/index.html', 'sales/pricing/index.html',
   'sales/en/index.html', 'sales/en/tour/index.html', 'sales/en/pricing/index.html']) {
   const s = fs.readFileSync(new URL('./' + rel, import.meta.url), 'utf8');
