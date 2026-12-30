@@ -417,7 +417,7 @@
     <button type="button" id="langAr">عربي</button>
     <button type="button" id="langEn">EN</button>
   </div>
-  <button class="more-btn" id="moreBtn" aria-label="More">⋯</button>
+  <button class="more-btn" id="moreBtn" aria-label="More" aria-expanded="false" aria-controls="moreMenu">⋯</button>
   <div class="more-menu" id="moreMenu">
     <button type="button" id="mModulesBtn">الوحدات والمستندات</button>
     <button type="button" id="mOwnFormBtn">📄 نموذجك أنت — ارفع فورمك واملأه</button>
@@ -654,9 +654,9 @@
       <div class="pin-warn-box" data-i18n="pin_warn_forget"></div>
       <div class="warn" id="pinStatus"></div>
       <div id="pinEnableBox">
-        <label data-i18n="pin_new">رمز PIN جديد (4–6 أرقام)</label>
+        <label data-i18n="pin_new" for="pinNew">رمز PIN جديد (4–6 أرقام)</label>
         <input id="pinNew" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6">
-        <label data-i18n="pin_confirm">تأكيد رمز PIN</label>
+        <label data-i18n="pin_confirm" for="pinConfirm">تأكيد رمز PIN</label>
         <input id="pinConfirm" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6">
         <label data-i18n="pin_timeout">القفل بعد العودة من الخلفية</label>
         <select id="pinTimeoutSel">
@@ -668,11 +668,11 @@
         <div class="row no-print"><button type="button" id="pinEnableBtn" data-i18n="pin_enable_btn">تفعيل القفل</button></div>
       </div>
       <div id="pinManageBox" style="display:none">
-        <label data-i18n="pin_current">رمز PIN الحالي</label>
+        <label data-i18n="pin_current" for="pinCurrent">رمز PIN الحالي</label>
         <input id="pinCurrent" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6">
-        <label data-i18n="pin_new">رمز PIN جديد (4–6 أرقام)</label>
+        <label data-i18n="pin_new" for="pinNew2">رمز PIN جديد (4–6 أرقام)</label>
         <input id="pinNew2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6">
-        <label data-i18n="pin_confirm">تأكيد رمز PIN</label>
+        <label data-i18n="pin_confirm" for="pinConfirm2">تأكيد رمز PIN</label>
         <input id="pinConfirm2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6">
         <label data-i18n="pin_timeout">القفل بعد العودة من الخلفية</label>
         <select id="pinTimeoutSel2">
@@ -925,7 +925,8 @@
   ['cntOpenBox','cntOverdueBox','cntClosedBox'].forEach(id=>{ const el=$(id); if(el) el.addEventListener('click',()=>showPanel('actions')); });
   ['site','date'].forEach(id=>$(id).addEventListener('input',renderHome));
   $('actSearch').addEventListener('input',()=>renderActions());
-  $('moreBtn').addEventListener('click',e=>{e.stopPropagation();$('moreMenu').classList.toggle('show');});
+  $('moreBtn').addEventListener('click',e=>{e.stopPropagation();const open=$('moreMenu').classList.toggle('show');$('moreBtn').setAttribute('aria-expanded',open?'true':'false');});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('moreMenu').classList.remove('show');$('moreBtn').setAttribute('aria-expanded','false');}});
   document.addEventListener('click',e=>{ if(!$('moreMenu').contains(e.target)) $('moreMenu').classList.remove('show'); });
 
   /* ---------- اللغة ---------- */

@@ -77,7 +77,7 @@
     '#deskSidebar h3{margin:16px 6px 6px;white-space:normal}' +
     '#deskSidebar .ds-item{width:100%;max-width:none;text-align:start;background:transparent;border:0;border-inline-start:4px solid transparent;white-space:normal;overflow:visible;text-overflow:clip}' +
     '#deskSidebar.collapsed .ds-search,#deskSidebar.collapsed .ds-scroll{display:block!important}'+
-    '#deskSidebar .ds-navbtns{display:flex!important}' +
+    '#deskSidebar.collapsed .ds-navbtns{display:flex!important}' +
     'body.pin-locked #deskSidebar{visibility:hidden}' +
     '}' +
     '@media print{#deskSidebar{display:none!important}body{padding-inline-start:0!important}}';
@@ -251,6 +251,13 @@
         });
         g.style.display = any ? '' : 'none';
       });
+      var empty = scroll.querySelector('.ds-empty');
+      var anyVisible = Array.prototype.slice.call(scroll.querySelectorAll('.ds-item')).some(function (b) { return b.style.display !== 'none'; });
+      if (q && !anyVisible) {
+        if (!empty) { empty = document.createElement('div'); empty.className = 'ds-empty'; scroll.appendChild(empty); }
+        empty.textContent = lang() === 'en' ? 'No menu item matches your search.' : 'لا يوجد عنصر في القائمة يطابق بحثك.';
+        empty.style.display = '';
+      } else if (empty) empty.style.display = 'none';
     });
     mark();
   }

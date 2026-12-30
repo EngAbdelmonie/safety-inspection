@@ -15,7 +15,7 @@ const sales = fs.readFileSync(new URL('./sales/index.html', import.meta.url), 'u
 const sw = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
 ok(idx.includes('short-pages.js'), 'app wired');
 ok(sales.includes('desktop-sidebar.css') && sales.includes('tour/index.html') && sales.includes('pricing/index.html'), 'sales six pages + desktop sidebar wired');
-ok(sw.includes('v89-ten-layer') && sw.includes('./short-pages.js'), 'sw cache+asset');
+ok(sw.includes('v90-ten-layer') && sw.includes('./short-pages.js'), 'sw cache+asset');
 const feats = fs.readFileSync(new URL('./sales/features/index.html', import.meta.url), 'utf8');
 ok(feats.includes('CAPA') && feats.length > 5000, 'features page preserved');
 const pricing = fs.readFileSync(new URL('./sales/pricing/index.html', import.meta.url), 'utf8');
