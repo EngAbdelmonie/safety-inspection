@@ -715,7 +715,7 @@
   </div>
 </div>
 <script src="inspection-logic.js"></script>
-<script src="activation-online-v94.js"></script>
+<script src="activation-online-v95.js"></script>
 <script src="auto-complete-logic.js"></script>
 <script src="modules-logic.js"></script>
 <script src="extras-logic.js"></script>
@@ -1586,7 +1586,20 @@
     if(!licenceRecord||!licenceRecord.lease||!window.HSEyeActivation||!navigator.onLine) return;
     const r=await window.HSEyeActivation.checkOnline(licenceRecord,deviceFp);
     if(r.ok){ licenceRecord.lease=r.lease; licenceRecord.permanent=!!r.permanent; licenceRecord.expiresAt=r.permanent?null:(r.expiresAt||licenceRecord.expiresAt); delete licenceRecord.revoked; }
-    else if(r.error==='revoked'||r.error==='expired'||r.error==='device_not_registered'){ licenceRecord.revoked=true; }
+    else if(r.error==='revoked'||r.error==='expired'){ licenceRecord.revoked=true; }
+    else if(r.error==='device_not_registered'||r.error==='device_mismatch'||r.error==='account_required'||r.error==='account_mismatch'){
+      /* Never poison a permanent owner record into "revoked" because a
+         device/session check hiccupped: that brought the password gate
+         back after he had already entered. Restore silently instead. */
+      if(licenceRecord.permanent&&window.HSEyeActivation.restoreOwner){
+        const rr=await window.HSEyeActivation.restoreOwner(deviceFp);
+        if(rr.ok){ licenceRecord.lease=rr.lease; licenceRecord.deviceFp=deviceFp; licenceRecord.permanent=true;
+          licenceRecord.expiresAt=null; licenceRecord.accountEmail=rr.accountEmail; delete licenceRecord.revoked;
+          try{ localStorage.setItem(LIC_LS,JSON.stringify(licenceRecord)); }catch(e){}
+          refreshLicenceState(); if(window.HSEyeModulesUI)window.HSEyeModulesUI.renderHome(); }
+      }
+      return;
+    }
     else return;
     try{ localStorage.setItem(LIC_LS,JSON.stringify(licenceRecord)); }catch(e){}
     refreshLicenceState(); if(window.HSEyeModulesUI)window.HSEyeModulesUI.renderHome(); }
@@ -1863,7 +1876,7 @@
 <script src="dashboard.js"></script>
 <script src="account-home.js"></script>
 <script src="pre-camera.js"></script>
-<script src="entry-gate-v94.js"></script>
+<script src="entry-gate-v95.js"></script>
 <script src="camera-model.js"></script>
 <script src="editable-everywhere.js"></script>
 <script src="universal-service.js"></script>

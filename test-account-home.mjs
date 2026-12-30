@@ -3,7 +3,7 @@ let pass=0,fail=0;const ok=(c,n)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL 
 const app=fs.readFileSync('account-home.js','utf8'),idx=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
 const worker=fs.readFileSync('../../safety_tool_dev/activation-server-2026-12-29/worker.js','utf8');
 ok(idx.includes('account-home.js'),'index loads account-home');
-ok(sw.includes('v94-owner-login')&&sw.includes('account-home.js'),'sw v70 + asset');
+ok(sw.includes('v95-no-repeat-login')&&sw.includes('account-home.js'),'sw v70 + asset');
 for(const x of ['حسابي — البريد وكلمة السر','لوحة المتابعة','كروت ملخص حالة الموقع','تنبيهات الموقع والتطبيق','تفعيل تذكيرات الجهاز','/auth/login','/auth/register'])ok(app.includes(x),'app has '+x);
 ok(app.includes('إنشاء الحساب وحده لا يفتح البرنامج الكامل'),'account alone does not open full');
 ok(app.includes('ahGoCode')&&app.includes('linkedLicences'),'account links code + devices status');
@@ -14,7 +14,7 @@ const gate=fs.readFileSync('entry-gate.js','utf8');
 ok(gate.includes('تسجيل الدخول')&&gate.includes('حساب المالك الدائم يفتح على طول من غير رقم تفعيل'),'entry gate before app, owner no code');
 ok(gate.includes('gateLogin')&&gate.includes('gateRegister')&&gate.includes('HSEyeActivateWithCode'),'gate login/register+code');
 ok(gate.includes('إنشاء حساب جديد')&&gate.includes('تم إنشاء حسابك')&&gate.includes('sessionValid'),'registration works before code, stale session cannot trap');
-ok(idx.includes('entry-gate-v94.js')&&sw.includes('entry-gate-v94.js'),'gate loaded+precached');
+ok(idx.includes('entry-gate-v95.js')&&sw.includes('entry-gate-v95.js'),'gate loaded+precached');
 for(const x of ['/auth/register','/auth/login','/auth/me','PBKDF2','email_exists','invalid_credentials'])ok(worker.includes(x),'worker has '+x);
 ok(!/password\s*[:=]\s*body\.password/.test(worker),'worker never stores raw password field');
 ok(app.indexOf('ahAlertsCard') < app.indexOf('ahAccountCard'), 'alerts then account/password very last');

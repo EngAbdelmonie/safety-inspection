@@ -59,9 +59,14 @@ const gateSrc=readFileSync(new URL('./entry-gate.js',import.meta.url),'utf8');
 const actSrc=readFileSync(new URL('./activation-online.js',import.meta.url),'utf8');
 check('owner permanent: entered without session/code, restore wired', gateSrc.includes('if (rec.permanent) return true')&&gateSrc.includes('tryRestoreOwner')&&actSrc.includes('/auth/restore-owner'));
 check('stable device id salt only, no screen/UA fingerprint', actSrc.includes("sha256hex('hseye-device|' + salt)")&&!indexHtml.includes('screen.width'));
-check('gate v94: sign-in primary, code hidden for customers first time',
+check('gate v95: sign-in primary, code hidden for customers first time',
  gateSrc.includes("id=\"gateCodeWrap\" hidden")&&gateSrc.includes("t('دخول', 'Sign in')")&&!gateSrc.includes('دخول برقم التفعيل'));
-check('gate v94: versioned gate files bypass stale SW cache + network-first',
- indexHtml.includes('entry-gate-v94.js')&&indexHtml.includes('activation-online-v94.js')&&
+check('gate v95: versioned gate files bypass stale SW cache + network-first',
+ indexHtml.includes('entry-gate-v95.js')&&indexHtml.includes('activation-online-v95.js')&&
  readFileSync(new URL('./sw.js',import.meta.url),'utf8').includes('entry-gate|activation-online'));
+
+check('v95: permanent entered without session, no repeat password', gateSrc.indexOf('if (rec.permanent) return true') < gateSrc.indexOf('var sameAccount'));
+check('v95: checking overlay, no app-then-password flash', gateSrc.includes('entryGateChecking'));
+check('v95: account card hides password when licence active', readFileSync(new URL('./account-home.js',import.meta.url),'utf8').includes('licActive'));
+check('v95: permanent record not poisoned by device check', !indexHtml.includes("device_not_registered'){ licenceRecord.revoked=true"));
 console.log(`\n${pass} PASS, ${fail} FAIL`); process.exit(fail?1:0);

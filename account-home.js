@@ -67,7 +67,15 @@
     var dashboardHost = document.getElementById('dashboardHome');
     if (!host && !dashboardHost) return;
     var s = session(), st = stats();
-    var accountHtml = s && s.email
+    var lic = read('hseye-licence');
+    var licActive = !!(lic && !lic.revoked && (lic.permanent || (lic.expiresAt && Date.now() < new Date(lic.expiresAt).getTime())));
+    /* Already entered with an active/permanent licence: never show the
+       email/password form again inside the app (owner complaint: entered
+       normally, then password login appeared again). */
+    var accountHtml = licActive && !(s && s.email)
+      ? '<p><strong>' + t('داخل البرنامج بترخيصك المفعّل على هذا الجهاز', 'Inside the program with your licence active on this device') + '</strong></p>' +
+        '<p class="note">' + (lic.permanent ? t('ترخيصك مفتوح دائمًا بلا انتهاء، ومش مطلوب منك كلمة سر ولا رقم تفعيل تاني على الجهاز ده.', 'Your licence is permanently open with no expiry; no password or activation number is asked again on this device.') : t('ترخيصك مفعّل على الجهاز ده.', 'Your licence is active on this device.')) + '</p>'
+      : s && s.email
       ? '<p style="overflow-wrap:anywhere;word-break:break-word;max-width:100%"><strong>' + t('مسجل الدخول: ', 'Signed in: ') + '<span dir="ltr" style="overflow-wrap:anywhere;word-break:break-all">' + esc(s.email) + '</span></strong></p>' +
         '<p class="note">' + t('إنشاء الحساب وحده لا يفتح البرنامج الكامل. الدخول الكامل بكود التفعيل فقط، ويُربط الكود بحسابك وأجهزتك المسجلة.', 'An account alone does not open the full program. Full access is by activation code only, linked to your account and registered devices.') + '</p>' +
         '<p id="ahLinked" style="overflow-wrap:anywhere;word-break:break-word;max-width:100%">' + linkedText(s) + '</p>' +
@@ -118,10 +126,18 @@
       btns.forEach(function (b) { if (b) b.disabled = true; });
       status('ahStatus', t('جارٍ التنفيذ…', 'Working…'), true);
       try {
-        var r = await post(path, { email: email.trim(), password: pass });
+        var deviceId = window.HSEyeActivation ? await window.HSEyeActivation.stableDeviceId() : '';
+        var r = await post(path, { email: email.trim(), password: pass, deviceId: deviceId });
         if (r.data && r.data.ok) {
           localStorage.setItem(LS_SESSION, JSON.stringify({ email: r.data.email, token: r.data.token,
             linkedLicences: r.data.linkedLicences || [], at: new Date().toISOString() }));
+          if (r.data.ownerAccess && r.data.ownerAccess.lease) {
+            var o = r.data.ownerAccess;
+            localStorage.setItem('hseye-licence', JSON.stringify({ tier: o.tier || 'pro', issuedTier: o.tier || 'pro',
+              serial: o.serial, deviceFp: deviceId, durationDays: 0, permanent: true,
+              deviceLimit: o.deviceLimit || 3, activatedAt: new Date().toISOString(), expiresAt: null,
+              lease: o.lease, accountEmail: o.accountEmail }));
+          }
           render();
           status('ahStatus', t('تم الدخول. الحساب وحده لا يفتح الكامل — أدخل كود التفعيل لربطه بحسابك وجهازك.', 'Signed in. The account alone does not open the full program — enter the activation code to link it to your account and device.'), true);
         } else {

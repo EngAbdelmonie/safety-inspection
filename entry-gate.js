@@ -37,12 +37,14 @@
   function entered() {
     var sess = read('hseye-account-session-v1'), rec = read('hseye-licence');
     if (!leaseValid(rec)) return false;
+    /* Owner permanent device: the signed device-bound lease alone is
+       enough. An ended/removed 30-day account session must NEVER bring
+       the password gate back after he already entered (owner complaint
+       2026-12-30: entered normally, then password login appeared again). */
+    if (rec.permanent) return true;
     var sameAccount = !rec.accountEmail || (sess && sess.email &&
       String(rec.accountEmail).toLowerCase() === String(sess.email).toLowerCase());
     if (!sameAccount) return false;
-    /* Owner permanent device: the signed device-bound lease is enough;
-       an ended 30-day account session must not ask him for the number. */
-    if (rec.permanent) return true;
     return sessionValid(sess);
   }
   function saveOwnerRecord(o, deviceFp) {
@@ -70,7 +72,12 @@
     if (!entered()) return false;
     var rec = read('hseye-licence');
     if (!window.HSEyeActivation || !rec.deviceFp) return false;
-    var v = await window.HSEyeActivation.verifyLease(rec.lease, rec.deviceFp);
+    /* Verify against THIS device's current id, not only the stored one:
+       a copied record must not open, and a changed salt is repaired
+       silently from the signed-in owner session instead of password. */
+    var fp = await window.HSEyeActivation.stableDeviceId();
+    if (fp !== rec.deviceFp) return false;
+    var v = await window.HSEyeActivation.verifyLease(rec.lease, fp);
     if (!v.valid) return false;
     var tier = rec.tier === 'consultant' ? 'pro' : rec.tier;
     if (rec.permanent && !v.body.permanent) return false;
@@ -244,24 +251,42 @@
     if (first) setTimeout(function () { first.focus(); }, 100);
   }
   window.HSEyeEntryGate = { entered: entered, mount: mount, verifyEnteredLease: verifyEnteredLease, tryRestoreOwner: tryRestoreOwner };
+  function checkingOverlay() {
+    if (document.getElementById('entryGateChecking') || !document.body) return;
+    var d = document.createElement('div');
+    d.id = 'entryGateChecking';
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147482999;background:#0f2d5b;color:#fff;display:flex;align-items:center;justify-content:center;font:700 18px Tahoma,Arial,sans-serif';
+    d.textContent = t('جارٍ فتح عين السلامة…', 'Opening HSEye…');
+    document.body.appendChild(d);
+  }
+  function clearChecking() {
+    var d = document.getElementById('entryGateChecking');
+    if (d) d.remove();
+  }
   function boot() {
     if (entered()) {
       verifyEnteredLease().then(function (ok) {
         leaseVerified = !!ok;
         if (ok) return;
         /* Fingerprint changed / lease stale: owner session restores it
-           silently online; only then fall back to the gate. */
+           silently online; only then fall back to the gate. Cover the
+           app while deciding so it never opens then password appears. */
+        checkingOverlay();
         tryRestoreOwner().then(function (restored) {
-          if (restored) location.reload(); else mount(true);
-        }).catch(function () { mount(true); });
+          if (restored) location.reload();
+          else { clearChecking(); mount(true); }
+        }).catch(function () { clearChecking(); mount(true); });
       }).catch(function () { mount(true); });
       return;
     }
     /* Signed-in owner on a new/cleared computer browser: restore the
-       permanent licence from his account before asking anything. */
+       permanent licence from his account before asking anything, and
+       cover the app meanwhile (no enter-then-password flash). */
+    checkingOverlay();
     tryRestoreOwner().then(function (restored) {
-      if (restored) location.reload(); else mount();
-    }).catch(function () { mount(); });
+      if (restored) location.reload();
+      else { clearChecking(); mount(); }
+    }).catch(function () { clearChecking(); mount(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
