@@ -10,12 +10,12 @@
       today: 'اليوم', score: 'النتيجة', data: 'بيانات المشروع', offline: 'دون اتصال', tools: 'الأدوات', ownform: 'نموذجك',
       inspect: 'الفحص', camera: 'الكاميرا', actions: 'الإجراءات', modules: 'الأدوات والوحدات', report: 'التقرير',
       features: 'المميزات', how: 'كيف يعمل', dash: 'لوحة المتابعة', pricing: 'الأسعار', faq: 'أسئلة وأقسام', overview: 'الرئيسية',
-      aisettings: 'إعدادات الذكاء', licence: 'الترخيص', pinsettings: 'قفل PIN', dataPage: 'البيانات', saved: 'المحفوظ', stats: 'أرقام سريعة', attachments: 'المرفقات', items: 'البنود' },
+      aisettings: 'إعدادات الذكاء', licence: 'الترخيص', pinsettings: 'قفل PIN', dataPage: 'البيانات', saved: 'المحفوظ', stats: 'أرقام سريعة', attachments: 'المرفقات', items: 'البنود', repEntry: 'إدخال بيانات التقرير' },
     en: { back: 'Back', fwd: 'Forward', prev: 'Previous', next: 'Next', home: 'Home', page: 'Page', of: 'of', pages: 'Pages in this section',
       today: 'Today', score: 'Score', data: 'Project data', offline: 'Offline', tools: 'Tools', ownform: 'Your form',
       inspect: 'Inspection', camera: 'Camera', actions: 'Actions', modules: 'Tools and modules', report: 'Report',
       features: 'Features', how: 'How it works', dash: 'Dashboard', pricing: 'Pricing', faq: 'Questions and sections', overview: 'Home',
-      aisettings: 'AI settings', licence: 'Licence', pinsettings: 'PIN lock', dataPage: 'Data', saved: 'Saved', stats: 'Quick numbers', attachments: 'Attachments', items: 'Items' }
+      aisettings: 'AI settings', licence: 'Licence', pinsettings: 'PIN lock', dataPage: 'Data', saved: 'Saved', stats: 'Quick numbers', attachments: 'Attachments', items: 'Items', repEntry: 'Enter report data' }
   };
   function lang() { return (document.documentElement.lang || 'ar').indexOf('en') === 0 ? 'en' : 'ar'; }
   function t(k) { return L[lang()][k] || k; }
@@ -113,18 +113,20 @@
     var styled = document.getElementById('reportStyled');
     var att = document.getElementById('attachmentsRoot');
     var head = kids(card).filter(function (c) { return c !== styled && c !== att && c.id !== 'report'; });
-    var pages = [{ title: t('report'), els: head }];
+    var entry = document.getElementById('repEntry');
+    var headNoEntry = head.filter(function (c) { return c !== entry; });
+    var pages = [{ title: t('repEntry'), els: head }];
     var secs = kids(styled);
     if (secs.length === 1 && secs[0].children.length > 3) secs = kids(secs[0]);
     if (secs.length) chunk(secs.length, 3).forEach(function (r, i) {
-      pages.push({ title: t('report') + ' ' + (i + 1), els: head.concat(secs.slice(r[0], r[1])) });
+      pages.push({ title: t('report') + ' ' + (i + 1), els: headNoEntry.concat(secs.slice(r[0], r[1])) });
     });
     if (att && att.children.length) {
       kids(att).forEach(function (part) {
         if (part.children.length > 4) chunk(part.children.length, 4).forEach(function (r, i) {
-          pages.push({ title: t('attachments') + ' ' + (pages.length + 1), els: head.concat([att, part], kids(part).slice(r[0], r[1])) });
+          pages.push({ title: t('attachments') + ' ' + (pages.length + 1), els: headNoEntry.concat([att, part], kids(part).slice(r[0], r[1])) });
         });
-        else pages.push({ title: t('attachments') + ' ' + (pages.length + 1), els: head.concat([att, part]) });
+        else pages.push({ title: t('attachments') + ' ' + (pages.length + 1), els: headNoEntry.concat([att, part]) });
       });
     }
     return pages;

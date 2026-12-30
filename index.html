@@ -561,6 +561,14 @@
   <section class="panel" data-panel="report">
     <div class="card">
       <h2 data-i18n="rep_title">التقرير</h2>
+      <div id="repEntry" class="no-print">
+        <h3 data-i18n="rep_entry_title">إدخال بيانات التقرير</h3>
+        <p class="note" data-i18n="rep_entry_note"></p>
+        <label data-i18n="ov_site">الموقع / المشروع</label><input id="repSite">
+        <label data-i18n="ov_date">التاريخ</label><input id="repDate" type="date">
+        <label data-i18n="ov_inspector">اسم المفتش</label><input id="repInspector">
+        <label data-i18n="notes_title">ملاحظات المفتش</label><textarea id="repNotes" rows="3" data-i18n-ph="notes_ph"></textarea>
+      </div>
       <div class="row no-print" style="margin-top:0">
         <button type="button" id="reportBtn" data-i18n="btn_update_report">تحديث التقرير</button>
         <button type="button" id="printBtn" class="alt" data-i18n="btn_print">طباعة / حفظ PDF</button>
@@ -928,7 +936,7 @@
     const cv=$('cntOverdue'); if(cv) cv.textContent=ga.overdueCount;
     const cc=$('cntClosed'); if(cc) cc.textContent=ga.groups.closed.length;
     const ob=$('cntOverdueBox'); if(ob) ob.classList.toggle('alert',ga.overdueCount>0);
-    const ac=$('actCnt'); if(ac){ const oc=ga.overdueCount; if(oc){ ac.style.display=''; ac.textContent=oc; ac.setAttribute('aria-label',fill(T.act_overdue_badge)+': '+oc); } else ac.style.display='none'; }
+    const ac=$('actCnt'); if(ac){ ac.style.display='none'; ac.textContent=''; } /* owner 2026-12-30: no red overdue mark on Actions */
     const rs=$('recSummary'); if(rs) rs.textContent=records.length?fill(T.rec_summary,{o:sum.observations.total,v:sum.violations.total,esc:sum.violations.escalated?fill(T.rec_summary_esc,{n:sum.violations.escalated}):''}):'';
     renderHome();
   }
@@ -970,7 +978,7 @@
     if(miss.length) msgs.push(fill(T.warn_missing_actions,{n:miss.length}));
     w.textContent=msgs.join(' '); w.classList.toggle('show',msgs.length>0); return msgs.length===0;
   }
-  function genReport(){ const feat=L.tierFeatures(currentTier());
+  function genReport(){ if(window.__syncRepEntry)window.__syncRepEntry(); const feat=L.tierFeatures(currentTier());
     const companyName=(feat.whiteLabel&&brand&&brand.name)?brand.name:'';
     const rptInfo={site:$('site').value,date:$('date').value,inspector:$('inspector').value};
     $('report').textContent=L.buildReport(rptInfo,answers,$('notes').value,actions,records,new Date().toISOString(),lang,{demo:feat.demoStamp,companyName})
@@ -988,6 +996,12 @@
     answers=d.answers||{};
   }catch(e){} }
   ['site','date','inspector','notes'].forEach(id=>$(id).addEventListener('input',save));
+  /* Report data entry (owner 2026-12-30): fields open at top of Report,
+     two-way synced with inspection data, report refreshes as he types. */
+  const REP_MAP=[['repSite','site'],['repDate','date'],['repInspector','inspector'],['repNotes','notes']];
+  window.__syncRepEntry=syncRepEntry; function syncRepEntry(){ REP_MAP.forEach(([r,m])=>{ const re=$(r),me=$(m); if(re&&me&&document.activeElement!==re) re.value=me.value; }); }
+  REP_MAP.forEach(([r,m])=>{ const re=$(r); if(re) re.addEventListener('input',()=>{ const me=$(m); if(me){ me.value=re.value; me.dispatchEvent(new Event('input',{bubbles:true})); } save(); genReport(); }); });
+  ['site','date','inspector','notes'].forEach(id=>$(id).addEventListener('input',syncRepEntry));
   /* Camera model writes the same store directly; re-read it into memory
      so Actions/records show the saved observation immediately and a later
      save() can never overwrite it. No page reload needed. */
@@ -1438,7 +1452,7 @@
       const items=res.groups[g].filter(match); if(!items.length) continue;
       shown+=items.length;
       const head=document.createElement('div'); head.className='grp-head';
-      head.innerHTML=esc(T['grp_'+g])+' <span class="cnt'+(g==='overdue'?'':' soft')+'">'+items.length+'</span>';
+      head.innerHTML=esc(T['grp_'+g])+' <span class="cnt soft">'+items.length+'</span>';
       list.appendChild(head);
       items.forEach(it=>list.appendChild(it.kind==='record'?buildRecordCard(it.record):corrCardEl(it)));
     }

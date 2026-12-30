@@ -96,9 +96,9 @@ function decorate(){
   b.innerHTML='<span class="bm-ic" aria-hidden="true">'+d[0]+'</span><span>'+d[1]+'<span class="bm-sub">'+d[2]+'</span></span>';
  });
  /* overdue badge on actions row from real counter */
- var ja=document.getElementById('journeyActions'),ov2=document.getElementById('cntOverdue');
- if(ja&&ov2){var n=parseInt(ov2.textContent,10)||0;var old=ja.querySelector('.bm-badge');if(old)old.remove();
-  if(n>0){var s=document.createElement('span');s.className='bm-badge';s.textContent=n;ja.appendChild(s);}}
+ /* owner 2026-12-30: no red overdue mark on Actions */
+ var ja=document.getElementById('journeyActions');
+ if(ja){var old=ja.querySelector('.bm-badge');if(old)old.remove();}
 }
 /* Reference home order: start tour -> inspection, photograph -> camera.
    Capture-phase remap of the two journey buttons only; logic untouched. */
