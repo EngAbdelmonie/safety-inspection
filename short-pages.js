@@ -10,12 +10,12 @@
       today: 'اليوم', score: 'النتيجة', data: 'بيانات المشروع', offline: 'دون اتصال', tools: 'الأدوات', ownform: 'نموذجك',
       inspect: 'الفحص', camera: 'الكاميرا', actions: 'الإجراءات', modules: 'الأدوات والوحدات', report: 'التقرير',
       features: 'المميزات', how: 'كيف يعمل', dash: 'لوحة المتابعة', pricing: 'الأسعار', faq: 'أسئلة وأقسام', overview: 'الرئيسية',
-      aisettings: 'إعدادات الذكاء', licence: 'الترخيص', pinsettings: 'قفل PIN', dataPage: 'البيانات', saved: 'المحفوظ', stats: 'أرقام سريعة', attachments: 'المرفقات', items: 'البنود', repEntry: 'إدخال بيانات التقرير', scope: 'بنود التفتيش', quick: 'الإجراءات السريعة', accountAlerts: 'التنبيهات والحساب' },
+      aisettings: 'إعدادات الذكاء', licence: 'الترخيص', pinsettings: 'قفل PIN', dataPage: 'البيانات', saved: 'المحفوظ', stats: 'أرقام سريعة', attachments: 'المرفقات', items: 'البنود', repEntry: 'إدخال بيانات التقرير', scope: 'بنود التفتيش', quick: 'الإجراءات السريعة', accountAlerts: 'التنبيهات والحساب', lessons: 'دروس تفاعلية' },
     en: { back: 'Back', fwd: 'Forward', prev: 'Previous', next: 'Next', home: 'Home', page: 'Page', of: 'of', pages: 'Pages in this section',
       today: 'Today', score: 'Score', data: 'Project data', offline: 'Offline', tools: 'Tools', ownform: 'Your form',
       inspect: 'Inspection', camera: 'Camera', actions: 'Actions', modules: 'Tools and modules', report: 'Report',
       features: 'Features', how: 'How it works', dash: 'Dashboard', pricing: 'Pricing', faq: 'Questions and sections', overview: 'Home',
-      aisettings: 'AI settings', licence: 'Licence', pinsettings: 'PIN lock', dataPage: 'Data', saved: 'Saved', stats: 'Quick numbers', attachments: 'Attachments', items: 'Items', repEntry: 'Enter report data', scope: 'Inspection sections', quick: 'Quick actions', accountAlerts: 'Alerts and account' }
+      aisettings: 'AI settings', licence: 'Licence', pinsettings: 'PIN lock', dataPage: 'Data', saved: 'Saved', stats: 'Quick numbers', attachments: 'Attachments', items: 'Items', repEntry: 'Enter report data', scope: 'Inspection sections', quick: 'Quick actions', accountAlerts: 'Alerts and account', lessons: 'Interactive lessons' }
   };
   function lang() { return (document.documentElement.lang || 'ar').indexOf('en') === 0 ? 'en' : 'ar'; }
   function t(k) { return L[lang()][k] || k; }
@@ -383,7 +383,7 @@
     suppressTab = true; setTimeout(function () { suppressTab = false; }, 80);
     var tab = document.querySelector('#tabs button[data-panel="' + name + '"]');
     if (tab) { tab.click(); return; }
-    var more = { report: 'mReportBtn', aisettings: 'mAiBtn', modules: 'mModulesBtn', licence: 'licBtn', pinsettings: 'mPinBtn' }[name];
+    var more = { report: 'mReportBtn', aisettings: 'mAiBtn', modules: 'mModulesBtn', licence: 'licBtn', pinsettings: 'mPinBtn' }[name]; /* lessons: direct panel toggle below, its more-button re-enters go() */
     var b = more && document.getElementById(more);
     if (b) { b.click(); return; }
     document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-panel') === name); });

@@ -420,6 +420,7 @@
   <button class="more-btn" id="moreBtn" aria-label="More" aria-expanded="false" aria-controls="moreMenu">⋯</button>
   <div class="more-menu" id="moreMenu">
     <button type="button" id="mModulesBtn">الوحدات والمستندات</button>
+    <button type="button" id="mLessonsBtn">🎓 دروس تفاعلية</button>
     <button type="button" id="mOwnFormBtn">📄 نموذجك أنت — ارفع فورمك واملأه</button>
     <button type="button" id="mReportBtn" data-i18n="m_report">التقرير</button>
     <button type="button" id="mAiBtn" data-i18n="m_ai_settings">إعدادات الذكاء الاصطناعي</button>
@@ -452,6 +453,11 @@
         <button type="button" id="journeyActions"><span data-i18n="journey_3">٣ تابع وأغلق بصورة بعد الإصلاح</span></button>
         <button type="button" id="journeyReport"><span data-i18n="journey_4">٤ اطبع أو شارك التقرير</span></button>
       </div>
+    </div>
+    <div class="card no-print" id="lessonsHomeCard" style="border:2px solid #22c55e;background:#f0fdf4">
+      <h2 id="lessonsHomeTitle">دروس تفاعلية قصيرة</h2>
+      <p class="note" id="lessonsHomeNote">درس الخطر والمخاطرة: افهم وجرّب واختبر نفسك في خمس دقائق، وبعدين طبّق بالكاميرا وتقييم المخاطر.</p>
+      <div class="row"><button type="button" id="lessonsHomeBtn">🎓 افتح الدروس التفاعلية</button></div>
     </div>
     <div class="card attn-card" id="attnCard">
       <div class="attn-head">
@@ -577,6 +583,7 @@
   </section>
 
   <section class="panel" data-panel="modules"><div id="modulesRoot"></div></section>
+  <section class="panel" data-panel="lessons"><div id="lessonsRoot"></div></section>
   <section class="panel" data-panel="report">
     <div class="card">
       <h2 data-i18n="rep_title">التقرير</h2>
@@ -719,6 +726,7 @@
 <script src="auto-complete-logic.js"></script>
 <script src="modules-logic.js"></script>
 <script src="toolbox-talk-logic.js"></script>
+<script src="lessons-logic.js"></script>
 <script src="extras-logic.js"></script>
 <script src="attachments-logic.js"></script>
 <script src="consultant-logic.js"></script>
@@ -915,6 +923,8 @@
   $('journeyInspect').addEventListener('click',()=>window.HSEyeShortPages?window.HSEyeShortPages.go('inspect',0):showPanel('inspect'));
   $('journeyActions').addEventListener('click',()=>window.HSEyeShortPages?window.HSEyeShortPages.go('actions',0):showPanel('actions'));
   $('journeyReport').addEventListener('click',()=>window.HSEyeShortPages?window.HSEyeShortPages.go('report',0):showPanel('report'));
+  const _lh=$('lessonsHomeBtn');if(_lh)_lh.addEventListener('click',()=>{if(window.HSEyeLessonsUI)window.HSEyeLessonsUI.open();else showPanel('lessons');});
+  const _ml=$('mLessonsBtn');if(_ml)_ml.addEventListener('click',()=>{$('moreMenu').classList.remove('show');if(window.HSEyeLessonsUI)window.HSEyeLessonsUI.open();else showPanel('lessons');});
   $('mReportBtn').addEventListener('click',()=>{ $('moreMenu').classList.remove('show'); showPanel('report'); });
   $('mAiBtn').addEventListener('click',()=>{ $('moreMenu').classList.remove('show'); showPanel('aisettings'); });
   $('actGoCamera').addEventListener('click',()=>showPanel('camera'));
@@ -1847,6 +1857,7 @@
 </script>
 <script src="modules.js"></script>
 <script src="toolbox-talk.js"></script>
+<script src="lessons.js"></script>
 <script src="extras.js"></script>
 <script src="attachments.js"></script>
 <script src="consultant.js"></script>

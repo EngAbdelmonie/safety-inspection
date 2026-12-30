@@ -8,11 +8,11 @@
   var L = {
     ar: { brand: 'عين السلامة', menu: 'القائمة', back: 'رجوع', fwd: 'تقدم', home: 'الرئيسية',
       main: 'الأقسام الرئيسية', services: 'الخدمات والأدوات', fields: 'فحص لكل مجال', docs: 'مكتبة المستندات', settings: 'الإعدادات',
-      overview: 'الرئيسية', inspect: 'الفحص', camera: 'الكاميرا', actions: 'الإجراءات', modules: 'الأدوات والوحدات', report: 'التقرير',
+      overview: 'الرئيسية', inspect: 'الفحص', camera: 'الكاميرا', actions: 'الإجراءات', modules: 'الأدوات والوحدات', lessons: 'دروس تفاعلية', report: 'التقرير',
       aisettings: 'إعدادات الذكاء الاصطناعي', licence: 'الترخيص والتفعيل', pinsettings: 'قفل PIN', search: 'ابحث في القائمة', all: 'الخدمات والأقسام', sales: 'اشتري — الأسعار', offers: 'صفحة البيع والعروض', wa: 'واتساب للشراء والمتابعة', hide: 'طي', show: 'إظهار' },
     en: { brand: 'HSEye', menu: 'Menu', back: 'Back', fwd: 'Forward', home: 'Home',
       main: 'Main sections', services: 'Services and tools', fields: 'Inspection per field', docs: 'Documents library', settings: 'Settings',
-      overview: 'Home', inspect: 'Inspection', camera: 'Camera', actions: 'Actions', modules: 'Tools and modules', report: 'Report',
+      overview: 'Home', inspect: 'Inspection', camera: 'Camera', actions: 'Actions', modules: 'Tools and modules', lessons: 'Interactive lessons', report: 'Report',
       aisettings: 'AI settings', licence: 'Licence and activation', pinsettings: 'PIN lock', search: 'Search the menu', all: 'Services and sections', sales: 'Buy — Pricing', offers: 'Sales page and offers', wa: 'WhatsApp to buy or follow up', hide: 'Collapse', show: 'Show' }
   };
   function lang() { return (document.documentElement.lang || 'ar').indexOf('en') === 0 ? 'en' : 'ar'; }
@@ -239,7 +239,7 @@
     var actions = document.createElement('div'); actions.className = 'ds-actions';
     actions.appendChild(sales); actions.appendChild(offers); actions.appendChild(wa);
     scroll.appendChild(actions);
-    var main = ['overview', 'inspect', 'camera', 'actions', 'modules', 'report'].map(function (s) {
+    var main = ['overview', 'inspect', 'camera', 'actions', 'modules', 'lessons', 'report'].map(function (s) {
       return { key: 'sec:' + s, label: t(s), section: s };
     });
     var g1 = group(t('main'), main, function (it) { openSection(it.section); });
