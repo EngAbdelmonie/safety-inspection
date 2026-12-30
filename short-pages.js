@@ -118,26 +118,42 @@
     var pages = [{ title: t('repEntry'), els: head }];
     var secs = kids(styled);
     if (secs.length === 1 && secs[0].children.length > 3) secs = kids(secs[0]);
-    if (secs.length) chunk(secs.length, 3).forEach(function (r, i) {
-      var slice = secs.slice(r[0], r[1]);
-      var headTxt = '';
-      for (var j = 0; j < slice.length && !headTxt; j++) {
-        var h = slice[j].querySelector ? slice[j].querySelector('h2,h3,h4') : null;
-        if (h) headTxt = h.textContent.trim().replace(/\s+/g, ' ');
-        else if (/^H[234]$/.test(slice[j].tagName || '')) headTxt = slice[j].textContent.trim().replace(/\s+/g, ' ');
-      }
-      if (lang() === 'en' && /[\u0600-\u06FF]/.test(headTxt)) headTxt = '';
-      pages.push({ title: headTxt ? t('report') + ': ' + headTxt.slice(0, 44) : t('report') + ' ' + (i + 1),
-        els: headNoEntry.concat(slice) });
-    });
+    if (secs.length) {
+      var lastHead = '';
+      chunk(secs.length, 3).forEach(function (r, i) {
+        var slice = secs.slice(r[0], r[1]);
+        var headTxt = '';
+        for (var j = 0; j < slice.length && !headTxt; j++) {
+          var h = slice[j].querySelector ? slice[j].querySelector('h2,h3,h4') : null;
+          if (h) headTxt = h.textContent.trim().replace(/\s+/g, ' ');
+          else if (/^H[234]$/.test(slice[j].tagName || '')) headTxt = slice[j].textContent.trim().replace(/\s+/g, ' ');
+        }
+        if (lang() === 'en' && /[\u0600-\u06FF]/.test(headTxt)) headTxt = '';
+        var cont = false;
+        if (headTxt) lastHead = headTxt;
+        else if (lastHead) { headTxt = lastHead; cont = true; }
+        pages.push({ title: headTxt ? t('report') + ': ' + headTxt.slice(0, 40) + (cont ? (lang() === 'en' ? ' (continued)' : ' (تكملة)') : '')
+          : t('report') + ': ' + (lang() === 'en' ? 'Closing and approval' : 'الإغلاق والاعتماد'),
+          els: headNoEntry.concat(slice) });
+      });
+    }
     if (att && att.children.length) {
       kids(att).forEach(function (part) {
         var ph = part.querySelector ? part.querySelector('h2,h3') : null;
         var pTitle = ph ? ph.textContent.trim().replace(/\s+/g, ' ').slice(0, 44) : '';
         if (lang() === 'en' && /[\u0600-\u06FF]/.test(pTitle)) pTitle = '';
-        var base = pTitle ? t('attachments') + ': ' + pTitle : t('attachments');
+        var base = pTitle ? t('attachments') + ': ' + pTitle
+          : t('attachments') + ': ' + (lang() === 'en' ? 'Photo and signature annex' : 'ملحق الصور والتوقيع');
         if (part.children.length > 4) chunk(part.children.length, 4).forEach(function (r, i) {
-          pages.push({ title: base + ' (' + (r[0] + 1) + '-' + r[1] + ')', els: headNoEntry.concat([att, part], kids(part).slice(r[0], r[1])) });
+          var sub = kids(part).slice(r[0], r[1]);
+          var subHead = '';
+          for (var j = 0; j < sub.length && !subHead; j++) {
+            if (/^H[234]$/.test(sub[j].tagName || '')) subHead = sub[j].textContent.trim().replace(/\s+/g, ' ');
+            else { var hh = sub[j].querySelector ? sub[j].querySelector('h3,h4') : null; if (hh) subHead = hh.textContent.trim().replace(/\s+/g, ' '); }
+          }
+          if (lang() === 'en' && /[\u0600-\u06FF]/.test(subHead)) subHead = '';
+          pages.push({ title: (subHead ? t('attachments') + ': ' + subHead.slice(0, 40) : base) + ' (' + (r[0] + 1) + '-' + r[1] + ')',
+            els: headNoEntry.concat([att, part], sub) });
         });
         else pages.push({ title: base, els: headNoEntry.concat([att, part]) });
       });

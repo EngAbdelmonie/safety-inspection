@@ -47,7 +47,7 @@
   nav.tabs .cnt{display:none!important;background:#e8eef2;color:#33475b;border-radius:99px;font-size:13px;padding:0 6px;line-height:1.7;position:absolute;top:-9px;inset-inline-end:-13px;min-width:20px;text-align:center}
   nav.tabs .tab-label{display:flex;align-items:center;gap:4px;position:relative;white-space:nowrap;max-width:100%}
   nav.tabs button{min-width:0;overflow:visible}
-  @media(max-width:400px){nav.tabs button{font-size:12.5px;padding-inline:1px}}
+  @media(max-width:400px){nav.tabs button{font-size:13px;padding-inline:1px}}
   main{width:100%;max-width:none;margin:0;padding:12px 12px 96px;min-height:calc(100dvh - 52px)}
   .panel{display:none}.panel.active{display:block}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
@@ -771,8 +771,9 @@
   function applyScopeVisibility(){
     for(const cat of L.CATEGORIES){
       const show=inScope(cat.id);
-      if(catSecRefs[cat.id]) catSecRefs[cat.id].style.display=show?'':'none';
-      if(chipRefs[cat.id]) chipRefs[cat.id].style.display=show?'':'none';
+      /* !important: brand-match forces .cat-chip{display:flex!important} */
+      if(catSecRefs[cat.id]){ if(show) catSecRefs[cat.id].style.removeProperty('display'); else catSecRefs[cat.id].style.setProperty('display','none','important'); }
+      if(chipRefs[cat.id]){ if(show) chipRefs[cat.id].style.removeProperty('display'); else chipRefs[cat.id].style.setProperty('display','none','important'); }
     }
     const idx=$('catIndex'); if(idx) idx.style.display=(Array.isArray(scopeCats)&&scopeCats.length===0)?'none':'';
   }
