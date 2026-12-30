@@ -200,10 +200,10 @@
   .attn-item .meta{display:block;font-size:13.5px;color:var(--muted);line-height:1.8}
   .attn-empty{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;color:var(--green-d);line-height:1.7;margin:4px 0}
   .attn-empty svg{width:26px;height:26px;flex-shrink:0}
-  .big-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .big-actions{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:12px}
   .big-actions{display:none!important}
   .journey{margin-bottom:12px}.journey h2{margin:0 0 8px;font-size:18px;color:var(--navy2)}
-  .journey-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .journey-grid{display:grid;grid-template-columns:1fr;gap:8px}
   .journey-grid button{border:1px solid var(--line);background:#fff;color:var(--navy2);border-radius:12px;min-height:64px;padding:10px;font:inherit;font-size:15.5px;font-weight:900;line-height:1.45;cursor:pointer;text-align:start}
   .journey-grid button:first-child{background:linear-gradient(135deg,var(--amber-l),var(--amber));border-color:var(--amber-d)}
   .journey-grid button:nth-child(2){background:var(--green-d);color:#fff;border-color:var(--green-d)}
@@ -215,8 +215,8 @@
   button.counter{font:inherit;cursor:pointer;width:100%}
   .rec-card.flash{outline:3px solid var(--amber)}
   /* مرحلة ٤: فهرس مجالات لاصق + «الكل مطابق» بتأكيد + حالات فارغة بفعل */
-  .cat-index{position:static;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:8px;margin-bottom:12px;display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;max-width:100%;max-height:98px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
-  .cat-chip{flex:0 0 auto;min-height:48px;min-width:48px;border:1px solid #b7cdc4;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13.5px;font-weight:700;color:var(--navy2);cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1.35;text-align:start}
+  .cat-index{position:static;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:8px;margin-bottom:12px;display:grid;grid-template-columns:1fr;gap:8px;overflow-x:hidden;overflow-y:visible;max-width:100%;touch-action:pan-y;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+  .cat-chip{width:100%;min-height:48px;min-width:48px;border:1px solid #b7cdc4;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13.5px;font-weight:700;color:var(--navy2);cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1.35;text-align:start}
   .cat-chip .chip-top{display:flex;align-items:center;gap:6px;white-space:nowrap}
   .cat-chip .chip-pct{color:var(--green-d);font-weight:900}
   .cat-chip .chip-bar{display:block;width:100%;min-width:64px;height:5px;background:#e3efe9;border-radius:99px;overflow:hidden}
@@ -226,10 +226,10 @@
   .cat-card{scroll-margin-top:128px}
   /* نطاق التفتيش: اختيار المجالات فقط (مالك 2026-12-30) */
   .scope-card h2{margin:0 0 4px}
-  .scope-presets{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .scope-presets{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:10px 0}
   .scope-presets button{min-height:48px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--green-d);background:#fff;color:var(--green-d);font:inherit;font-weight:800;cursor:pointer}
   .scope-presets button.sel{background:var(--green-d);color:#fff}
-  .scope-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .scope-chips{display:flex;flex-direction:column;align-items:stretch;gap:8px}
   .scope-chip{min-height:48px;padding:8px 12px;border-radius:99px;border:1.5px solid #b7cdc4;background:#fff;color:var(--navy2);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
   .scope-chip.sel{border-color:var(--green-d);background:var(--green-bg);color:var(--green-d)}
   .scope-summary{font-weight:800;color:var(--navy2);margin:10px 0 0}
@@ -253,7 +253,7 @@
   .modal-actions .m-confirm{border:0;background:var(--green-d);color:#fff}
   .modal-actions .m-cancel{border:1px solid #b7cdc4;background:#fff;color:var(--navy2)}
   /* قواعد الطباعة موحدة أعلى (print-report/print-module) */
-.mod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.mod-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
 .mod-tile{text-align:start;background:#f0f7f3;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;cursor:pointer;min-height:64px;color:var(--navy2)}
 .mod-tile strong{display:block;font-size:15px;line-height:1.5}.mod-tile span{display:block;font-size:13px;color:var(--muted);line-height:1.6;margin-top:3px}
 .mod-row{margin-top:8px}

@@ -29,19 +29,19 @@
   var style = document.createElement('style');
   style.textContent =
     '.sp-hide{display:none!important}' +
-    '.sp-bar{position:static;background:#fff;border-bottom:1px solid #d9e7e1;padding:6px 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}' +
+    '.sp-bar{position:static;background:#fff;border-bottom:1px solid #d9e7e1;padding:6px 10px;display:flex;flex-direction:column;align-items:stretch;gap:6px;overflow-x:hidden}' +
     '.sp-bar button{min-height:48px;min-width:48px;border:1px solid #b7cdc4;background:#f0f7f3;color:#0B2144;border-radius:9px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;padding:7px 11px}' +
     '.sp-bar button:disabled{opacity:.4;cursor:default}' +
     '.sp-title{font-weight:900;color:#0B2144;font-size:16px;flex:1 1 150px;min-width:0;overflow-wrap:anywhere;line-height:1.35}' +
-    '.sp-index{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;overflow-x:hidden;overflow-y:auto;padding:6px 10px;background:#f7fbf9;border-bottom:1px solid #d9e7e1;max-height:150px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;scroll-behavior:auto;overscroll-behavior:contain}' +
+    '.sp-index{display:grid;grid-template-columns:1fr;gap:6px;overflow-x:hidden;overflow-y:auto;padding:6px 10px;background:#f7fbf9;border-bottom:1px solid #d9e7e1;max-height:248px;touch-action:pan-y;scrollbar-width:thin;-webkit-overflow-scrolling:touch;scroll-behavior:auto;overscroll-behavior:contain}' +
     
-    '.sp-index button{white-space:normal;min-height:56px;display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid #b7cdc4;background:#fff;color:#0B2144;border-radius:12px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;padding:6px 8px;line-height:1.3}' +
+    '.sp-index button{white-space:normal;width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid #b7cdc4;background:#fff;color:#0B2144;border-radius:12px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;padding:6px 8px;line-height:1.3}' +
     '.sp-index button.on{background:#15803d;color:#fff;border-color:#15803d}' +
-    '.sp-hub{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}' +
+    '.sp-hub{display:grid;grid-template-columns:1fr;gap:8px;overflow-x:hidden;margin:0 0 12px}' +
     '.sp-hub a{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #d9e7e1;border-radius:14px;padding:14px;font-weight:900;color:#0B2144;text-decoration:none;min-height:56px;box-shadow:0 1px 2px rgba(10,30,66,.05)}' +
-    '@media(min-width:641px){.sp-bar,.sp-index{padding-inline:clamp(18px,2.5vw,40px)}.sp-hub{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;width:100%}.sp-hub a{min-height:72px}}' +
-    '@media(min-width:1200px){.sp-bar,.sp-index{padding-inline:clamp(40px,3vw,72px)}.sp-hub{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}' +
-    '@media(max-width:640px){.sp-bar{top:52px;flex-wrap:wrap;padding:5px 8px}.sp-bar button{min-width:40px;min-height:48px;padding:5px 6px;font-size:13.5px}.sp-title{order:0;flex:1 1 120px;min-width:0;font-size:14.5px;line-height:1.35}.sp-index{padding:5px 8px;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));max-height:138px}.sp-index button{width:auto;padding:6px;font-size:13px;min-height:54px}.hero{padding-top:12px}.full-logo{max-height:128px;width:auto}.hero h1{font-size:26px;line-height:1.35}}' +
+    '@media(min-width:641px){.sp-bar,.sp-index{padding-inline:clamp(18px,2.5vw,40px)}.sp-hub{grid-template-columns:1fr;gap:12px;width:100%}.sp-hub a{min-height:72px}}' +
+    '@media(min-width:1200px){.sp-bar,.sp-index{padding-inline:clamp(40px,3vw,72px)}.sp-hub{grid-template-columns:1fr}}' +
+    '@media(max-width:640px){.sp-bar{top:52px;flex-wrap:wrap;padding:5px 8px}.sp-bar button{min-width:40px;min-height:48px;padding:5px 6px;font-size:13.5px}.sp-title{order:0;flex:1 1 120px;min-width:0;font-size:14.5px;line-height:1.35}.sp-index{padding:5px 8px;grid-template-columns:1fr;max-height:232px}.sp-index button{width:100%;padding:6px;font-size:13px;min-height:54px}.hero{padding-top:12px}.full-logo{max-height:128px;width:auto}.hero h1{font-size:26px;line-height:1.35}}' +
     '@media print{.sp-bar,.sp-index,.sp-hub{display:none!important}}';
   document.head.appendChild(style);
 

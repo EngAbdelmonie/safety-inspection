@@ -54,7 +54,7 @@
     '#deskSidebar .ds-brand img{height:40px;width:auto;background:#fff;border-radius:9px;padding:3px 7px}' +
     '#deskSidebar .ds-brand strong{font-size:18px;line-height:1.3}' +
     '#deskSidebar .ds-brand small{display:block;font-size:12.5px;color:#dff5e6;font-weight:700}' +
-    '#deskSidebar .ds-navbtns{display:flex;gap:6px;padding:10px 12px 4px}' +
+    '#deskSidebar .ds-navbtns{display:flex;flex-direction:column;gap:6px;padding:10px 12px 4px}' +
     '#deskSidebar .ds-navbtns button{flex:1;min-height:44px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.10);color:#fff;' +
     'border-radius:9px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}' +
     '#deskSidebar .ds-navbtns button:hover{background:rgba(255,255,255,.22)}' +
