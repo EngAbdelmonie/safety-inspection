@@ -11,8 +11,10 @@ ok(sb.includes("sales/en/") && sb.includes("sales/"), 'app links visibly to sale
 ok(sb.includes('padding-right:284px') && sb.includes('right:0;left:auto') && sb.includes('direction:rtl'), 'approved desktop menu/icons stay on the right in latest release');
 ok(sb.includes('mod-tile') && sb.includes('dataset.doc') && sb.includes('dataset.insp'), 'harvests services fields documents');
 ok(sb.includes('history.back()') && sb.includes('history.forward()'), 'back forward');
+ok(sb.includes('function closeMenu()') && sb.includes("closest('#moreMenu button, nav.tabs button"), 'any choice closes blue menu (more-menu AI settings, tabs)');
+ok(sb.includes('closeMenu();\n        onClick(it);') && sb.includes('function revealTarget()'), 'blue menu choice closes first and reveals chosen screen in front');
 ok(!/face|biometric/i.test(sb), 'no face recognition');
-ok(sw.includes('v96-owner-issuer') && sw.includes('./desktop-sidebar.js'), 'sw cache and asset');
+ok(sw.includes('v97-blue-menu-close') && sw.includes('./desktop-sidebar.js'), 'sw cache and asset');
 for (const rel of ['sales/index.html', 'sales/tour/index.html', 'sales/pricing/index.html',
   'sales/en/index.html', 'sales/en/tour/index.html', 'sales/en/pricing/index.html']) {
   const s = fs.readFileSync(new URL('./' + rel, import.meta.url), 'utf8');

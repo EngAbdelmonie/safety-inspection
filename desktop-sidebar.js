@@ -45,10 +45,10 @@
     '#deskSidebar.collapsed .ds-search,#deskSidebar.collapsed .ds-scroll,#deskSidebar.collapsed .ds-navbtns{display:none!important}' +
     'body.pin-locked #deskSidebar{visibility:hidden}' +
     '@media(min-width:1024px){' +
-    'body{padding-inline-start:284px}' +
+    'body{padding-right:284px;padding-left:0}' +
     'nav.tabs{display:none!important}' +
     'main{padding-bottom:36px}' +
-    '#deskSidebar{display:flex;flex-direction:column;position:fixed;top:0;bottom:0;inset-inline-start:0;width:284px;z-index:26;' +
+    '#deskSidebar{display:flex;flex-direction:column;position:fixed;top:0;bottom:0;right:0;left:auto;width:284px;z-index:26;direction:rtl;' +
     'background:linear-gradient(180deg,#0B2144,#0f2d5b);color:#fff;box-shadow:0 0 24px rgba(7,22,48,.35)}' +
     '#deskSidebar .ds-brand{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid rgba(255,255,255,.16)}' +
     '#deskSidebar .ds-brand img{height:40px;width:auto;background:#fff;border-radius:9px;padding:3px 7px}' +
@@ -63,10 +63,10 @@
     '#deskSidebar .ds-search::placeholder{color:#dff5e6}' +
     '#deskSidebar .ds-scroll{overflow-y:auto;flex:1;padding:6px 10px 18px;scrollbar-width:thin}' +
     '#deskSidebar h3{margin:16px 6px 6px;font-size:13px;letter-spacing:.02em;color:#fdba74;text-transform:none}' +
-    '#deskSidebar .ds-item{display:block;width:100%;text-align:start;background:transparent;border:0;border-inline-start:4px solid transparent;' +
+    '#deskSidebar .ds-item{display:block;width:100%;text-align:start;background:transparent;border:0;border-right:4px solid transparent;' +
     'color:#eef6f2;font:inherit;font-size:14.5px;font-weight:700;line-height:1.45;padding:9px 10px;min-height:44px;border-radius:8px;cursor:pointer}' +
     '#deskSidebar .ds-item:hover{background:rgba(255,255,255,.13)}' +
-    '#deskSidebar .ds-item.on{background:#f97316;color:#231600;border-inline-start-color:#fff}' +
+    '#deskSidebar .ds-item.on{background:#f97316;color:#231600;border-right-color:#fff}' +
     '#deskSidebar .ds-empty{color:#dff5e6;font-size:13.5px;padding:8px 10px}' +
     '#deskSidebar .ds-head{display:none}' +
     '#deskSidebar .ds-actions{display:flex;flex-direction:column;gap:7px;margin:0 0 10px}' +
@@ -75,12 +75,12 @@
     '#deskSidebar .ds-scroll{display:block;overflow-x:hidden;overflow-y:auto}' +
     '#deskSidebar .ds-group{display:block}' +
     '#deskSidebar h3{margin:16px 6px 6px;white-space:normal}' +
-    '#deskSidebar .ds-item{width:100%;max-width:none;text-align:start;background:transparent;border:0;border-inline-start:4px solid transparent;white-space:normal;overflow:visible;text-overflow:clip}' +
+    '#deskSidebar .ds-item{width:100%;max-width:none;text-align:start;background:transparent;border:0;border-right:4px solid transparent;white-space:normal;overflow:visible;text-overflow:clip}' +
     '#deskSidebar.collapsed .ds-search,#deskSidebar.collapsed .ds-scroll{display:block!important}'+
     '#deskSidebar.collapsed .ds-navbtns{display:flex!important}' +
     'body.pin-locked #deskSidebar{visibility:hidden}' +
     '}' +
-    '@media print{#deskSidebar{display:none!important}body{padding-inline-start:0!important}}';
+    '@media print{#deskSidebar{display:none!important}body{padding-right:0!important;padding-left:0!important}}';
   document.head.appendChild(style);
 
   var aside = document.createElement('aside');
@@ -122,16 +122,36 @@
     if (window.HSEyeShortPages) window.HSEyeShortPages.go(section, page || 0);
     else location.hash = '#/' + section + '/' + (page || 0);
   }
-  function openSection(section) { activeKey = 'sec:' + section; go(section, 0); mark(); }
+  /* Owner order 2026-12-30: choosing anything (blue menu, white more-menu,
+     bottom tabs) opens its screen in front at once — the blue menu never
+     stays expanded over/under it on phone/tablet. Desktop keeps the fixed
+     right sidebar beside the content. */
+  function closeMenu() {
+    if (window.innerWidth >= 1024) return;
+    aside.classList.add('collapsed');
+    var tg = aside.querySelector('.ds-toggle');
+    if (tg) { tg.textContent = '☰ ' + t('all') + ' ▾'; tg.setAttribute('aria-expanded', 'false'); }
+  }
+  function revealTarget() {
+    if (window.innerWidth >= 1024) return;
+    setTimeout(function () {
+      var panel = document.querySelector('.panel.active');
+      if (!panel) return;
+      var y = panel.getBoundingClientRect().top + window.pageYOffset - 112;
+      window.scrollTo({ top: Math.max(0, y) });
+    }, 60);
+  }
+  function openSection(section) { closeMenu(); activeKey = 'sec:' + section; go(section, 0); mark(); revealTarget(); }
   function openTile(item) {
+    closeMenu();
     activeKey = item.key; mark();
-    if (item.key === 'insp:all') { go('inspect', 0); return; }
+    if (item.key === 'insp:all') { go('inspect', 0); revealTarget(); return; }
     go('modules', 0);
     setTimeout(function () {
       var tile = findTile(item.key);
       if (!tile && window.HSEyeModulesUI) { window.HSEyeModulesUI.renderHome(); tile = findTile(item.key); }
       if (tile) tile.click();
-      mark();
+      mark(); closeMenu(); revealTarget();
     }, 90);
   }
   function mark() {
@@ -154,12 +174,9 @@
       b.type = 'button'; b.className = 'ds-item'; b.textContent = it.label;
       b.setAttribute('data-key', it.key);
       b.addEventListener('click', function () {
+        closeMenu();
         onClick(it);
-        if (window.innerWidth < 1024) {
-          aside.classList.add('collapsed');
-          var tg = aside.querySelector('.ds-toggle');
-          if (tg) { tg.textContent = '☰ ' + t('all') + ' ▾'; tg.setAttribute('aria-expanded', 'false'); }
-        }
+        closeMenu(); revealTarget();
       });
       wrap.appendChild(b);
     });
@@ -263,6 +280,17 @@
   }
   function refresh() { if (harvest()) build(); else mark(); }
 
+  /* Any other navigation choice (white more-menu e.g. AI settings, bottom
+     tabs, sales/WhatsApp links inside the blue menu) also closes the blue
+     menu and brings the chosen screen in front immediately. */
+  document.addEventListener('click', function (e) {
+    if (window.innerWidth >= 1024 || aside.classList.contains('collapsed')) return;
+    var el = e.target && e.target.closest ? e.target.closest('#moreMenu button, nav.tabs button, #deskSidebar .ds-sales, #deskSidebar .ds-offers, #deskSidebar .ds-wa') : null;
+    if (!el) return;
+    closeMenu();
+    if (!el.closest('#deskSidebar')) revealTarget();
+  }, true);
+
   build();
   [150,700,1600,3000,5000,8000].forEach(function (ms) { setTimeout(refresh, ms); });
   window.addEventListener('hashchange', function () {
@@ -281,5 +309,5 @@
   }).observe(document.documentElement, { attributes: true });
   var mr = document.getElementById('modulesRoot');
   if (mr) new MutationObserver(function () { setTimeout(refresh, 120); }).observe(mr, { childList: true, subtree: true });
-  window.HSEyeDesktopSidebar = { build: build, refresh: refresh, items: function () { return tileCache.items.slice(); } };
+  window.HSEyeDesktopSidebar = { build: build, refresh: refresh, close: closeMenu, items: function () { return tileCache.items.slice(); } };
 })();
