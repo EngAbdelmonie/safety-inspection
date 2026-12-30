@@ -49,13 +49,15 @@
   function fieldValue(el) {
     var type = (el.type || '').toLowerCase();
     if (type === 'checkbox' || type === 'radio') return el.checked ? t('مختار', 'Selected') : '';
-    if (el.tagName === 'SELECT') { var o = el.options[el.selectedIndex]; return o ? clean(o.textContent) : ''; }
+    if (el.tagName === 'SELECT') { if (!clean(el.value)) return ''; var o = el.options[el.selectedIndex]; return o ? clean(o.textContent) : ''; }
     return clean(el.value);
   }
   /* Main data comes from the service's own fields — no separate box. */
+  function isVisible(el) { return !!(el.getClientRects && el.getClientRects().length) && getComputedStyle(el).visibility !== 'hidden'; }
   function deriveMain(scope) {
     var scored = [];
     fields(scope).forEach(function (el, i) {
+      if (!isVisible(el) || el.tagName === 'SELECT') return;
       var type = (el.type || '').toLowerCase();
       if (type === 'checkbox' || type === 'radio' || type === 'date' || type === 'number') return;
       var v = fieldValue(el); if (!v || v.length < 3) return;
@@ -105,7 +107,7 @@
     if (has('سبب', 'cause')) return sug.causes;
     if (has('يتضرر', 'معرض', 'who', 'exposed', 'فريق', 'team', 'عمال')) return sug.who;
     if (has('خطر', 'hazard', 'risk')) return sug.hazard;
-    if (has('موقع', 'مكان', 'location', 'place', 'site', 'منطقة', 'area', 'تخزين', 'storage', 'cloc')) return main;
+    if (has('موقع', 'مكان', 'location', 'place', 'site', 'منطقة', 'area', 'تخزين', 'storage', 'cloc')) return /موقع|مكان|طابق|منطقة|site|place|floor|area/i.test(main) ? main : '';
     if (has('ملاحظة', 'note')) return sug.hazard + ' ' + sug.additional;
     if (has('عمل', 'مهمة', 'نشاط', 'work', 'task', 'activity', 'job', 'وصف', 'description', 'عنوان', 'title', 'اسم', 'name', 'مادة', 'chemical', 'cname')) return main;
     if (has('طوارئ', 'emergency')) return t('إيقاف وتأمين وإسعاف واتصال طوارئ وإبلاغ المشرف ومدير السلامة.', 'Stop, make safe, first aid, emergency call, notify supervisor and safety manager.');
@@ -129,7 +131,7 @@
     var main = deriveMain(scope);
     if (!main && panel.dataset.panel === 'inspect') {
       var site = document.getElementById('site');
-      main = clean((headingOf(container) + ' ' + (site ? site.value : '')).trim());
+      main = site && clean(site.value) ? clean(headingOf(container) + ' ' + site.value) : '';
     }
     if (!main && panel.dataset.panel === 'actions') {
       var rec = panel.querySelector('#actList .rec-card');
@@ -155,6 +157,7 @@
       var sug = window.HSEyeAutoComplete ? window.HSEyeAutoComplete.suggest(main, lang()) : null;
       var filled = 0;
       if (sug) fields(scope2).forEach(function (el) {
+        if (!isVisible(el)) return;
         var type = (el.type || '').toLowerCase();
         if (type === 'checkbox' || type === 'radio') return; /* never auto-tick confirmations */
         if (clean(el.value)) return; /* never overwrite the engineer */
@@ -197,7 +200,7 @@
       pairs: notes.slice(0, 5).map(function (n, i) { return { label: t('نص', 'Text') + ' ' + (i + 1), value: n, wide: true }; }) });
     return { lang: lang(), kind: 'report', id: panel.dataset.panel || 'service',
       title: headingOf(container) || headingOf(panel) || t('عين السلامة', 'HSEye'),
-      sections: sections, meta: { dateISO: today(), demo: false } };
+      sections: sections, meta: { dateISO: today(), demo: !(window.HSEyeCurrentTier && ['basic','pro','consultant'].indexOf(window.HSEyeCurrentTier()) >= 0) } };
   }
   function download(name, bytes, type) {
     var a = document.createElement('a');
@@ -256,7 +259,7 @@
       var entry = document.getElementById('repEntry');
       /* Word + PDF already sit in the report's own action row; add the
          integrated auto-complete + Excel inside the entry itself. */
-      return entry ? [{ el: entry, opts: { noWord: true, noPdf: true }, append: true }] : [];
+      return entry ? [{ el: entry, opts: {}, append: true }] : [];
     }
     if (name === 'inspect') {
       return Array.prototype.slice.call(panel.querySelectorAll('#cats > .cat-card')).map(function (c) {

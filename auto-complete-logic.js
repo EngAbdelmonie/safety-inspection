@@ -43,7 +43,7 @@ function suggest(text,lang){const en=lang==='en',f=matchFamilies(text)[0];
  return{family:f[0],hazard:en?EN[f[0]]:f[2],
   causes:en?'How harm may occur in this task/place — confirm exact causes on site':f[3],
   who:en?'Task workers and nearby people (confirm names/groups)':f[4],
-  existing:en?'Existing controls actually in place — confirm on site':f[5],
+  existing:en?'Existing controls actually in place — confirm on site':f[5]+' — تأكيد الموجود فعليًا ميدانيًا',
   additional:en?'Hierarchy-of-controls measures for this hazard, inspected before start; stop if conditions change':f[6],
   ppe:en?'Helmet, safety shoes + task-specific PPE confirmed by engineer':f[7],
   owner:en?'Responsible supervisor (add name)':f[8],likelihood:f[9],severity:f[10],resLikelihood:f[11],resSeverity:f[12],hierarchy:f[13],dueDays:f[14]};}
@@ -116,7 +116,7 @@ function completeModule(id,data,project,lang,o){o=o||{};const en=lang==='en',d=O
   fill(d,'isolation',en?'Isolation points, lock/tag numbers, zero-energy test — confirm on site':'نقاط العزل وأرقام الأقفال/البطاقات واختبار صفر الطاقة — تأكيد ميداني');
   if(d.type==='confined'||d.type==='hot')fill(d,'gas',en?'Record O2/LEL/H2S/CO, calibration, site-procedure limits — no invented reading':'تسجيل O2/LEL/H2S/CO والمعايرة وحدود إجراء الموقع — لا قراءة مخترعة');
   fill(d,'issuer',p.safetyManager);fill(d,'areaOwner',p.pm);fill(d,'status','open');
-  fill(d,'closure',en?'Complete, tools removed, area safe, isolations removed by procedure, signatures done.':'اكتمل العمل وأزيلت الأدوات والمنطقة آمنة والعزل مرفوع بالإجراء والتوقيعات مكتملة.');
+  fill(d,'closure',en?'Closure checklist to confirm and sign only after completion: work complete, tools removed, area safe, isolations removed by procedure, signatures done.':'قائمة إغلاق للتأكيد والتوقيع فقط بعد الانتهاء فعليًا: اكتمال العمل وإزالة الأدوات وسلامة المنطقة ورفع العزل بالإجراء واكتمال التوقيعات.');
   fill(d,'simultaneousOps',en?'Check adjacent/conflicting work before signing; stop on conflict.':'فحص المجاور/المتعارض قبل التوقيع والإيقاف عند التعارض.');
   fill(d,'shiftHandover',en?'Only to named signed briefed receiver.':'فقط لمستلم مسمى موقّع وموعّى.');}
  else if(id==='incident'){fill(d,'location',p.location);
@@ -136,7 +136,7 @@ function completeDoc(id,data,project,lang,o){o=o||{};const d=Object.assign({},da
  fill(d,'ppe',[...new Set(hs.map(h=>h.ppe))].join('؛ '));
  fill(d,'team',lang==='en'?'Task workers/supervisor — add names':'عمال المهمة والمشرف — أضف الأسماء');
  fill(d,'assessor',p.safetyManager);fill(d,'issuer',p.safetyManager);fill(d,'areaOwner',p.pm);fill(d,'status','open');
- fill(d,'closure',lang==='en'?'Area safe, tools removed, isolations by procedure, signatures done.':'المنطقة آمنة والأدوات مزالة والعزل بالإجراء والتوقيعات مكتملة.');
+ fill(d,'closure',lang==='en'?'Closure checklist to confirm and sign only after completion: area safe, tools removed, isolations by procedure, signatures done.':'قائمة إغلاق للتأكيد والتوقيع فقط بعد الانتهاء فعليًا: سلامة المنطقة وإزالة الأدوات والعزل بالإجراء واكتمال التوقيعات.');
  let rows=(d.rows||[]).filter(r=>Object.values(r||{}).some(v=>clean(v)));
  if(!rows.length&&(id==='A1'||id==='A2'))rows=hs;
  d.rows=rows.map(r=>{const s=suggest([r.hazard,r.step,r.item,r.detail,work].filter(Boolean).join(' '),lang),x=Object.assign({},r);

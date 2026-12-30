@@ -68,7 +68,7 @@ ok(idx.includes('id="attachmentsRoot"')&&idx.includes('id="attLogos"'),'report m
 ok(idx.includes('attachments-logic.js')&&idx.includes('attachments.js'),'scripts loaded');
 ok(idx.includes('HSEyeAttachments.indexText'),'main report index hook');
 ok(mod.includes('HSEyeAttachments.indexText'),'modules report index hook');
-ok(sw.includes('v88-integrated-service')&&sw.includes('attachments.js'),'sw cache+assets');
+ok(sw.includes('v89-ten-layer')&&sw.includes('attachments.js'),'sw cache+assets');
 ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(ui),'no upload calls in attachments UI');
 ok(ui.includes('accept="image/*"')&&ui.includes('accept="video/*"'),'file inputs');
 console.log(`attachments: ${pass} PASS, ${fail} FAIL`);process.exit(fail?1:0);

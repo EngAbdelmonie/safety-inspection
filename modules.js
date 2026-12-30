@@ -64,9 +64,9 @@ function legacyReport(item){
   :M.buildDocReport(id,e.data||{},lang,{savedAt:e.savedAt||''});
  return body||e.title||'';}
 function exportLegacyAll(){
- const excluded=['safety-inspection-gemini','hseye-pin-lock','hseye-device-salt','hseye-ref','hseye-licence'];
+ const excluded=['safety-inspection-gemini','hseye-pin-lock','hseye-device-salt','hseye-ref','hseye-licence','hseye-account-session-v1'];
  const data={exportedAt:new Date().toISOString(),plan:tier(),note:'Older HSEye data export — read/export only on Basic; nothing was deleted.',stores:{}};
- try{Object.keys(localStorage).filter(k=>/^(hseye-|safety-inspection-)/.test(k)&&excluded.indexOf(k)<0).sort()
+ try{Object.keys(localStorage).filter(k=>/^(hseye-|safety-inspection-)/.test(k)&&excluded.indexOf(k)<0&&!/session|token|password|passwd|secret|api[-_]?key|gemini|pin-lock/i.test(k)).sort()
   .forEach(k=>{const v=localStorage.getItem(k);try{data.stores[k]=JSON.parse(v);}catch(e){data.stores[k]=v;}});}catch(e){}
  const rows=[[t('المخزن','Store'),t('الجزء','Part'),t('البيانات','Data')]];
  Object.keys(data.stores).sort().forEach(k=>{const v=typeof data.stores[k]==='string'?data.stores[k]:JSON.stringify(data.stores[k]);
@@ -392,7 +392,7 @@ function renderForm(kind,id,data,editIndex){
  let curEdit=(editIndex!=null&&entries(key)[editIndex])?editIndex:null;
  root.innerHTML='<div class="card"><div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="modBack">← '+t('رجوع','Back')+'</button></div>'+
   '<h2>'+esc((kind==='doc'?id+' — ':'')+def.title[lang])+'</h2>'+editingBannerHTML(curEdit!=null?entries(key)[curEdit]:null)+
-  '<div class="row"><button type="button" id="modGenerate">✨ '+t('✨ أكمل تلقائيًا من كلمات قليلة','✨ Auto-complete from a few words')+'</button></div>'+
+  '<div class="row"><button type="button" id="modGenerate">✨ '+t('أكمل تلقائيًا من كلمات قليلة','Auto-complete from a few words')+'</button></div>'+
   '<p class="note">'+t('اكتب نوع العمل أو الخطر بكلمات قليلة بس واضغط الإكمال التلقائي: البرنامج يقترح الأسباب ومن يتضرر والضوابط ومهمات الوقاية والمسؤول والموعد والاحتمالية والشدة ونسبة الخطر ٪ ويكمل باقي الخانات، وكلها قابلة للتعديل. المقترحات تحتاج تأكيدك الميداني، ولا قياسات أو حدود مخترعة.','Type only the work type or hazard in a few words and tap auto-complete: the app suggests causes, who may be harmed, controls, PPE, owner, due date, likelihood, severity and risk % and fills the rest; all editable. Suggestions need your on-site confirmation; no invented readings or limits.')+'</p>'+(def.desc?'<p class="tagline">'+esc(def.desc[lang])+'</p>':'')+(def.refs?'<p class="note">'+esc(def.refs[lang])+'</p>':'')+
   '<form id="modForm">'+formHTML(def,curEdit!=null?(kind==='doc'&&M.normalizeDocData?M.normalizeDocData(def,data):data):autofill(def,kind==='doc'&&M.normalizeDocData?M.normalizeDocData(def,data):data))+'</form>'+reportActionsHTML(curEdit!=null)+
   '<div id="modSaved">'+savedListHTML(key)+'</div></div>';

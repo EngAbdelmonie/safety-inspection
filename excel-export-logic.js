@@ -56,7 +56,7 @@ function cap(rows,demo){return demo?rows.slice(0,DEMO_ROWS+1):rows;}
 function sheetsFromData(d,lang,demo){const t=L[lang==='en'?'en':'ar'];d=d||{};const insp=d.inspection||{},records=Array.isArray(insp.records)?insp.records:[];
  const now=Date.now();let open=0,overdue=0,closed=0;
  for(const r of records){if(r.status==='closed'||r.closedAt)closed++;else{open++;if(r.dueAt&&new Date(r.dueAt).getTime()<now)overdue++;}}
- const summary=[[t.field,t.value]];if(demo)summary.push([t.stamp,DEMO_STAMP]);
+ const summary=[[t.field,t.value]];if(demo)summary.push([t.stamp,lang==='en'?'HSEye Demo':DEMO_STAMP]);
  summary.push([t.site,insp.site||''],[t.date,insp.date||''],[t.inspector,insp.inspector||''],[t.total,records.length],[t.open,open],[t.overdue,overdue],[t.closed,closed]);
  const actions=[[t.desc,t.kind,t.sev,t.owner,t.due,t.status,t.created]];
  for(const r of records)actions.push([r.description||'',r.kind||r.type||'',r.severity||'',r.owner||'',r.dueAt||'',r.status||(r.closedAt?'closed':'open'),r.createdAt||'']);
@@ -66,7 +66,7 @@ function sheetsFromData(d,lang,demo){const t=L[lang==='en'?'en':'ar'];d=d||{};co
  const inventory=[[t.module,t.store,t.path,t.title,t.status,t.created]];
  for(const m of(d.inventory||d.documents||[]))inventory.push([m.module||'',m.store||'',m.path||'',m.title||m.name||'',m.status||'',m.date||m.createdAt||'']);
  const sheets=[{name:t.summary,rows:summary},{name:t.actions,rows:cap(actions,demo)},{name:t.answers,rows:cap(answers,demo)},{name:t.records,rows:cap(actions,demo)},{name:t.docs,rows:cap(docs,demo)},{name:t.inventory,rows:cap(inventory,demo)}];
- if(d.weekly){const w=d.weekly;const weekly=[[t.field,t.value]];if(demo)weekly.push([t.stamp,DEMO_STAMP]);
+ if(d.weekly){const w=d.weekly;const weekly=[[t.field,t.value]];if(demo)weekly.push([t.stamp,lang==='en'?'HSEye Demo':DEMO_STAMP]);
   weekly.push([t.site,w.site||''],[t.inspector,w.inspector||''],[t.total,w.total||0],[t.open,w.open||0],[t.closed,w.closed||0],[t.overdue,w.overdue||0],[t.created,w.generatedAt||'']);
   sheets.push({name:t.weekly,rows:weekly});}
  return sheets;}

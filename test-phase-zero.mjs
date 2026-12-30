@@ -61,7 +61,7 @@ const weekly=P.weeklySummary(stores,'2026-12-27T12:00:00Z');
 ok(weekly.total===2&&weekly.overdue===1&&weekly.reminders===3,'weekly summary counts');
 const sheets=X.sheetsFromData({inspection:stores.inspection,documents:inv,inventory:inv,weekly},'en',true);
 ok(sheets.length===7&&sheets.some(s=>s.name==='All modules inventory')&&sheets.some(s=>s.name==='Weekly management'),'Excel inventory and weekly sheets');
-ok(sheets[0].rows[1][1]===X.DEMO_STAMP,'weekly Excel demo stamped');
+ok(sheets[0].rows[1][1]==='HSEye Demo','weekly Excel demo stamped');
 /* wiring + security */
 const idx=fs.readFileSync(new URL('./index.html',import.meta.url),'utf8');
 const sales=fs.readFileSync(new URL('./sales/referral.js',import.meta.url),'utf8')+fs.readFileSync(new URL('./sales/pricing/index.html',import.meta.url),'utf8');
@@ -70,7 +70,7 @@ ok(idx.includes('phase-zero.js')&&idx.includes('Content-Security-Policy'),'app w
 ok(!idx.includes('generateContent?key='),'Gemini key not in URL');
 ok(idx.includes("'x-goog-api-key':key"),'Gemini key header only');
 ok(sales.includes('pendingVerification')&&sales.includes('state.discount')&&sales.includes('id="refInput"'),'sales pending referral no final discount');
-ok(sw.includes('v88-integrated-service')&&sw.includes('phase-zero.js'),'offline cache includes phase zero');
+ok(sw.includes('v89-ten-layer')&&sw.includes('phase-zero.js'),'offline cache includes phase zero');
 ok(sales.includes('899')&&sales.includes('3,900')&&sales.includes('249'),'two-plan prices');
 const capaRems=P.collectReminders({capa:{items:[{title:'سجل تدريب ناقص التوقيعات',titleEn:'Training register missing signatures',owner:'منسق التدريب',ownerEn:'Training Coordinator',due:'2026-12-15',status:'open'}]}},'2026-12-28T12:00:00Z','en');
 ok(capaRems.length===1&&capaRems[0].title==='Training register missing signatures'&&capaRems[0].owner==='Training Coordinator'&&!/[\u0600-\u06FF]/.test(JSON.stringify(capaRems)),'EN CAPA sample reminders zero Arabic (ten-rounds fix)');

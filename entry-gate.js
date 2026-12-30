@@ -26,11 +26,23 @@
     if (!s || !s.token || !s.email) return false;
     try {
       var body = JSON.parse(atob(String(s.token).split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
-      return !body.exp || Date.now() <= body.exp * 1000;
+      return !!body.exp && Date.now() <= body.exp * 1000;
     } catch (e) { return false; }
   }
   function entered() {
-    return sessionValid(read('hseye-account-session-v1')) && leaseValid(read('hseye-licence'));
+    var sess = read('hseye-account-session-v1'), rec = read('hseye-licence');
+    return sessionValid(sess) && leaseValid(rec) &&
+      (!rec.accountEmail || String(rec.accountEmail).toLowerCase() === String(sess.email).toLowerCase());
+  }
+  var leaseVerified = false;
+  async function verifyEnteredLease() {
+    if (!entered()) return false;
+    var rec = read('hseye-licence');
+    if (!window.HSEyeActivation || !rec.deviceFp) return false;
+    var v = await window.HSEyeActivation.verifyLease(rec.lease, rec.deviceFp);
+    if (!v.valid) return false;
+    var tier = rec.tier === 'consultant' ? 'pro' : rec.tier;
+    return v.body.serial === rec.serial && v.body.tier === tier;
   }
   async function post(path, payload) {
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
@@ -59,8 +71,8 @@
     };
     return m[code] || m.server;
   }
-  function mount() {
-    if (entered() || document.getElementById('entryGate')) return;
+  function mount(force) {
+    if ((!force && entered()) || document.getElementById('entryGate')) return;
     var s = read('hseye-account-session-v1');
     var signed = sessionValid(s) ? s : null;
     var gate = document.createElement('div');
@@ -168,7 +180,14 @@
     var first = document.getElementById(signed ? 'gateCode' : 'gateEmail');
     if (first) setTimeout(function () { first.focus(); }, 100);
   }
-  window.HSEyeEntryGate = { entered: entered, mount: mount };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
-  else mount();
+  window.HSEyeEntryGate = { entered: entered, mount: mount, verifyEnteredLease: verifyEnteredLease };
+  function boot() {
+    mount();
+    if (entered()) verifyEnteredLease().then(function (ok) {
+      leaseVerified = !!ok;
+      if (!ok) mount(true);
+    }).catch(function () { mount(true); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();

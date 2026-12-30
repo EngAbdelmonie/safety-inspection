@@ -6,7 +6,7 @@
 (function(root,factory){const api=factory();if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HSEyePhaseZero=api;})(typeof self!=='undefined'?self:this,function(){
 'use strict';
 const BACKUP_FORMAT='hseye-encrypted-backup',BACKUP_VERSION=1;
-const EXCLUDED_KEYS=['safety-inspection-gemini','hseye-pin-lock','hseye-device-salt','hseye-ref'];
+const EXCLUDED_KEYS=['safety-inspection-gemini','hseye-pin-lock','hseye-device-salt','hseye-ref','hseye-licence','hseye-account-session-v1'];
 /* Two paid plans: Basic 2 devices (same person), Professional 3.
    Legacy consultant converts to Professional (3). Demo: no licence devices. */
 const DEVICE_LIMITS={basic:2,pro:3,consultant:3,demo:0};
