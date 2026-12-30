@@ -65,7 +65,7 @@ const evt = () => { let p; return { waitUntil(x) { p = x; }, get done() { return
 store.set('old-cache-v1', new Map());
 let e = evt(); handlers.install(e); await e.done;
 ok(!sandbox._skipped, 'install does NOT skipWaiting automatically');
-const cacheName = [...store.keys()].find(k => k.includes('v98-top-menu-stable'));
+const cacheName = [...store.keys()].find(k => k.includes('v99-fixed-squares'));
 ok(!!cacheName && store.get(cacheName).size >= 20, 'precache populated >=20, got ' + (cacheName && store.get(cacheName).size));
 
 e = evt(); handlers.activate(e); await e.done;

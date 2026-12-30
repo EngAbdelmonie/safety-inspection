@@ -18,8 +18,8 @@ var css=[
 ".sp-bar{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:8px 10px;margin:0 0 10px}",
 ".sp-bar button{min-height:40px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;color:#0f2d5b;font-weight:800;padding:6px 14px}",
 ".sp-title{font-weight:900;color:#0f2d5b;flex:1;text-align:center}",
-".sp-index{display:flex!important;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-height:64px;gap:6px;margin:0 0 12px;padding:5px 8px;-webkit-overflow-scrolling:touch}",
-".sp-index button{flex:0 0 auto;white-space:nowrap;border:1px solid #e2e8f0;background:#fff;color:#0f2d5b;border-radius:99px;min-height:48px;text-align:center;padding:6px 12px;font-weight:800;font-size:13.5px;line-height:1.35}",
+".sp-index{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));overflow-x:hidden;overflow-y:auto;max-height:150px;gap:6px;margin:0 0 12px;padding:5px 8px;-webkit-overflow-scrolling:touch}",
+".sp-index button{white-space:normal;display:flex;align-items:center;justify-content:center;border:1px solid #e2e8f0;background:#fff;color:#0f2d5b;border-radius:12px;min-height:56px;text-align:center;padding:6px 8px;font-weight:800;font-size:13.5px;line-height:1.3}",
 ".sp-index button.on{background:#15803d;border-color:#15803d;color:#fff}",
 /* overview = reference home */
 ".bm-welcome{margin:4px 2px 12px}.bm-welcome h2{margin:0;font-size:28px;font-weight:900;color:#0f2d5b}.bm-welcome p{margin:2px 0 0;color:#64748b;font-size:16px}",
