@@ -41,6 +41,16 @@
       return { valid: true, body: body };
     } catch (e) { return { valid: false, reason: 'crypto' }; }
   }
+  /* Stable device id: salt only. Screen size / browser version used to
+     be mixed in, so the owner's computer looked like a new device after
+     a resize or browser update and kept asking for the number again. */
+  async function stableDeviceId() {
+    try {
+      var salt = localStorage.getItem('hseye-device-salt');
+      if (!salt) { salt = 'dev' + Date.now().toString(36) + Math.random().toString(36).slice(2); localStorage.setItem('hseye-device-salt', salt); }
+      return await sha256hex('hseye-device|' + salt);
+    } catch (e) { return 'fp-unknown-device'; }
+  }
   function sessionToken() {
     try { var s = JSON.parse(localStorage.getItem('hseye-account-session-v1') || 'null'); return s && s.token ? s.token : ''; }
     catch (e) { return ''; }
@@ -96,6 +106,24 @@
       return { ok: false, error: (r.data && r.data.error) || 'server' };
     } catch (e) { return { ok: false, error: 'offline' }; }
   }
+  /* Owner permanent licence already bound to his account: restore it on
+     this computer from the signed-in session, no number typed again. */
+  async function restoreOwner(deviceFp) {
+    try {
+      var r = await post('/auth/restore-owner', { deviceId: deviceFp, sessionToken: sessionToken() });
+      if (!(r.data && r.data.ok && r.data.ownerAccess)) return { ok: false, error: (r.data && r.data.error) || 'server' };
+      var o = r.data.ownerAccess;
+      var v = await verifyLease(o.lease, deviceFp);
+      if (!v.valid || !v.body.permanent) return { ok: false, error: 'lease_invalid' };
+      try {
+        var sess = JSON.parse(localStorage.getItem('hseye-account-session-v1') || 'null');
+        if (sess && r.data.linkedLicences) { sess.linkedLicences = r.data.linkedLicences; localStorage.setItem('hseye-account-session-v1', JSON.stringify(sess)); }
+      } catch (e) {}
+      return { ok: true, tier: o.tier, serial: o.serial, permanent: true, expiresAt: null,
+        deviceLimit: o.deviceLimit, accountEmail: o.accountEmail, lease: o.lease };
+    } catch (e) { return { ok: false, error: 'offline' }; }
+  }
   window.HSEyeActivation = { API: API, activateOnline: activateOnline,
-    checkOnline: checkOnline, verifyLease: verifyLease };
+    checkOnline: checkOnline, verifyLease: verifyLease,
+    stableDeviceId: stableDeviceId, restoreOwner: restoreOwner };
 })();

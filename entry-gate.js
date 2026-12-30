@@ -5,7 +5,12 @@
    Registration fix 2026-12-30: creating/signing into the account works
    on its own first (it still does not open the app); the activation
    number is then required to enter. Email/password fields always stay
-   visible so an old/expired session can never trap the engineer. */
+   visible so an old/expired session can never trap the engineer.
+   Owner order 2026-12-30 (night): the owner enters with NO activation
+   number on his computer. His permanent licence is already bound to
+   his account, so sign-in alone restores it on this device, and a
+   remembered permanent device opens directly even after the 30-day
+   account session ends. Customers are unchanged. */
 (function () {
   'use strict';
   var API = 'https://hseye-activation.abdelmoniemdarwish2020.workers.dev';
@@ -31,8 +36,34 @@
   }
   function entered() {
     var sess = read('hseye-account-session-v1'), rec = read('hseye-licence');
-    return sessionValid(sess) && leaseValid(rec) &&
-      (!rec.accountEmail || String(rec.accountEmail).toLowerCase() === String(sess.email).toLowerCase());
+    if (!leaseValid(rec)) return false;
+    var sameAccount = !rec.accountEmail || (sess && sess.email &&
+      String(rec.accountEmail).toLowerCase() === String(sess.email).toLowerCase());
+    if (!sameAccount) return false;
+    /* Owner permanent device: the signed device-bound lease is enough;
+       an ended 30-day account session must not ask him for the number. */
+    if (rec.permanent) return true;
+    return sessionValid(sess);
+  }
+  function saveOwnerRecord(o, deviceFp) {
+    var rec = { tier: o.tier || 'pro', issuedTier: o.tier || 'pro', serial: o.serial,
+      deviceFp: deviceFp, durationDays: 0, permanent: true,
+      deviceLimit: o.deviceLimit || 3, activatedAt: new Date().toISOString(),
+      expiresAt: null, lease: o.lease, accountEmail: o.accountEmail };
+    try { localStorage.setItem('hseye-licence', JSON.stringify(rec)); } catch (e) {}
+    return rec;
+  }
+  async function tryRestoreOwner() {
+    if (!window.HSEyeActivation || !window.HSEyeActivation.restoreOwner) return false;
+    var sess = read('hseye-account-session-v1');
+    if (!sessionValid(sess)) return false;
+    var fp = await window.HSEyeActivation.stableDeviceId();
+    var rec = read('hseye-licence');
+    if (rec && rec.permanent && rec.deviceFp === fp && leaseValid(rec)) return true;
+    var r = await window.HSEyeActivation.restoreOwner(fp);
+    if (!r.ok) return false;
+    saveOwnerRecord(r, fp);
+    return true;
   }
   var leaseVerified = false;
   async function verifyEnteredLease() {
@@ -42,6 +73,7 @@
     var v = await window.HSEyeActivation.verifyLease(rec.lease, rec.deviceFp);
     if (!v.valid) return false;
     var tier = rec.tier === 'consultant' ? 'pro' : rec.tier;
+    if (rec.permanent && !v.body.permanent) return false;
     return v.body.serial === rec.serial && v.body.tier === tier;
   }
   async function post(path, payload) {
@@ -85,6 +117,7 @@
       '<h1 style="margin:0 0 6px;font-size:24px">' + t('عين السلامة', 'HSEye') + '</h1>' +
       '<h2 style="margin:0 0 10px;font-size:19px">' + t('التسجيل وبوابة رقم التفعيل', 'Registration and activation number gate') + '</h2>' +
       '<p>' + t('الخطوة الأولى: أنشئ حسابك أو سجّل دخولك. الخطوة الثانية: حط رقم التفعيل الخاص بك واضغط دخول برقم التفعيل. إنشاء الحساب وحده لا يفتح التطبيق؛ يُربط رقمك بحسابك وأجهزتك المسجلة.', 'Step one: create your account or sign in. Step two: enter your personal activation number and press Enter with activation number. An account alone does not open the app; your number is linked to your account and registered devices.') + '</p>' +
+      '<p class="note">' + t('حساب المالك الدائم يدخل بالإيميل وكلمة السر فقط، من غير رقم تفعيل.', 'The permanent owner account signs in with email and password only, no activation number.') + '</p>' +
       (signed ? '<p><strong>' + t('مسجل الدخول: ', 'Signed in: ') + esc(signed.email) + '</strong><br>' +
         t('لو عايز حسابًا آخر اكتب بريده وكلمة سره هنا.', 'To use another account, enter its email and password here.') + '</p>' : '') +
       '<label>' + t('البريد الإلكتروني', 'Email') + '</label>' +
@@ -112,15 +145,18 @@
       return sess;
     }
     async function authenticate(authPath, email, pass) {
-      var r = await post(authPath, { email: email, password: pass });
-      if (r.data && r.data.ok) return { sess: saveSession(r.data), created: authPath === '/auth/register' };
+      var deviceId = window.HSEyeActivation ? await window.HSEyeActivation.stableDeviceId() : '';
+      var r = await post(authPath, { email: email, password: pass, deviceId: deviceId });
+      if (r.data && r.data.ok) return { sess: saveSession(r.data), created: authPath === '/auth/register',
+        ownerAccess: r.data.ownerAccess || null, deviceId: deviceId };
       var code = (r.data && r.data.error) || 'server';
       /* The common trap: the engineer already registered, then presses
          create again. If the password he typed is that account's, sign
          him in instead of leaving registration looking closed. */
       if (authPath === '/auth/register' && code === 'email_exists') {
-        var login = await post('/auth/login', { email: email, password: pass });
-        if (login.data && login.data.ok) return { sess: saveSession(login.data), created: false, existed: true };
+        var login = await post('/auth/login', { email: email, password: pass, deviceId: deviceId });
+        if (login.data && login.data.ok) return { sess: saveSession(login.data), created: false, existed: true,
+          ownerAccess: login.data.ownerAccess || null, deviceId: deviceId };
         throw { code: 'email_exists' };
       }
       throw { code: code };
@@ -134,7 +170,7 @@
       var btns = [document.getElementById('gateLogin'), document.getElementById('gateRegister')];
       btns.forEach(function (b) { if (b) b.disabled = true; });
       try {
-        var created = false, existed = false;
+        var created = false, existed = false, ownerAccess = null, ownerDeviceId = '';
         if (!canReuse) {
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw { code: 'invalid_email' };
           if (pass.length < 8) throw { code: 'weak_password' };
@@ -143,8 +179,21 @@
             : t('جارٍ تسجيل دخولك…', 'Signing you in…'), true);
           var auth = await authenticate(authPath, email, pass);
           sess = auth.sess; created = auth.created; existed = !!auth.existed;
+          ownerAccess = auth.ownerAccess; ownerDeviceId = auth.deviceId;
         }
         if (!code) {
+          /* Owner permanent account: sign-in alone opens, no number. */
+          if (ownerAccess && ownerAccess.lease) {
+            saveOwnerRecord(ownerAccess, ownerDeviceId);
+            status(t('أهلًا بيك يا عبدالمنعم. جارٍ فتح التطبيق من غير رقم تفعيل…', 'Welcome. Opening the app with no activation number…'), true);
+            setTimeout(function () { location.reload(); }, 400);
+            return;
+          }
+          if (canReuse && await tryRestoreOwner()) {
+            status(t('أهلًا بيك يا عبدالمنعم. جارٍ فتح التطبيق من غير رقم تفعيل…', 'Welcome. Opening the app with no activation number…'), true);
+            setTimeout(function () { location.reload(); }, 400);
+            return;
+          }
           btns.forEach(function (b) { if (b) b.disabled = false; });
           status(created
             ? t('تم إنشاء حسابك. دلوقتي حط رقم التفعيل الخاص بك واضغط دخول برقم التفعيل عشان التطبيق يفتح.', 'Your account was created. Now enter your personal activation number and press Enter with activation number to open the app.')
@@ -180,13 +229,25 @@
     var first = document.getElementById(signed ? 'gateCode' : 'gateEmail');
     if (first) setTimeout(function () { first.focus(); }, 100);
   }
-  window.HSEyeEntryGate = { entered: entered, mount: mount, verifyEnteredLease: verifyEnteredLease };
+  window.HSEyeEntryGate = { entered: entered, mount: mount, verifyEnteredLease: verifyEnteredLease, tryRestoreOwner: tryRestoreOwner };
   function boot() {
-    mount();
-    if (entered()) verifyEnteredLease().then(function (ok) {
-      leaseVerified = !!ok;
-      if (!ok) mount(true);
-    }).catch(function () { mount(true); });
+    if (entered()) {
+      verifyEnteredLease().then(function (ok) {
+        leaseVerified = !!ok;
+        if (ok) return;
+        /* Fingerprint changed / lease stale: owner session restores it
+           silently online; only then fall back to the gate. */
+        tryRestoreOwner().then(function (restored) {
+          if (restored) location.reload(); else mount(true);
+        }).catch(function () { mount(true); });
+      }).catch(function () { mount(true); });
+      return;
+    }
+    /* Signed-in owner on a new/cleared computer browser: restore the
+       permanent licence from his account before asking anything. */
+    tryRestoreOwner().then(function (restored) {
+      if (restored) location.reload(); else mount();
+    }).catch(function () { mount(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

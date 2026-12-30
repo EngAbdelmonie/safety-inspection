@@ -55,4 +55,8 @@ check('owner record permanent, no expiry, active in 2126',
  L.licenceStatus(acto.record,'fp-owner','2126-12-30T00:00:00Z').active&&
  L.licenceStatus(acto.record,'fp-owner','2126-12-30T00:00:00Z').permanent);
 check('permanent strings AR/EN present', !!L.I18N.ar.lic_ok_permanent&&!!L.I18N.en.lic_ok_permanent);
+const gateSrc=readFileSync(new URL('./entry-gate.js',import.meta.url),'utf8');
+const actSrc=readFileSync(new URL('./activation-online.js',import.meta.url),'utf8');
+check('owner permanent: entered without session/code, restore wired', gateSrc.includes('if (rec.permanent) return true')&&gateSrc.includes('tryRestoreOwner')&&actSrc.includes('/auth/restore-owner'));
+check('stable device id salt only, no screen/UA fingerprint', actSrc.includes("sha256hex('hseye-device|' + salt)")&&!indexHtml.includes('screen.width'));
 console.log(`\n${pass} PASS, ${fail} FAIL`); process.exit(fail?1:0);

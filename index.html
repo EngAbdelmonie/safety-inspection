@@ -1565,7 +1565,9 @@
   async function computeDeviceFp(){
     try{
       let salt=null; try{ salt=localStorage.getItem(SALT_LS); if(!salt){ salt=uid('dev')+Math.random().toString(36).slice(2); localStorage.setItem(SALT_LS,salt); } }catch(e){ salt='nosalt'; }
-      const raw=[navigator.userAgent||'',(window.screen?screen.width+'x'+screen.height:''),navigator.hardwareConcurrency||'',navigator.language||'',salt].join('|');
+      /* Stable salt only: screen/browser changes must not turn the same
+         computer into a new device that asks for the number again. */
+      const raw='hseye-device|'+salt;
       const h=await sha256Hex(new Blob([raw],{type:'text/plain'}));
       return h||('fp-'+salt);
     }catch(e){ return 'fp-unknown'; }
