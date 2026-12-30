@@ -45,4 +45,14 @@ import {readFileSync} from 'node:fs';
 const indexHtml=readFileSync(new URL('./index.html',import.meta.url),'utf8');
 check('CSP connect-src allows activation server',
  /connect-src[^"]*hseye-activation\.abdelmoniemdarwish2020\.workers\.dev/.test(indexHtml));
+// owner permanent code (durationDays 0) — customers stay annual/trial above
+const owner=makeCode('pro',Buffer.from('0a0b0c0d','hex'),{durationDays:0,deviceLimit:3});
+const vo=await L.verifyLicenceCode(owner);
+check('owner code verifies permanent pro 3 devices', vo.valid&&vo.permanent&&vo.durationDays===0&&vo.deviceLimit===3);
+const acto=await L.activateLicence(owner,'fp-owner','2026-12-30T00:00:00.000Z',null);
+check('owner record permanent, no expiry, active in 2126',
+ acto.ok&&acto.record.permanent&&acto.record.expiresAt===null&&
+ L.licenceStatus(acto.record,'fp-owner','2126-12-30T00:00:00Z').active&&
+ L.licenceStatus(acto.record,'fp-owner','2126-12-30T00:00:00Z').permanent);
+check('permanent strings AR/EN present', !!L.I18N.ar.lic_ok_permanent&&!!L.I18N.en.lic_ok_permanent);
 console.log(`\n${pass} PASS, ${fail} FAIL`); process.exit(fail?1:0);

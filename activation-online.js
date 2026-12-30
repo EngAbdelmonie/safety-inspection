@@ -73,7 +73,7 @@
           if (sess) { if (r.data.linkedLicences) sess.linkedLicences = r.data.linkedLicences; localStorage.setItem('hseye-account-session-v1', JSON.stringify(sess)); }
         } catch (e) {}
         return { ok: true, tier: r.data.tier, serial: r.data.serial, accountEmail: r.data.accountEmail,
-          expiresAt: r.data.expiresAt, lease: r.data.lease };
+          permanent: !!r.data.permanent, expiresAt: r.data.permanent ? null : r.data.expiresAt, lease: r.data.lease };
       }
       return { ok: false, error: (r.data && r.data.error) || 'server' };
     } catch (e) { return { ok: false, error: 'offline' }; }
@@ -91,7 +91,7 @@
           var sess = JSON.parse(localStorage.getItem('hseye-account-session-v1') || 'null');
           if (sess) { if (r.data.linkedLicences) sess.linkedLicences = r.data.linkedLicences; localStorage.setItem('hseye-account-session-v1', JSON.stringify(sess)); }
         } catch (e) {}
-        return { ok: true, lease: r.data.lease, expiresAt: r.data.expiresAt };
+        return { ok: true, lease: r.data.lease, permanent: !!r.data.permanent, expiresAt: r.data.permanent ? null : r.data.expiresAt };
       }
       return { ok: false, error: (r.data && r.data.error) || 'server' };
     } catch (e) { return { ok: false, error: 'offline' }; }

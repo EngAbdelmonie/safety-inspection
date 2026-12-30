@@ -18,7 +18,7 @@
     try {
       var body = JSON.parse(atob(rec.lease.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
       if (Date.now() > body.exp * 1000) return false;
-      if (rec.expiresAt && Date.now() > new Date(rec.expiresAt).getTime()) return false;
+      if (!rec.permanent && rec.expiresAt && Date.now() > new Date(rec.expiresAt).getTime()) return false;
       return true;
     } catch (e) { return false; }
   }

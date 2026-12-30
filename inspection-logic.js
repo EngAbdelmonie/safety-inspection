@@ -323,6 +323,28 @@
   }
 
   const TOTAL_ITEMS = CATEGORIES.reduce((n, c) => n + c.items.length, 0);
+
+  /* نطاق التفتيش (مالك 2026-12-30): المهندس يختار المجالات اللي هيفتشها بس
+     (سقالات فقط / أعمال رفع فقط / أي مجموعة) فتطلع النتيجة والتقرير والتحذير
+     على بنودها هي بس، مش على الـ180 كلهم. scope=null يعني الكل (توافق قديم)،
+     ومصفوفة معرّفات تعني المجالات دي فقط بترتيب القائمة. إجابات المجالات
+     خارج النطاق محفوظة كما هي (صفر حذف) وتعود عند توسيع النطاق. */
+  function scopedCategories(scope) {
+    if (!Array.isArray(scope)) return CATEGORIES.slice();
+    const wanted = new Set(scope);
+    return CATEGORIES.filter(c => wanted.has(c.id));
+  }
+  function normalizeScope(scope) {
+    if (!Array.isArray(scope)) return null;
+    const ids = scopedCategories(scope).map(c => c.id);
+    return ids.length === CATEGORIES.length ? null : ids;
+  }
+  function scopeLabel(scope, lang) {
+    const cats = scopedCategories(scope);
+    if (cats.length === CATEGORIES.length) return lang2(lang) === 'en' ? 'All sections' : 'كل الأقسام';
+    if (cats.length === 0) return lang2(lang) === 'en' ? 'None selected' : 'لا شيء مختار';
+    return cats.map(c => catName(c, lang)).join(lang2(lang) === 'en' ? ', ' : '، ');
+  }
   const PRIORITIES = ['عالية', 'متوسطة', 'منخفضة'];
   const PRIORITY_EN = { 'عالية': 'High', 'متوسطة': 'Medium', 'منخفضة': 'Low' };
 
@@ -331,9 +353,11 @@
   function itemText(cat, i, lang) { return lang2(lang) === 'en' ? ((cat.itemsEn && cat.itemsEn[i]) || cat.items[i]) : cat.items[i]; }
   function priorityLabel(p, lang) { return lang2(lang) === 'en' ? (PRIORITY_EN[p] || '—') : (p || '—'); }
 
-  function computeScore(answers) {
+  function computeScore(answers, scope) {
+    answers = answers || {};
+    const cats = scopedCategories(scope);
     let applicable = 0, compliant = 0, answered = 0;
-    for (const cat of CATEGORIES) {
+    for (const cat of cats) {
       for (let i = 0; i < cat.items.length; i++) {
         const v = answers[cat.id + ':' + i];
         if (v) answered++;
@@ -342,11 +366,14 @@
       }
     }
     const percent = applicable === 0 ? null : Math.round((compliant / applicable) * 100);
-    return { applicable, compliant, nonCompliant: applicable - compliant, percent, answered, total: TOTAL_ITEMS, complete: answered === TOTAL_ITEMS };
+    const total = cats.reduce((n, c) => n + c.items.length, 0);
+    return { applicable, compliant, nonCompliant: applicable - compliant, percent, answered, total,
+      complete: total > 0 && answered === total, scope: normalizeScope(scope) };
   }
 
-  function computeCategoryScores(answers) {
-    return CATEGORIES.map(cat => {
+  function computeCategoryScores(answers, scope) {
+    answers = answers || {};
+    return scopedCategories(scope).map(cat => {
       let applicable = 0, compliant = 0, answered = 0;
       cat.items.forEach((_, i) => {
         const v = answers[cat.id + ':' + i];
@@ -363,9 +390,9 @@
      قرار السلامة: «الكل مطابق» يملأ البنود غير المقيّمة فقط ولا يكتب فوق أي
      تقييم قائم أبدًا — «غير مطابق»/«لا ينطبق» قرار مهندس موثق بإجراء تصحيحي،
      ومسحه بضغطة جماعية يفقد سجل الخطر. من صحّح بندًا يغيّره بنفسه من البند. */
-  function categoryCompletion(answers) {
+  function categoryCompletion(answers, scope) {
     answers = answers || {};
-    return CATEGORIES.map(cat => {
+    return scopedCategories(scope).map(cat => {
       let answered = 0, compliant = 0, nonCompliant = 0, na = 0;
       cat.items.forEach((_, i) => {
         const v = answers[cat.id + ':' + i];
@@ -445,9 +472,10 @@
     return 'high';
   }
 
-  function missingActions(answers, actions) {
+  function missingActions(answers, actions, scope) {
+    answers = answers || {};
     const missing = [];
-    for (const cat of CATEGORIES) cat.items.forEach((item, i) => {
+    for (const cat of scopedCategories(scope)) cat.items.forEach((item, i) => {
       const k = cat.id + ':' + i;
       if (answers[k] === 'no' && !(actions && actions[k] && actions[k].action && actions[k].action.trim())) missing.push({ key: k, category: cat.name, categoryEn: cat.nameEn, item, itemEn: cat.itemsEn ? cat.itemsEn[i] : item });
     });
@@ -773,8 +801,9 @@
     if (bytes[0] === 2 && bytes.length === 73) {
       const durationDays = (bytes[6] << 8) | bytes[7];
       const deviceLimit = bytes[8];
-      if (!(durationDays >= 1 && durationDays <= 3660) || !(deviceLimit >= 1 && deviceLimit <= 10)) return null;
-      return { tier, effectiveTier: normalizeTier(tier), serial, durationDays, deviceLimit,
+      // durationDays 0 = permanent owner licence (signed by owner key only).
+      if (!((durationDays === 0 || (durationDays >= 1 && durationDays <= 3660))) || !(deviceLimit >= 1 && deviceLimit <= 10)) return null;
+      return { tier, effectiveTier: normalizeTier(tier), serial, durationDays, permanent: durationDays === 0, deviceLimit,
         payload: bytes.slice(0, 9), signature: bytes.slice(9, 73) };
     }
     return null;
@@ -796,7 +825,7 @@
     try {
       const key = await licencePublicKey();
       const ok = await globalThis.crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, p.signature, p.payload);
-      return ok ? { valid: true, tier: p.tier, effectiveTier: p.effectiveTier, serial: p.serial, durationDays: p.durationDays, deviceLimit: p.deviceLimit } : { valid: false, reason: 'signature' };
+      return ok ? { valid: true, tier: p.tier, effectiveTier: p.effectiveTier, serial: p.serial, durationDays: p.durationDays, permanent: !!p.permanent, deviceLimit: p.deviceLimit } : { valid: false, reason: 'signature' };
     } catch (e) { return { valid: false, reason: 'crypto' }; }
   }
   async function activateLicence(code, deviceFp, nowISO, existing) {
@@ -806,19 +835,20 @@
       return { ok: false, error: 'device' };
     }
     const activatedAt = nowISO || new Date().toISOString();
-    const durationDays = v.durationDays || 365;
-    const exp = new Date(new Date(activatedAt).getTime() + durationDays * 86400000);
+    const permanent = !!v.permanent;
+    const durationDays = permanent ? 0 : (v.durationDays || 365);
+    const exp = permanent ? null : new Date(new Date(activatedAt).getTime() + durationDays * 86400000);
     return { ok: true, record: { tier: v.effectiveTier, issuedTier: v.tier, serial: v.serial, deviceFp: deviceFp || null,
-      durationDays, deviceLimit: v.deviceLimit || (v.effectiveTier === 'basic' ? 2 : 3),
-      activatedAt, expiresAt: exp.toISOString() } };
+      durationDays, permanent, deviceLimit: v.deviceLimit || (v.effectiveTier === 'basic' ? 2 : 3),
+      activatedAt, expiresAt: exp ? exp.toISOString() : null } };
   }
   function licenceStatus(record, deviceFp, nowISO) {
     if (!record || !record.tier || !LICENCE_TIERS[record.tier]) return { active: false, tier: 'demo', reason: 'none' };
     const effectiveTier = normalizeTier(record.tier);
     if (record.deviceFp && deviceFp && record.deviceFp !== deviceFp) return { active: false, tier: 'demo', reason: 'device', savedTier: effectiveTier, issuedTier: record.tier, expiresAt: record.expiresAt || null };
     const now = new Date(nowISO || new Date().toISOString()).getTime();
-    if (record.expiresAt && !isNaN(now) && now > new Date(record.expiresAt).getTime()) return { active: false, tier: 'demo', reason: 'expired', savedTier: effectiveTier, issuedTier: record.tier, expiresAt: record.expiresAt };
-    return { active: true, tier: effectiveTier, issuedTier: record.tier, reason: 'active', expiresAt: record.expiresAt || null };
+    if (!record.permanent && record.expiresAt && !isNaN(now) && now > new Date(record.expiresAt).getTime()) return { active: false, tier: 'demo', reason: 'expired', savedTier: effectiveTier, issuedTier: record.tier, expiresAt: record.expiresAt };
+    return { active: true, tier: effectiveTier, issuedTier: record.tier, reason: 'active', permanent: !!record.permanent, expiresAt: record.permanent ? null : (record.expiresAt || null) };
   }
   /* Basic: daily inspection + name/logo/signature + own forms up to 5 +
      3 projects + 2 devices for the same person; no AI, no advanced
@@ -863,9 +893,10 @@
     const en = lang2(lang) === 'en';
     opts = opts || {};
     actions = actions || {};
-    const s = computeScore(answers);
+    const scopeCats = scopedCategories(opts.scope);
+    const s = computeScore(answers, opts.scope);
     const risk = riskLevel(s.percent, s.nonCompliant, en ? 'en' : 'ar');
-    const cats = computeCategoryScores(answers);
+    const cats = computeCategoryScores(answers, opts.scope);
     const out = [];
     if (en) {
       if (opts.companyName) out.push(String(opts.companyName));
@@ -874,6 +905,7 @@
       out.push('Site / Project: ' + (info.site || '—'));
       out.push('Date: ' + (info.date || '—'));
       out.push('Inspector: ' + (info.inspector || '—'));
+      out.push('Inspection scope: ' + scopeLabel(opts.scope, 'en') + ' (' + s.total + ' items)');
       out.push('');
       out.push('Score: ' + (s.percent === null ? 'No items assessed yet' : s.percent + '%') +
         ' — Compliant items: ' + s.compliant + ' of ' + s.applicable + ', Non-compliant: ' + s.nonCompliant +
@@ -885,7 +917,7 @@
       out.push('');
       out.push('Non-compliant items & corrective action plan:');
       let any = false;
-      for (const cat of CATEGORIES) {
+      for (const cat of scopeCats) {
         for (let i = 0; i < cat.items.length; i++) {
           const k = cat.id + ':' + i;
           if (answers[k] === 'no') {
@@ -903,7 +935,7 @@
       if (!any) out.push('- None');
       out.push('');
       out.push('Details by section:');
-      for (const cat of CATEGORIES) {
+      for (const cat of scopeCats) {
         out.push('[' + cat.nameEn + ']');
         for (let i = 0; i < cat.items.length; i++) {
           const v = answers[cat.id + ':' + i];
@@ -924,6 +956,7 @@
     out.push('الموقع: ' + (info.site || '—'));
     out.push('التاريخ: ' + (info.date || '—'));
     out.push('المفتش: ' + (info.inspector || '—'));
+    out.push('نطاق التفتيش: ' + scopeLabel(opts.scope, 'ar') + ' (' + s.total + ' بندًا)');
     out.push('');
     out.push('النتيجة: ' + (s.percent === null ? 'لا بنود مقيمة بعد' : s.percent + '%') +
       ' — بنود مطابقة: ' + s.compliant + ' من ' + s.applicable + '، غير مطابقة: ' + s.nonCompliant +
@@ -935,7 +968,7 @@
     out.push('');
     out.push('البنود غير المطابقة وخطة التصحيح:');
     let any = false;
-    for (const cat of CATEGORIES) {
+    for (const cat of scopeCats) {
       for (let i = 0; i < cat.items.length; i++) {
         const k = cat.id + ':' + i;
         if (answers[k] === 'no') {
@@ -953,7 +986,7 @@
     if (!any) out.push('- لا شيء');
     out.push('');
     out.push('التفاصيل حسب القسم:');
-    for (const cat of CATEGORIES) {
+    for (const cat of scopeCats) {
       out.push('[' + cat.name + ']');
       for (let i = 0; i < cat.items.length; i++) {
         const v = answers[cat.id + ':' + i];
@@ -981,9 +1014,10 @@
   function buildReportHtml(info, answers, notes, actions, records, nowISO, lang, opts) {
     const en = lang2(lang) === 'en';
     opts = opts || {}; actions = actions || {}; info = info || {}; answers = answers || {};
-    const s = computeScore(answers);
+    const scopeCats = scopedCategories(opts.scope);
+    const s = computeScore(answers, opts.scope);
     const risk = riskLevel(s.percent, s.nonCompliant, en ? 'en' : 'ar');
-    const cats = computeCategoryScores(answers);
+    const cats = computeCategoryScores(answers, opts.scope);
     const t = en ? {
       brand: 'HSEye', tag: 'The safety engineer\u2019s eye on site — capture it, document it, close it.',
       stamp: 'DEMO — HSEye Demo', title: 'Site Safety Inspection Report',
@@ -1050,6 +1084,8 @@
       [t.status, s.complete ? t.complete : t.incomplete], [t.rev, '1']
     ];
     if (opts.companyName) meta.unshift([t.company, opts.companyName]);
+    meta.splice(meta.length - 2, 0, [en ? 'Inspection scope' : 'نطاق التفتيش',
+      scopeLabel(opts.scope, en ? 'en' : 'ar') + ' (' + s.total + (en ? ' items' : ' بندًا') + ')']);
     let h = '<div class="rpt" dir="' + (en ? 'ltr' : 'rtl') + '">';
     h += '<div class="rpt-head"><img class="rpt-logo" src="logo-full-2026.svg" alt="">' +
       '<div class="rpt-brandwrap"><div class="rpt-brand">' + escHtml(t.brand) + '</div>' +
@@ -1075,7 +1111,7 @@
         '</td></tr>').join('') + '</tbody></table>';
     h += '<h3 class="rpt-h">' + escHtml(t.findings) + '</h3>';
     let obs = 0;
-    for (const cat of CATEGORIES) {
+    for (const cat of scopeCats) {
       for (let i = 0; i < cat.items.length; i++) {
         const k = cat.id + ':' + i;
         if (answers[k] !== 'no') continue;
@@ -1097,7 +1133,7 @@
     }
     if (!obs) h += '<p class="rpt-p">' + escHtml(t.none) + '</p>';
     h += '<h3 class="rpt-h">' + escHtml(t.details) + '</h3>';
-    for (const cat of CATEGORIES) {
+    for (const cat of scopeCats) {
       h += '<h4 class="rpt-cat">' + escHtml(en ? cat.nameEn : cat.name) + '</h4>' +
         '<table class="rpt-table"><thead><tr><th>' + escHtml(t.item) + '</th><th>' + escHtml(t.verdict) +
         '</th></tr></thead><tbody>';
@@ -1210,7 +1246,7 @@
       m_demo: 'تعبئة تجريبية للمعاينة', m_print: 'طباعة / حفظ PDF', m_download: 'تنزيل Word', m_clear: 'مسح الكل والبدء من جديد',
       ov_data_title: 'بيانات التفتيش', ov_site: 'الموقع / المشروع', ov_date: 'التاريخ', ov_inspector: 'اسم المفتش',
       ov_score_title: 'نتيجة التفتيش', cnt_answered: 'بنود مقيّمة', cnt_obs_open: 'ملاحظات مفتوحة', cnt_violations: 'مخالفات',
-      progress_text: '{a} / {t} بندًا تم تقييمه', saved_local: 'تم الحفظ تلقائيًا على جهازك ✓',
+      progress_text: 'قيّمت {a} من {t} بند في النطاق المختار', score_explain: 'النسبة = {ok} مطابق ÷ {app} منطبق (مطابق + {bad} غير مطابق). «لا ينطبق» وغير المقيّم لا يدخلان النسبة. التقدم {a}/{t} يعني ما قيّمته من بنود النطاق المختار فقط.', score_explain_none: 'لا نسبة بعد: قيّم بندًا واحدًا على الأقل «مطابق» أو «غير مطابق» في النطاق المختار وستظهر النسبة وشرحها هنا.', overdue_cancel_hint: 'لإلغاء أي إجراء متأخر نهائيًا: اضغط زر الإلغاء الأحمر داخل بطاقته بالأسفل، وسيختفي من المتأخرات فورًا بعد التأكيد. الإغلاق يكون بزر الإغلاق بصورة «بعد» الموثقة.', saved_local: 'تم الحفظ تلقائيًا على جهازك ✓',
       ov_disclaimer: 'أداة مساعدة للتوثيق والتدريب — لا تحل محل نظام صاحب العمل ولا اعتماد مهندس سلامة مختص. بياناتك وصورك تُحفظ في جهازك فقط، وتعمل دون اتصال بعد أول فتح (تحليل الذكاء الاصطناعي يحتاج اتصالًا ومفتاحًا خاصًا بك).',
       btn_start_inspect: 'ابدأ الفحص', btn_go_camera: 'الكاميرا والرصد',
       today_title: 'اليوم في الموقع', ctx_no_site: 'لم يُدخل الموقع بعد — اضغط لإدخال بيانات التفتيش',
@@ -1223,6 +1259,9 @@
       rec_summary: 'رصد الكاميرا: {o} ملاحظة و{v} مخالفة{esc} — التفاصيل في شاشة «الإجراءات».', rec_summary_esc: ' (منها {n} مصعّدة لتأخر التصحيح)',
       ans_ok: 'مطابق', ans_no: 'غير مطابق', ans_na: 'لا ينطبق',
       cat_index_label: 'فهرس مجالات الفحص', chip_completion: '{a} من {t} بندًا مقيّمًا',
+      scope_title: 'بنود التفتيش اللي هتفتشها', scope_note: 'اختار المجالات اللي عايزها بس — سقالات بس أو أعمال رفع بس أو أي مجموعة — والنتيجة والتقرير هيطلعوا على بنودها هي بس، مش على الكل. إجاباتك بره الاختيار محفوظة وترجع لو وسّعت الاختيار.',
+      scope_all: 'الكل (180 بندًا)', scope_only: '{cat} بس', scope_summary: 'النطاق الحالي: {cats} — {n} بندًا',
+      scope_none: 'اختار مجال واحد على الأقل عشان يظهر التفتيش.',
       all_ok_btn: 'الكل مطابق', all_ok_title: 'تأكيد: الكل مطابق — {cat}',
       all_ok_body: 'سيُقيَّم {n} بندًا غير مقيّم في هذا المجال «مطابق».',
       all_ok_preserve: 'تقييماتك القائمة ({m}) لن تُمسّ — ومنها {k} «غير مطابق» و{j} «لا ينطبق» تبقى كما هي. من صحّحتَه بنفسك غيّره من البند نفسه.',
@@ -1255,7 +1294,7 @@
       type_observation: 'ملاحظة', type_violation: 'مخالفة',
       rc_item: 'البند', rc_observed: 'رُصدت', rc_due: 'مهلة التصحيح حتى', rc_immediate: 'خطر مباشر فوري', rc_responsible: 'المسؤول', rc_source: 'المصدر', rc_hash: 'بصمة صورة الرصد', rc_closed: 'أُغلقت', rc_after_hash: 'بصمة صورة «بعد»', rc_loc: 'موقع الرصد',
       src_manual: 'يدوي من المهندس', src_ai: 'ذكاء اصطناعي — معتمد من المهندس',
-      btn_start_corr: 'بدء التصحيح', btn_close_after: 'إغلاق بصورة «بعد» موثقة', btn_delete_rec: 'حذف السجل',
+      btn_start_corr: 'بدء التصحيح', btn_close_after: 'إغلاق بصورة «بعد» موثقة', btn_delete_rec: 'إلغاء هذا السجل نهائيًا', btn_open_item: 'فتح البند', btn_cancel_action: 'إلغاء هذا الإجراء',
       st_documenting_photo: 'جارٍ توثيق الصورة (الموقع + الختم + البصمة)…', st_frame_saved: 'تم حفظ لقطة موثقة ✓ — الوقت: {t} · الموقع: {l}', st_frame_saved_hash: ' · البصمة: {h}…', st_frame_saved_nohash: ' · البصمة: غير متاحة في هذا المتصفح',
       st_photo_fail: 'تعذّر توثيق الصورة: {e}', st_live_unsupported: 'هذا المتصفح لا يدعم التسجيل المباشر (MediaRecorder). استخدم «رفع فيديو مسجل» بكاميرا الجوال بدلًا منه.',
       st_recording: 'الجولة جارية — لفّ بالموقع وصوّر الأخطار، ثم اضغط «إيقاف الجولة». تُلتقط لقطة موثقة من البث الحي كل ٣ ثوانٍ تقريبًا أثناء الجولة نفسها وتُحفظ فورًا — لا تعتمد على فكّ ملف الفيديو.',
@@ -1275,7 +1314,7 @@
       st_ai_no_frames: 'لا لقطات لتحليلها بعد.', st_sugg_empty_desc: 'وصف الاقتراح فارغ — عدّله أو ارفضه.', st_ai_approved: 'تم الاعتماد ✓ — أُضيف السجل إلى قائمة {l}.',
       st_key_saved: 'تم حفظ المفتاح على هذا الجهاز فقط ✓', st_key_removed: 'تمت إزالة المفتاح من الجهاز.',
       st_after_documenting: 'جارٍ توثيق صورة «بعد»…', st_closed_ok: 'تم إغلاق السجل بصورة «بعد» موثقة ✓', st_close_fail: 'تعذّر الإغلاق: {e}',
-      confirm_delete_frame: 'حذف هذه اللقطة الموثقة نهائيًا؟', confirm_delete_record: 'حذف هذا السجل نهائيًا؟',
+      confirm_delete_frame: 'حذف هذه اللقطة الموثقة نهائيًا؟', confirm_delete_record: 'إلغاء هذا السجل نهائيًا؟ سيختفي من الإجراءات والمتأخرات فورًا ولا يمكن التراجع.', confirm_cancel_action: 'إلغاء هذا الإجراء نهائيًا؟ سيختفي من الإجراءات والمتأخرات ويرجع البند بلا تقييم.',
       confirm_clear: 'مسح كل بيانات التفتيش واللقطات والسجلات والبدء من جديد؟ (مفتاح الذكاء الاصطناعي وقفل PIN يبقيان كما هما)',
       stamp_brand: 'توثيق عين السلامة HSEye', stamp_location: 'الموقع', stamp_location_na: 'الموقع: غير متاح', stamp_video: 'لقطة فيديو عند الثانية {n}',
       demo_site: 'موقع تجريبي — برج سكني (بيانات وهمية)', demo_inspector: 'مفتش تجريبي',
@@ -1314,6 +1353,9 @@
       lic_features_text: 'تجريبية محدودة بالرابط وحده: فحص يومي وكاميرا وإجراءات وتقرير مختوم، 10 سجلات ومشروع واحد، والوحدات المتقدمة والمستندات والذكاء مقفولة. الكامل بكود تفعيل موقّع خاص بك مرتبط بمدة وأجهزة (مدرب تجريبي: احترافي 30 يومًا جهاز واحد)، وبياناتك لا تُحذف. · الأساسية: فحص يومي وتقارير نظيفة بلا ختم، واسم وشعار وتوقيع، ونماذجك حتى 5، و3 مشروعات، وجهازان لنفس الشخص؛ بلا ذكاء اصطناعي ولا وحدات متقدمة ولا تحليلات، وبياناتك القديمة تبقى للقراءة والتصدير. · الاحترافية: كل شيء بلا حدود الباقة الأساسية، شامل الذكاء الاصطناعي والوحدات المتقدمة والتحليلات، و3 أجهزة. أكواد الاستشارية القديمة تتحول تلقائيًا إلى الاحترافية. مدة التفعيل وعدد الأجهزة داخل الكود الموقّع نفسه: المشتري سنة، والتجريبي للمدرب 30 يومًا. الأسعار السنوية: مصر الأساسية 1,499 جنيه والاحترافية 3,900 جنيه؛ السعودية والخليج 249 و899 ريال؛ العالم 69 و249 دولار.',
       lic_activating: 'جارٍ التحقق من توقيع الكود…',
       lic_ok: 'تم التفعيل بنجاح ✓ — فئة {tier} صالحة حتى {date}.',
+      lic_status_permanent: 'الحالة الحالية: فئة {tier} — مفتوحة دائمًا على هذا الجهاز بلا تاريخ انتهاء.',
+      lic_overview_permanent: 'الفئة: {tier} · مفتوحة دائمًا بلا انتهاء',
+      lic_ok_permanent: 'تم التفعيل بنجاح ✓ — فئة {tier} مفتوحة دائمًا بلا تاريخ انتهاء.',
       lic_err_invalid: 'الكود غير صحيح أو مزوّر أو ناقص — انسخ الكود كاملًا كما وصلك وحاول مجددًا. لم يتم أي تفعيل.',
       lic_err_device: 'هذا الكود مفعّل على جهاز آخر. تواصل مع المالك لنقل التفعيل.',
       lic_demo_limit: 'وصلت لحد النسخة التجريبية: 10 سجلات رصد كحد أقصى. فعّل ترخيصًا من «المزيد ← الترخيص» لإضافة المزيد.',
@@ -1333,7 +1375,7 @@
       m_demo: 'Fill demo data (preview)', m_print: 'Print / Save PDF', m_download: 'Download Word', m_clear: 'Clear all & start over',
       ov_data_title: 'Inspection details', ov_site: 'Site / Project', ov_date: 'Date', ov_inspector: 'Inspector name',
       ov_score_title: 'Inspection score', cnt_answered: 'Items assessed', cnt_obs_open: 'Open observations', cnt_violations: 'Violations',
-      progress_text: '{a} / {t} items assessed', saved_local: 'Saved automatically on your device ✓',
+      progress_text: 'Assessed {a} of {t} items in the selected scope', score_explain: 'Score = {ok} compliant / {app} applicable (compliant + {bad} non-compliant). Not-applicable and unassessed items are excluded. Progress {a}/{t} is what you assessed within the selected scope only.', score_explain_none: 'No score yet: assess at least one item compliant or non-compliant in the selected scope and the score with its explanation will appear here.', overdue_cancel_hint: 'To cancel any overdue action permanently, press the red cancel button inside its card below; after confirmation it leaves Overdue at once. Closing uses the documented after-photo close button.', saved_local: 'Saved automatically on your device ✓',
       ov_disclaimer: 'An assistive tool for documentation and training — it does not replace the employer\u2019s safety system or the approval of a competent safety engineer. Your data and photos stay on your device only, and it works offline after the first open (AI analysis needs a connection and your own key).',
       btn_start_inspect: 'Start inspection', btn_go_camera: 'Camera & Monitoring',
       today_title: 'Today on site', ctx_no_site: 'No site entered yet — tap to add inspection details',
@@ -1346,6 +1388,9 @@
       rec_summary: 'Camera monitoring: {o} observations and {v} violations{esc} — details on the “Actions” screen.', rec_summary_esc: ' ({n} escalated for overdue correction)',
       ans_ok: 'Compliant', ans_no: 'Non-compliant', ans_na: 'N/A',
       cat_index_label: 'Inspection category index', chip_completion: '{a} of {t} items assessed',
+      scope_title: 'Sections you will inspect', scope_note: 'Pick only the sections you want — scaffolding only, lifting only, or any set — and the score and report will cover those items only, not everything. Answers outside the selection are kept and return if you widen it.',
+      scope_all: 'All (180 items)', scope_only: '{cat} only', scope_summary: 'Current scope: {cats} — {n} items',
+      scope_none: 'Pick at least one section to show the inspection.',
       all_ok_btn: 'All compliant', all_ok_title: 'Confirm: all compliant — {cat}',
       all_ok_body: '{n} unassessed item(s) in this category will be marked “Compliant”.',
       all_ok_preserve: 'Your existing assessments ({m}) will not be touched — including {k} “Non-compliant” and {j} “N/A”, which stay as they are. Change a corrected item on the item itself.',
@@ -1378,7 +1423,7 @@
       type_observation: 'Observation', type_violation: 'Violation',
       rc_item: 'Item', rc_observed: 'Detected', rc_due: 'Correction deadline', rc_immediate: 'Immediate direct danger', rc_responsible: 'Responsible', rc_source: 'Source', rc_hash: 'Capture photo fingerprint', rc_closed: 'Closed', rc_after_hash: '“After” photo fingerprint', rc_loc: 'Capture location',
       src_manual: 'Manual by the engineer', src_ai: 'AI — approved by the engineer',
-      btn_start_corr: 'Start correction', btn_close_after: 'Close with documented “after” photo', btn_delete_rec: 'Delete record',
+      btn_start_corr: 'Start correction', btn_close_after: 'Close with documented “after” photo', btn_delete_rec: 'Cancel this record permanently', btn_open_item: 'Open item', btn_cancel_action: 'Cancel this action',
       st_documenting_photo: 'Documenting the photo (location + stamp + fingerprint)…', st_frame_saved: 'Documented frame saved ✓ — Time: {t} · Location: {l}', st_frame_saved_hash: ' · Fingerprint: {h}…', st_frame_saved_nohash: ' · Fingerprint: unavailable in this browser',
       st_photo_fail: 'Could not document the photo: {e}', st_live_unsupported: 'This browser does not support live recording (MediaRecorder). Use “Upload recorded video” with the phone camera instead.',
       st_recording: 'Tour in progress — walk the site and film the hazards, then press “Stop tour”. A documented frame is captured from the live stream roughly every 3 seconds during the tour itself and saved immediately — it never depends on decoding the video file.',
@@ -1398,7 +1443,7 @@
       st_ai_no_frames: 'No frames to analyze yet.', st_sugg_empty_desc: 'The suggestion description is empty — edit it or reject it.', st_ai_approved: 'Approved ✓ — the record was added to the {l} list.',
       st_key_saved: 'Key saved on this device only ✓', st_key_removed: 'Key removed from this device.',
       st_after_documenting: 'Documenting the “after” photo…', st_closed_ok: 'Record closed with a documented “after” photo ✓', st_close_fail: 'Could not close: {e}',
-      confirm_delete_frame: 'Permanently delete this documented frame?', confirm_delete_record: 'Permanently delete this record?',
+      confirm_delete_frame: 'Permanently delete this documented frame?', confirm_delete_record: 'Permanently cancel this record? It will leave Actions and Overdue at once and cannot be undone.', confirm_cancel_action: 'Permanently cancel this action? It will leave Actions and Overdue, and the item returns to unrated.',
       confirm_clear: 'Clear all inspection data, frames and records and start over? (The AI key and PIN lock stay as they are)',
       stamp_brand: 'HSEye — documented capture', stamp_location: 'Location', stamp_location_na: 'Location: Unavailable', stamp_video: 'Video frame at second {n}',
       demo_site: 'Demo site — Residential tower (fictitious data)', demo_inspector: 'Demo inspector',
@@ -1437,6 +1482,9 @@
       lic_features_text: 'Limited demo from the link alone: daily inspection, camera, actions and a stamped report, 10 records and one project, with advanced modules, documents and AI locked. The full version needs your own signed activation code tied to a duration and device limit (trainer trial: Professional 30 days, 1 device); your data is never deleted. · Basic: daily inspection and clean unstamped reports, name/logo/signature, up to 5 of your own forms, 3 projects and 2 devices for the same person; no AI, advanced modules or analytics, and older data stays readable and exportable. · Professional: everything with no Basic limits, including AI, advanced modules and analytics, on 3 devices. Legacy Consultant codes convert automatically to Professional. Duration and device limit are inside the signed code itself: one year for buyers, 30 days for a trainer trial. Annual prices: Egypt Basic EGP 1,499 and Professional EGP 3,900; Saudi/Gulf SAR 249 and 899; World USD 69 and 249.',
       lic_activating: 'Verifying the code signature…',
       lic_ok: 'Activated successfully ✓ — {tier} plan, valid until {date}.',
+      lic_status_permanent: 'Current status: {tier} plan — permanently open on this device with no expiry date.',
+      lic_overview_permanent: 'Plan: {tier} · permanently open, no expiry',
+      lic_ok_permanent: 'Activated successfully ✓ — {tier} plan, permanently open with no expiry date.',
       lic_err_invalid: 'The code is incorrect, forged or incomplete — copy the code exactly as received and try again. Nothing was activated.',
       lic_err_device: 'This code is already activated on another device. Contact the owner to transfer the activation.',
       lic_demo_limit: 'You reached the Demo limit: a maximum of 10 monitoring records. Activate a licence via “More → Licence” to add more.',
@@ -1451,7 +1499,7 @@
     }
   };
 
-  return { CATEGORIES, TOTAL_ITEMS, PRIORITIES, PRIORITY_EN, computeScore, computeCategoryScores, categoryCompletion, planMarkAllCompliant, applyMarkAllCompliant, riskLevel, riskBand, missingActions, buildReport, buildReportHtml,
+  return { CATEGORIES, TOTAL_ITEMS, scopedCategories, normalizeScope, scopeLabel, PRIORITIES, PRIORITY_EN, computeScore, computeCategoryScores, categoryCompletion, planMarkAllCompliant, applyMarkAllCompliant, riskLevel, riskBand, missingActions, buildReport, buildReportHtml,
     SEVERITIES, SEVERITY_EN, DEADLINE_HOURS, RECORD_STATUSES, STATUS_EN, allItems, itemByKey, deadlineFor, createRecordFromFinding,
     refreshRecord, refreshRecords, setRecordStatus, closeRecord, summarizeRecords, groupActions, attentionItems, parseAiFindings, buildObservationReport,
     catName, itemText, priorityLabel, severityLabel, statusLabel, recordTypeLabel, I18N,

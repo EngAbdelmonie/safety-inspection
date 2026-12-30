@@ -42,10 +42,12 @@
   nav.tabs button svg{width:21px;height:21px}
   nav.tabs button.active{color:var(--green-d);border-top-color:var(--amber);background:#f0f7f3}
   .grp-head{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:15px;font-weight:800;color:var(--navy2)}
-  .grp-head .cnt{background:var(--red);color:#fff;border-radius:99px;font-size:13px;padding:0 8px;line-height:1.7}
+  .grp-head .cnt{background:#e8eef2;color:#33475b;border-radius:99px;font-size:13px;padding:0 8px;line-height:1.7}
   .grp-head .cnt.soft{background:#e8eef2;color:#33475b}
-  nav.tabs .cnt{background:var(--red);color:#fff;border-radius:99px;font-size:13px;padding:0 6px;line-height:1.7;position:absolute;top:-9px;inset-inline-end:-13px;min-width:20px;text-align:center}
-  nav.tabs .tab-label{display:flex;align-items:center;gap:4px;position:relative}
+  nav.tabs .cnt{display:none!important;background:#e8eef2;color:#33475b;border-radius:99px;font-size:13px;padding:0 6px;line-height:1.7;position:absolute;top:-9px;inset-inline-end:-13px;min-width:20px;text-align:center}
+  nav.tabs .tab-label{display:flex;align-items:center;gap:4px;position:relative;white-space:nowrap;max-width:100%}
+  nav.tabs button{min-width:0;overflow:visible}
+  @media(max-width:400px){nav.tabs button{font-size:12.5px;padding-inline:1px}}
   main{width:100%;max-width:none;margin:0;padding:12px 12px 96px;min-height:calc(100dvh - 52px)}
   .panel{display:none}.panel.active{display:block}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
@@ -75,7 +77,7 @@
   .counter{background:#f0f7f3;border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
   .counter .num{font-size:21px;font-weight:900;color:var(--navy2);line-height:1.15}
   .counter .lbl{font-size:13px;color:var(--muted);font-weight:700;line-height:1.5}
-  .counter.alert .num{color:var(--red)}
+  .counter.alert .num{color:var(--navy2)}
   .bar{height:9px;background:#e3efe9;border-radius:99px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--green);width:0;transition:width .25s}
   /* بنود الفحص */
   .item{padding:10px 0;border-bottom:1px dashed #dce9e3}.item:last-child{border-bottom:0}
@@ -93,7 +95,7 @@
   .note{font-size:13.5px;color:var(--muted);line-height:1.7}.warn{display:none;background:#fef3c7;border:1px solid var(--amber);border-radius:10px;padding:10px;font-size:13.5px;margin-top:10px;line-height:1.8}.warn.show{display:block}
   .warn.err{background:var(--red-bg);border-color:#f0b8b2}.warn.ok{background:#eafaf0;border-color:#bfe3cd}
   .saved{font-size:13px;color:var(--green-d);font-weight:700}
-  .corr-item{border:1px solid #f0b8b2;background:#fff7f5;border-radius:10px;padding:10px;margin-bottom:8px;font-size:15px;min-height:48px;line-height:1.7;cursor:pointer;width:100%;text-align:start;font:inherit}
+  .corr-item{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px;margin-bottom:8px;font-size:15px;min-height:48px;line-height:1.7;cursor:pointer;width:100%;text-align:start;font:inherit}
   .corr-item.ok{border-color:#bfe3cd;background:#f2fbf5;cursor:default}
   .empty{font-size:15px;color:var(--muted);line-height:1.8}
   /* الكاميرا والرصد */
@@ -112,7 +114,7 @@
   .rec-card img.thumb{width:100%;max-height:170px;object-fit:cover;border-radius:8px;margin-top:6px}
   .pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:13px;font-weight:800}
   .pill.high{background:var(--red-bg);color:var(--red)}.pill.med{background:#fef3c7;color:#92580a}.pill.low{background:#e8eef2;color:#33475b}
-  .pill.st-open{background:var(--red-bg);color:var(--red)}.pill.st-prog{background:#fef3c7;color:#92580a}.pill.st-closed{background:var(--green-bg);color:var(--green-d)}.pill.st-late{background:var(--red);color:#fff}
+  .pill.st-open{background:var(--red-bg);color:var(--red)}.pill.st-prog{background:#fef3c7;color:#92580a}.pill.st-closed{background:var(--green-bg);color:var(--green-d)}.pill.st-late{background:#e8eef2;color:#33475b}
   .sugg{border:1px solid #f5d9a8;background:#fffaf0;border-radius:12px;padding:12px;margin-bottom:10px}
   .manual-form{display:none;margin-top:8px;background:#f4f7f9;border:1px solid var(--line);border-radius:10px;padding:10px}
   .manual-form.show{display:block}
@@ -191,9 +193,9 @@
   .attn-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .attn-head h2{flex:1;min-width:0}
   .attn-chip{border-radius:99px;padding:2px 10px;font-size:13px;font-weight:800}
-  .attn-chip.late{background:var(--red);color:#fff}
+  .attn-chip.late{background:#e8eef2;color:#33475b}
   .attn-chip.soon{background:#fef3c7;color:#92580a}
-  .attn-item{display:block;width:100%;text-align:start;background:#fff;border:1px solid #f0b8b2;border-radius:10px;padding:10px 12px;margin-top:8px;font:inherit;font-size:15px;line-height:1.7;cursor:pointer;min-height:48px;color:var(--ink)}
+  .attn-item{display:block;width:100%;text-align:start;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;font:inherit;font-size:15px;line-height:1.7;cursor:pointer;min-height:48px;color:var(--ink)}
   .attn-item.soon{border-color:#f5d9a8}
   .attn-item .meta{display:block;font-size:13.5px;color:var(--muted);line-height:1.8}
   .attn-empty{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;color:var(--green-d);line-height:1.7;margin:4px 0}
@@ -222,6 +224,15 @@
   .cat-chip.active{border-color:var(--amber);background:#fff7ed}
   .cat-chip.done{border-color:var(--green-d);background:var(--green-bg)}
   .cat-card{scroll-margin-top:128px}
+  /* نطاق التفتيش: اختيار المجالات فقط (مالك 2026-12-30) */
+  .scope-card h2{margin:0 0 4px}
+  .scope-presets{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .scope-presets button{min-height:48px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--green-d);background:#fff;color:var(--green-d);font:inherit;font-weight:800;cursor:pointer}
+  .scope-presets button.sel{background:var(--green-d);color:#fff}
+  .scope-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .scope-chip{min-height:48px;padding:8px 12px;border-radius:99px;border:1.5px solid #b7cdc4;background:#fff;color:var(--navy2);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+  .scope-chip.sel{border-color:var(--green-d);background:var(--green-bg);color:var(--green-d)}
+  .scope-summary{font-weight:800;color:var(--navy2);margin:10px 0 0}
   .cat-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
   .cat-head h2{flex:1;min-width:0;margin:0}
   .all-ok-btn{border:1px solid var(--green-d);background:#fff;color:var(--green-d);border-radius:9px;padding:8px 12px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;min-height:48px;min-width:48px;display:inline-flex;align-items:center;gap:7px}
@@ -424,7 +435,7 @@
   <button type="button" data-panel="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span data-i18n="tab_overview">الرئيسية</span></button>
   <button type="button" data-panel="inspect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 13l2 2 4-4.5"/></svg><span data-i18n="tab_inspect">الفحص</span></button>
   <button type="button" data-panel="camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="14" r="3.5"/></svg><span data-i18n="tab_camera">الكاميرا</span></button>
-  <button type="button" data-panel="actions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 5.5l1 1 2-2.5M3.5 11.5l1 1 2-2.5M3.5 17.5l1 1 2-2.5"/></svg><span class="tab-label"><span data-i18n="tab_actions">الإجراءات</span> <span class="cnt" id="actCnt" style="display:none"></span></span></button>
+  <button type="button" data-panel="actions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 5.5l1 1 2-2.5M3.5 11.5l1 1 2-2.5M3.5 17.5l1 1 2-2.5"/></svg><span class="tab-label"><span data-i18n="tab_actions">الإجراءات</span></span></button>
 </nav>
 <main>
   <section class="panel active" data-panel="overview">
@@ -483,6 +494,7 @@
           <p class="risk-advice" id="riskAdvice"></p>
           <div class="bar"><i id="progressBar"></i></div>
           <p class="note" style="margin:6px 0 0"><span id="progressText"></span> · <span class="saved" id="savedMsg"></span></p>
+          <p class="note" id="scoreExplain" style="margin:4px 0 0"></p>
         </div>
       </div>
       <div class="counters">
@@ -504,6 +516,13 @@
   </section>
 
   <section class="panel" data-panel="inspect">
+    <div class="card scope-card no-print">
+      <h2 data-i18n="scope_title">بنود التفتيش اللي هتفتشها</h2>
+      <p class="note" data-i18n="scope_note"></p>
+      <div class="scope-presets" id="scopePresets"></div>
+      <div class="scope-chips" id="scopeChips"></div>
+      <p class="scope-summary" id="scopeSummary"></p>
+    </div>
     <nav class="cat-index no-print" id="catIndex" aria-label="Inspection category index"></nav>
     <div id="cats"></div>
   </section>
@@ -732,6 +751,7 @@
     return (navigator.language||'ar').toLowerCase().startsWith('ar')?'ar':'en'; }catch(e){ return 'ar'; } })();
   let T=L.I18N[lang];
   let answers={}, actions={}, records=[], suggestions=[];
+  let scopeCats=null; /* null=كل المجالات، مصفوفة=المختارة فقط */
   let frames=[];
   let btnRefs={}, actionRefs={}, itemRefs={}, chipRefs={}, allOkRefs={}, catSecRefs={}, catSpy=null;
   const $=id=>document.getElementById(id);
@@ -744,6 +764,45 @@
   function sourceLabel(src){ if(!src) return '—'; if(src==='ai'||String(src).indexOf('ذكاء')>=0) return T.src_ai; if(src==='manual'||String(src).indexOf('يدوي')>=0) return T.src_manual; return lang==='en'?'Manual by the engineer':src; }
   function itemOptionsHTML(){ return L.allItems(lang).map(x=>'<option value="'+x.key+'">'+x.index+'. ['+esc(x.category)+'] '+esc(x.text)+'</option>').join(''); }
   let ITEM_OPTIONS_HTML=itemOptionsHTML();
+
+  /* ---------- نطاق التفتيش: المجالات المختارة فقط ---------- */
+  function inScope(id){ return !Array.isArray(scopeCats)||scopeCats.includes(id); }
+  function setScope(ids){ scopeCats=L.normalizeScope(ids); renderScope(); applyScopeVisibility(); updateScore(); validateWarn(); save(); if(window.HSEyeShortPages&&window.HSEyeShortPages.render) window.HSEyeShortPages.render(false); }
+  function applyScopeVisibility(){
+    for(const cat of L.CATEGORIES){
+      const show=inScope(cat.id);
+      if(catSecRefs[cat.id]) catSecRefs[cat.id].style.display=show?'':'none';
+      if(chipRefs[cat.id]) chipRefs[cat.id].style.display=show?'':'none';
+    }
+    const idx=$('catIndex'); if(idx) idx.style.display=(Array.isArray(scopeCats)&&scopeCats.length===0)?'none':'';
+  }
+  function renderScope(){
+    const pre=$('scopePresets'), chips=$('scopeChips'), sum=$('scopeSummary');
+    if(!pre||!chips) return;
+    pre.innerHTML=''; chips.innerHTML='';
+    const mkPreset=(label,ids,sel)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=label;
+      if(sel) b.className='sel'; b.setAttribute('aria-pressed',sel?'true':'false');
+      b.addEventListener('click',()=>setScope(ids)); pre.appendChild(b); };
+    mkPreset(T.scope_all,null,scopeCats===null);
+    for(const id of ['scaffolding','lifting']){
+      const cat=L.CATEGORIES.find(c=>c.id===id);
+      mkPreset(fill(T.scope_only,{cat:L.catName(cat,lang)}),[id],Array.isArray(scopeCats)&&scopeCats.length===1&&scopeCats[0]===id);
+    }
+    for(const cat of L.CATEGORIES){
+      const b=document.createElement('button'); b.type='button'; b.className='scope-chip'+(inScope(cat.id)?' sel':'');
+      b.textContent=(inScope(cat.id)?'✓ ':'')+L.catName(cat,lang)+' ('+cat.items.length+')';
+      b.setAttribute('aria-pressed',inScope(cat.id)?'true':'false');
+      b.addEventListener('click',()=>{
+        const cur=Array.isArray(scopeCats)?scopeCats.slice():L.CATEGORIES.map(c=>c.id);
+        const i=cur.indexOf(cat.id); if(i>=0) cur.splice(i,1); else cur.push(cat.id);
+        setScope(cur);
+      });
+      chips.appendChild(b);
+    }
+    if(sum){ const n=L.scopedCategories(scopeCats).reduce((a,c)=>a+c.items.length,0);
+      sum.textContent=(Array.isArray(scopeCats)&&scopeCats.length===0)?T.scope_none
+        :fill(T.scope_summary,{cats:L.scopeLabel(scopeCats,lang),n}); }
+  }
 
   /* ---------- بناء قائمة الفحص باللغة الحالية ---------- */
   function buildCats(){
@@ -789,6 +848,7 @@
     /* استعادة القيم المعروضة */
     for(const k in actions){ const box=actionRefs[k]; if(box) box.querySelectorAll('[data-f]').forEach(el=>{ el.value=actions[k][el.getAttribute('data-f')]||''; }); }
     for(const k in answers){ paintAnswer(k,answers[k]); }
+    renderScope(); applyScopeVisibility();
     if(catSpy) catSpy.disconnect();
     if(window.IntersectionObserver){
       catSpy=new IntersectionObserver(entries=>{
@@ -908,7 +968,7 @@
   /* ---------- الفحص والنتيجة والحفظ ---------- */
   function setAnswer(key,v){ answers[key]=v; paintAnswer(key,v); updateScore(); save(); validateWarn(); renderActions(); }
   const BAND_COLORS={excellent:'#16a34a',good:'#65a30d',fair:'#d97706',weak:'#ea580c',high:'#dc2626',none:'#94a3b8'};
-  function updateScore(){ const s=L.computeScore(answers);
+  function updateScore(){ const s=L.computeScore(answers,scopeCats);
     const band=L.riskBand(s.percent,s.nonCompliant); const risk=L.riskLevel(s.percent,s.nonCompliant,lang);
     const ring=$('ringVal'); const C=276.5;
     ring.style.stroke=BAND_COLORS[band]; ring.style.strokeDashoffset=s.percent===null?C:(C*(1-s.percent/100)).toFixed(1);
@@ -916,10 +976,11 @@
     $('ringOf').textContent=s.compliant+' / '+(s.applicable||s.total);
     const chip=$('riskChip'); chip.textContent=risk.level; chip.className='risk-chip risk-'+band;
     $('riskAdvice').textContent=s.percent===null?'':risk.advice;
-    $('progressBar').style.width=(s.answered/s.total*100)+'%';
+    $('progressBar').style.width=(s.total?(s.answered/s.total*100):0)+'%';
     $('progressText').textContent=fill(T.progress_text,{a:s.answered,t:s.total});
-    for(const c of L.computeCategoryScores(answers)){ const el=$('cs-'+c.id); if(el) el.textContent=c.percent===null?'':'— '+c.percent+'%'; }
-    for(const c of L.categoryCompletion(answers)){
+    const se=$('scoreExplain'); if(se) se.textContent=s.percent===null?T.score_explain_none:fill(T.score_explain,{ok:s.compliant,app:s.applicable,bad:s.nonCompliant,a:s.answered,t:s.total});
+    for(const c of L.computeCategoryScores(answers,scopeCats)){ const el=$('cs-'+c.id); if(el) el.textContent=c.percent===null?'':'— '+c.percent+'%'; }
+    for(const c of L.categoryCompletion(answers,scopeCats)){
       const pct=$('chip-pct-'+c.id), bar=$('chip-bar-'+c.id), chip=chipRefs[c.id];
       if(pct) pct.textContent=c.percent+'%';
       if(bar) bar.style.width=c.percent+'%';
@@ -935,8 +996,7 @@
     const co=$('cntOpen'); if(co) co.textContent=openN;
     const cv=$('cntOverdue'); if(cv) cv.textContent=ga.overdueCount;
     const cc=$('cntClosed'); if(cc) cc.textContent=ga.groups.closed.length;
-    const ob=$('cntOverdueBox'); if(ob) ob.classList.toggle('alert',ga.overdueCount>0);
-    const ac=$('actCnt'); if(ac){ ac.style.display='none'; ac.textContent=''; } /* owner 2026-12-30: no red overdue mark on Actions */
+    const ob=$('cntOverdueBox'); if(ob) ob.classList.remove('alert'); /* owner: overdue is never red */
     const rs=$('recSummary'); if(rs) rs.textContent=records.length?fill(T.rec_summary,{o:sum.observations.total,v:sum.violations.total,esc:sum.violations.escalated?fill(T.rec_summary_esc,{n:sum.violations.escalated}):''}):'';
     renderHome();
   }
@@ -973,27 +1033,27 @@
       list.appendChild(b);
     });
   }
-  function validateWarn(){ const s=L.computeScore(answers); const miss=L.missingActions(answers,actions); const w=$('warnBox');
-    let msgs=[]; if(!s.complete&&s.answered>0) msgs.push(fill(T.warn_incomplete,{n:s.total-s.answered}));
+  function validateWarn(){ const s=L.computeScore(answers,scopeCats); const miss=L.missingActions(answers,actions,scopeCats); const w=$('warnBox');
+    let msgs=[]; if(Array.isArray(scopeCats)&&scopeCats.length===0) msgs.push(T.scope_none); if(!s.complete&&s.answered>0) msgs.push(fill(T.warn_incomplete,{n:s.total-s.answered}));
     if(miss.length) msgs.push(fill(T.warn_missing_actions,{n:miss.length}));
     w.textContent=msgs.join(' '); w.classList.toggle('show',msgs.length>0); return msgs.length===0;
   }
   function genReport(){ if(window.__syncRepEntry)window.__syncRepEntry(); const feat=L.tierFeatures(currentTier());
     const companyName=(feat.whiteLabel&&brand&&brand.name)?brand.name:'';
     const rptInfo={site:$('site').value,date:$('date').value,inspector:$('inspector').value};
-    $('report').textContent=L.buildReport(rptInfo,answers,$('notes').value,actions,records,new Date().toISOString(),lang,{demo:feat.demoStamp,companyName})
+    $('report').textContent=L.buildReport(rptInfo,answers,$('notes').value,actions,records,new Date().toISOString(),lang,{demo:feat.demoStamp,companyName,scope:scopeCats})
       +(window.HSEyeAttachments?window.HSEyeAttachments.indexText(lang):'');
-    $('reportStyled').innerHTML=L.buildReportHtml(rptInfo,answers,$('notes').value,actions,records,new Date().toISOString(),lang,{demo:feat.demoStamp,companyName});
+    $('reportStyled').innerHTML=L.buildReportHtml(rptInfo,answers,$('notes').value,actions,records,new Date().toISOString(),lang,{demo:feat.demoStamp,companyName,scope:scopeCats});
     if(window.HSEyeAttachments)window.HSEyeAttachments.refresh();
     const rb=$('reportBrand');
     if(feat.whiteLabel&&(brand.name||brand.logo)){ rb.style.display=''; $('reportBrandName').textContent=brand.name||''; const li=$('reportLogo'); if(brand.logo){ li.src=brand.logo; li.style.display=''; } else li.style.display='none'; }
     else rb.style.display='none';
   }
-  function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify({site:$('site').value,date:$('date').value,inspector:$('inspector').value,notes:$('notes').value,answers,actions,records,suggestions})); const sm=$('savedMsg'); if(sm) sm.textContent=T.saved_local; if(window.HSEyeOfflineUI) HSEyeOfflineUI.requestPersistOnce(); }catch(e){} }
+  function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify({site:$('site').value,date:$('date').value,inspector:$('inspector').value,notes:$('notes').value,answers,actions,records,suggestions,scopeCats})); const sm=$('savedMsg'); if(sm) sm.textContent=T.saved_local; if(window.HSEyeOfflineUI) HSEyeOfflineUI.requestPersistOnce(); }catch(e){} }
   function restore(){ try{ const raw=localStorage.getItem(LS_KEY); if(!raw) return; const d=JSON.parse(raw);
     $('site').value=d.site||''; $('date').value=d.date||''; $('inspector').value=d.inspector||''; $('notes').value=d.notes||''; actions=d.actions||{};
     records=Array.isArray(d.records)?d.records:[]; suggestions=Array.isArray(d.suggestions)?d.suggestions:[];
-    answers=d.answers||{};
+    answers=d.answers||{}; scopeCats=L.normalizeScope(d.scopeCats);
   }catch(e){} }
   ['site','date','inspector','notes'].forEach(id=>$(id).addEventListener('input',save));
   /* Report data entry (owner 2026-12-30): fields open at top of Report,
@@ -1424,9 +1484,17 @@
   }
   function corrCardEl(it){
       const a=it.action||{}; const done=it.documented;
-      const el=document.createElement('button'); el.type='button'; el.className='corr-item'+(done?' ok':'');
+      const el=document.createElement('div'); el.className='corr-item'+(done?' ok':'');
       el.innerHTML='<strong>['+esc(L.catName(it.cat,lang))+']</strong> '+esc(L.itemText(it.cat,it.index,lang))+(done?'<br>✓ '+esc(a.action||'')+' · '+esc(L.priorityLabel(a.priority,lang))+' · '+esc(a.owner||'—')+' · '+esc(a.due||'—'):'<br>⚠ '+esc(T.corr_undocumented));
-      el.addEventListener('click',()=>{ showPanel('inspect'); setTimeout(()=>{ const t=itemRefs[it.key]; if(t){ t.scrollIntoView({behavior:'smooth',block:'center'}); t.classList.add('flash'); setTimeout(()=>t.classList.remove('flash'),1800); } },60); });
+      const row=document.createElement('div'); row.className='row no-print';
+      const open=document.createElement('button'); open.type='button'; open.className='small alt'; open.textContent=T.btn_open_item;
+      open.addEventListener('click',()=>{ showPanel('inspect'); setTimeout(()=>{ const t=itemRefs[it.key]; if(t){ t.scrollIntoView({behavior:'smooth',block:'center'}); t.classList.add('flash'); setTimeout(()=>t.classList.remove('flash'),1800); } },60); });
+      const cancel=document.createElement('button'); cancel.type='button'; cancel.className='small danger2'; cancel.textContent=T.btn_cancel_action;
+      cancel.addEventListener('click',()=>{ if(!confirm(T.confirm_cancel_action)) return;
+        delete actions[it.key]; delete answers[it.key];
+        if(itemRefs[it.key]) paintAnswer(it.key,null);
+        save(); updateScore(); validateWarn(); renderActions(); });
+      row.appendChild(open); row.appendChild(cancel); el.appendChild(row);
       return el;
   }
   /* مرحلة ٢: وجهة إجراءات موحدة — متأخرة ← مستحقة قريبًا ← مفتوحة ← مغلقة، ببحث بسيط */
@@ -1454,6 +1522,7 @@
       const head=document.createElement('div'); head.className='grp-head';
       head.innerHTML=esc(T['grp_'+g])+' <span class="cnt soft">'+items.length+'</span>';
       list.appendChild(head);
+      if(g==='overdue'){ const hint=document.createElement('p'); hint.className='note no-print'; hint.textContent=T.overdue_cancel_hint; list.appendChild(hint); }
       items.forEach(it=>list.appendChild(it.kind==='record'?buildRecordCard(it.record):corrCardEl(it)));
     }
     $('actEmpty').style.display=res.total?'none':'';
@@ -1511,7 +1580,7 @@
   async function onlineLicenceCheck(){ /* renew lease / learn revocation when online; offline keeps lease */
     if(!licenceRecord||!licenceRecord.lease||!window.HSEyeActivation||!navigator.onLine) return;
     const r=await window.HSEyeActivation.checkOnline(licenceRecord,deviceFp);
-    if(r.ok){ licenceRecord.lease=r.lease; if(r.expiresAt) licenceRecord.expiresAt=r.expiresAt; delete licenceRecord.revoked; }
+    if(r.ok){ licenceRecord.lease=r.lease; licenceRecord.permanent=!!r.permanent; licenceRecord.expiresAt=r.permanent?null:(r.expiresAt||licenceRecord.expiresAt); delete licenceRecord.revoked; }
     else if(r.error==='revoked'||r.error==='expired'||r.error==='device_not_registered'){ licenceRecord.revoked=true; }
     else return;
     try{ localStorage.setItem(LIC_LS,JSON.stringify(licenceRecord)); }catch(e){}
@@ -1521,10 +1590,10 @@
   function renderLicence(){
     const badge=$('licBadge'); if(badge) badge.textContent=L.tierLabel(currentTier(),lang);
     const line=$('licLine');
-    if(line){ line.textContent=licenceState.active?fill(T.lic_overview_active,{tier:L.tierLabel(currentTier(),lang),date:fmtDateOnly(licenceState.expiresAt)}):T.lic_overview_demo; }
+    if(line){ line.textContent=licenceState.active?(licenceState.permanent?fill(T.lic_overview_permanent,{tier:L.tierLabel(currentTier(),lang)}):fill(T.lic_overview_active,{tier:L.tierLabel(currentTier(),lang),date:fmtDateOnly(licenceState.expiresAt)})):T.lic_overview_demo; }
     const st=$('licStatus');
     if(st){ let msg,kind='';
-      if(licenceState.active){ msg=fill(T.lic_status_active,{tier:L.tierLabel(currentTier(),lang),date:fmtDateOnly(licenceState.expiresAt)}); kind='ok'; }
+      if(licenceState.active){ msg=licenceState.permanent?fill(T.lic_status_permanent,{tier:L.tierLabel(currentTier(),lang)}):fill(T.lic_status_active,{tier:L.tierLabel(currentTier(),lang),date:fmtDateOnly(licenceState.expiresAt)}); kind='ok'; }
       else if(licenceState.reason==='expired'){ msg=fill(T.lic_status_expired,{tier:L.tierLabel(licenceState.savedTier,lang),date:fmtDateOnly(licenceState.expiresAt)}); kind='err'; }
       else if(licenceState.reason==='device'){ msg=fill(T.lic_status_device,{tier:L.tierLabel(licenceState.savedTier,lang)}); kind='err'; }
       else msg=T.lic_status_demo;
@@ -1559,15 +1628,15 @@
         account_mismatch:['هذا الكود مربوط بحساب آخر. سجّل دخولك بالحساب المربوط به الكود.','This code is linked to another account. Sign in with the linked account.'],
         offline:['التفعيل الأول يحتاج اتصالًا بالإنترنت مرة واحدة لتسجيل جهازك، وبعدها يعمل البرنامج دون اتصال. اتصل بالإنترنت وحاول مرة أخرى.','First activation needs an internet connection once to register your device; after that the program works offline. Connect and try again.']};
         const m=msgs[on.error]||msgs.offline; setLicStatus(lang==='en'?m[1]:m[0],'err'); return {ok:false,error:on.error||'offline'}; }
-      licenceRecord=res.record; licenceRecord.lease=on.lease; licenceRecord.expiresAt=on.expiresAt; licenceRecord.accountEmail=on.accountEmail; delete licenceRecord.revoked;
+      licenceRecord=res.record; licenceRecord.lease=on.lease; licenceRecord.permanent=!!on.permanent; licenceRecord.expiresAt=on.permanent?null:on.expiresAt; licenceRecord.accountEmail=on.accountEmail; delete licenceRecord.revoked;
       try{ localStorage.setItem(LIC_LS,JSON.stringify(licenceRecord)); }catch(e){}
       if(w) delete w.dataset.sticky;
       refreshLicenceState();
-      setLicStatus(fill(T.lic_ok,{tier:L.tierLabel(res.record.tier,lang),date:fmtDateOnly(res.record.expiresAt)}),'ok');
+      setLicStatus(licenceRecord.permanent?fill(T.lic_ok_permanent,{tier:L.tierLabel(res.record.tier,lang)}):fill(T.lic_ok,{tier:L.tierLabel(res.record.tier,lang),date:fmtDateOnly(res.record.expiresAt)}),'ok');
       if(w) w.dataset.sticky='1';
       genReport();
       if(window.HSEyeModulesUI)window.HSEyeModulesUI.renderHome();
-      return {ok:true,tier:res.record.tier,expiresAt:res.record.expiresAt};
+      return {ok:true,tier:res.record.tier,permanent:!!licenceRecord.permanent,expiresAt:licenceRecord.expiresAt};
     }catch(err){ setLicStatus(T.lic_err_invalid,'err'); return {ok:false,error:'invalid_code'}; }
   }
   window.HSEyeActivateWithCode=activateCodeValue;

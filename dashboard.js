@@ -272,7 +272,7 @@
     var cards = [
       [t.total, k.total, '', ''],
       [t.open, k.open, t.openSub, ''],
-      [t.overdue, k.overdue, '', k.overdue ? ' alert' : ''],
+      [t.overdue, k.overdue, '', ''],
       [t.closed, k.closed, t.closure + ' ' + pct(k.closurePct), ''],
       [t.highOpen, k.highOpen, '', k.highOpen ? ' alert' : ''],
       [t.hazards, k.hazardsScored,
@@ -417,7 +417,7 @@
     '.hse-dash-table td.act{font-weight:700;overflow-wrap:anywhere}' +
     '.hse-dash-table .pill{display:inline-block;border-radius:99px;padding:1px 10px;' +
     'font-size:12.5px;font-weight:800;white-space:nowrap}' +
-    '.pill.st-overdue,.pill.sev-high{background:#fdeceb;color:#b42318}' +
+    '.pill.st-overdue{background:#e8eef2;color:#33475b}.pill.sev-high{background:#fdeceb;color:#b42318}' +
     '.pill.st-open,.pill.sev-medium{background:#fef3c7;color:#92580a}' +
     '.pill.st-progress{background:#ffedd5;color:#c2410c}' +
     '.pill.st-closed,.pill.st-done,.pill.sev-low{background:#e4f4ed;color:#15803d}' +

@@ -34,7 +34,7 @@ var css=[
 ".journey-grid button:first-child{background:linear-gradient(135deg,#fb923c,#f97316);border-color:#f97316;color:#fff;min-height:92px;font-size:24px}",
 ".journey-grid button:first-child .bm-ic{background:rgba(255,255,255,.25);color:#fff}",
 ".journey-grid button:first-child .bm-sub{color:#ffedd5}",
-".journey-grid button .bm-badge{margin-inline-start:auto;background:#ef4444;color:#fff;border-radius:999px;min-width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;padding:0 8px}",
+".journey-grid button .bm-badge{display:none!important}",
 ".attn-card{background:#fff}.attn-empty{color:#15803d;font-weight:800}",
 ".big-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}",
 ".big-actions button{min-height:64px;border-radius:16px;font-size:17px;font-weight:900}",
@@ -42,7 +42,7 @@ var css=[
 ".counters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}",
 ".counter{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px 8px}",
 ".counter .num{font-size:30px;font-weight:900;color:#15803d}.counter .lbl{color:#64748b;font-weight:800}",
-"#cntOverdue{color:#dc2626}",
+"#cntOverdue{color:#0f2d5b}",
 ".ring-wrap{width:120px;height:120px}.pct{font-size:34px;font-weight:900;color:#0f2d5b}",
 /* inspect: category rows like reference */
 "#catIndex,.cat-index{display:grid!important;grid-template-columns:1fr;overflow:visible;max-height:none;gap:8px;margin:0 0 14px}",
@@ -88,7 +88,7 @@ function decorate(){
  }
  var icons={journeyCamera:['▶',ar?'ابدأ جولة تفتيش':'Start an inspection tour',ar?'ابدأ جولة تفتيش جديدة':'Begin a new inspection tour'],
   journeyInspect:['📷',ar?'صوّر ملاحظة':'Photograph a finding',ar?'التقط صورة وسجّل ملاحظة':'Capture a photo and record a finding'],
-  journeyActions:['🕐',ar?'المتأخرات وإجراءات اليوم':'Overdue and today actions',ar?'الملاحظات والإجراءات المستحقة':'Findings and actions due'],
+  journeyActions:['🕐',ar?'إجراءات اليوم':'Today actions',ar?'الملاحظات والإجراءات المستحقة':'Findings and actions due'],
   journeyReport:['📊',ar?'التقرير':'Report',ar?'عرض التقارير والملخصات':'View reports and summaries']};
  Object.keys(icons).forEach(function(id){
   var b=document.getElementById(id);if(!b||b.dataset.bm===lang())return;b.dataset.bm=lang();

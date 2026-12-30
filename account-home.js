@@ -59,7 +59,7 @@
     if (!list.length) return t('لا كود مربوط بحسابك بعد — أدخل كود التفعيل لفتح البرنامج الكامل.', 'No code linked to your account yet — enter the activation code to open the full program.');
     return list.map(function (l) {
       return t('كود مربوط: ', 'Linked code: ') + esc(l.serial) + ' — ' + esc(l.tier) + ' — ' +
-        t('أجهزة ', 'devices ') + l.devicesUsed + '/' + l.deviceLimit + ' — ' + t('ينتهي ', 'expires ') + esc(String(l.expiresAt || '').slice(0, 10));
+        t('أجهزة ', 'devices ') + l.devicesUsed + '/' + l.deviceLimit + ' — ' + (l.permanent ? t('مفتوح دائمًا بلا انتهاء', 'permanently open, no expiry') : t('ينتهي ', 'expires ') + esc(String(l.expiresAt || '').slice(0, 10)));
     }).join('<br>');
   }
   function render() {
@@ -67,9 +67,9 @@
     if (!host) return;
     var s = session(), st = stats();
     var accountHtml = s && s.email
-      ? '<p><strong>' + t('مسجل الدخول: ', 'Signed in: ') + esc(s.email) + '</strong></p>' +
+      ? '<p style="overflow-wrap:anywhere;word-break:break-word;max-width:100%"><strong>' + t('مسجل الدخول: ', 'Signed in: ') + '<span dir="ltr" style="overflow-wrap:anywhere;word-break:break-all">' + esc(s.email) + '</span></strong></p>' +
         '<p class="note">' + t('إنشاء الحساب وحده لا يفتح البرنامج الكامل. الدخول الكامل بكود التفعيل فقط، ويُربط الكود بحسابك وأجهزتك المسجلة.', 'An account alone does not open the full program. Full access is by activation code only, linked to your account and registered devices.') + '</p>' +
-        '<p id="ahLinked">' + linkedText(s) + '</p>' +
+        '<p id="ahLinked" style="overflow-wrap:anywhere;word-break:break-word;max-width:100%">' + linkedText(s) + '</p>' +
         '<div class="row"><button type="button" id="ahGoCode">' + t('إدخال كود التفعيل وربطه', 'Enter and link activation code') + '</button>' +
         '<button type="button" class="small alt" id="ahLogout">' + t('تسجيل الخروج', 'Sign out') + '</button></div>'
       : '<label>' + t('البريد الإلكتروني', 'Email') + '</label><input id="ahEmail" type="email" autocomplete="email" dir="ltr">' +
@@ -91,7 +91,7 @@
       '<h3>' + t('كروت ملخص حالة الموقع', 'Site status summary cards') + '</h3>' +
       '<div class="counters">' +
       '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + st.open + '</div><div class="lbl">' + t('مفتوحة', 'Open') + '</div></button>' +
-      '<button type="button" class="counter alert" data-ah-go="actions"><div class="num">' + st.overdue + '</div><div class="lbl">' + t('متأخرة', 'Overdue') + '</div></button>' +
+      '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + st.overdue + '</div><div class="lbl">' + t('متأخرة', 'Overdue') + '</div></button>' +
       '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + st.closed + '</div><div class="lbl">' + t('مغلقة', 'Closed') + '</div></button>' +
       '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + st.highOpen + '</div><div class="lbl">' + t('عالية ومفتوحة', 'High & open') + '</div></button>' +
       '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + (st.closurePct == null ? '—' : st.closurePct + '%') + '</div><div class="lbl">' + t('نسبة الإغلاق', 'Closure rate') + '</div></button>' +
