@@ -1,8 +1,8 @@
 /* HSEye offline-resilience service worker — owner-approved 2026-12-19.
    Navigation network-first, versioned cache-first assets, update only
    when the engineer presses the update button. */
-const CACHE = 'safety-inspection-v93-owner-no-code';
-const ASSETS = ['./','./index.html','./inspection-logic.js','./activation-online.js','./auto-complete-logic.js','./modules-logic.js','./modules.js','./extras-logic.js','./extras.js','./attachments-logic.js','./attachments.js','./consultant-logic.js','./consultant.js','./critical-controls-logic.js','./critical-controls.js','./fitness-readiness-logic.js','./fitness-readiness.js','./own-form-logic.js','./own-form.js','./offline-readiness-logic.js','./offline.js','./excel-export-logic.js','./excel-export.js','./company-manual-logic.js','./company-manual.js','./saudi-obligations-logic.js','./saudi-obligations.js','./safe-hours-logic.js','./safe-hours.js','./competency-logic.js','./competency.js','./ppe-logic.js','./ppe.js','./wellness-logic.js','./wellness.js','./hazard-reference-logic.js','./egypt-obligations-logic.js','./hazard-reference.js','./helmet-ppe-logic.js','./helmet-ppe.js','./photo-draft-logic.js','./photo-draft.js','./capa-board-logic.js','./capa-board.js','./known-defect-logic.js','./known-defect.js','./outside-hoarding-logic.js','./outside-hoarding.js','./phase-zero-logic.js','./phase-zero.js','./change-gate-logic.js','./change-gate.js','./risk-assessment-logic.js','./risk-assessment.js','./short-pages.js','./desktop-sidebar.js','./brand-match.js','./form-options.js','./intl-forms.js','./dashboard.js','./account-home.js','./pre-camera.js','./entry-gate.js','./camera-model.js','./editable-everywhere.js','./universal-service.js','./sales/referral.js','./manifest.json','./icon.svg','./logo-mark-2026.svg','./logo-full-2026.svg','./icon-192.svg','./icon-512.svg'];
+const CACHE = 'safety-inspection-v94-owner-login';
+const ASSETS = ['./','./index.html','./inspection-logic.js','./activation-online-v94.js','./auto-complete-logic.js','./modules-logic.js','./modules.js','./extras-logic.js','./extras.js','./attachments-logic.js','./attachments.js','./consultant-logic.js','./consultant.js','./critical-controls-logic.js','./critical-controls.js','./fitness-readiness-logic.js','./fitness-readiness.js','./own-form-logic.js','./own-form.js','./offline-readiness-logic.js','./offline.js','./excel-export-logic.js','./excel-export.js','./company-manual-logic.js','./company-manual.js','./saudi-obligations-logic.js','./saudi-obligations.js','./safe-hours-logic.js','./safe-hours.js','./competency-logic.js','./competency.js','./ppe-logic.js','./ppe.js','./wellness-logic.js','./wellness.js','./hazard-reference-logic.js','./egypt-obligations-logic.js','./hazard-reference.js','./helmet-ppe-logic.js','./helmet-ppe.js','./photo-draft-logic.js','./photo-draft.js','./capa-board-logic.js','./capa-board.js','./known-defect-logic.js','./known-defect.js','./outside-hoarding-logic.js','./outside-hoarding.js','./phase-zero-logic.js','./phase-zero.js','./change-gate-logic.js','./change-gate.js','./risk-assessment-logic.js','./risk-assessment.js','./short-pages.js','./desktop-sidebar.js','./brand-match.js','./form-options.js','./intl-forms.js','./dashboard.js','./account-home.js','./pre-camera.js','./entry-gate-v94.js','./camera-model.js','./editable-everywhere.js','./universal-service.js','./sales/referral.js','./manifest.json','./icon.svg','./logo-mark-2026.svg','./logo-full-2026.svg','./icon-192.svg','./icon-512.svg'];
 
 self.addEventListener('install', (e) => {
   /* Precache the whole shell. Do NOT skipWaiting automatically: the page
@@ -48,6 +48,27 @@ self.addEventListener('fetch', (e) => {
         if (shell) return shell;
         return new Response('HSEye: open the app once while online so it can work offline. افتح التطبيق مرة واحدة أثناء الاتصال ليعمل دون اتصال.',
           { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      }
+    })());
+    return;
+  }
+
+  /* Entry gate + activation: network-first when online so a stale
+     cached gate can never keep asking the owner for a number after a
+     fix is published; cached copy only as offline fallback. */
+  if (/\/(entry-gate|activation-online)(-v\d+)?\.js$/.test(url.pathname)) {
+    e.respondWith((async () => {
+      try {
+        const fresh = await fetch(req);
+        if (fresh && fresh.ok) {
+          const copy = fresh.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        }
+        return fresh;
+      } catch (_) {
+        const hit = await caches.match(req, { ignoreSearch: true });
+        if (hit) return hit;
+        throw _;
       }
     })());
     return;

@@ -89,10 +89,10 @@
     var m = {
       invalid_email: t('اكتب بريدًا إلكترونيًا صحيحًا.', 'Enter a valid email.'),
       weak_password: t('كلمة السر 8 أحرف على الأقل.', 'Password must be at least 8 characters.'),
-      email_exists: t('البريد مسجل قبل ذلك وكلمة السر غير صحيحة. اكتب كلمة سر الحساب نفسه واضغط دخول برقم التفعيل.', 'Email is already registered and the password is incorrect. Enter that account password and press Enter with activation number.'),
+      email_exists: t('البريد مسجل قبل ذلك وكلمة السر غير صحيحة. اكتب كلمة سر الحساب نفسه واضغط دخول.', 'Email is already registered and the password is incorrect. Enter that account password and press Sign in.'),
       invalid_credentials: t('البريد أو كلمة السر غير صحيحة. لو ده أول مرة اضغط إنشاء حساب جديد.', 'Email or password is incorrect. If this is your first time, press Create new account.'),
-      account_required: t('انتهت جلسة الحساب. سجّل دخولك من جديد ثم أدخل رقم التفعيل.', 'Your account session ended. Sign in again, then enter the activation number.'),
-      invalid_session: t('انتهت جلسة الحساب. سجّل دخولك من جديد ثم أدخل رقم التفعيل.', 'Your account session ended. Sign in again, then enter the activation number.'),
+      account_required: t('انتهت جلسة الحساب. سجّل دخولك بالإيميل وكلمة السر من جديد.', 'Your account session ended. Sign in again with email and password.'),
+      invalid_session: t('انتهت جلسة الحساب. سجّل دخولك بالإيميل وكلمة السر من جديد.', 'Your account session ended. Sign in again with email and password.'),
       account_mismatch: t('رقم التفعيل مربوط بحساب آخر. سجّل دخولك بالحساب المربوط به الرقم.', 'This activation number is linked to another account. Sign in with the linked account.'),
       device_limit: t('رقم التفعيل مفعّل على الحد الأقصى من الأجهزة.', 'This activation number is active on its maximum devices.'),
       revoked: t('رقم التفعيل موقوف. تواصل معنا.', 'This activation number is revoked. Contact us.'),
@@ -115,26 +115,34 @@
     gate.innerHTML =
       '<div style="background:#fff;color:#10233f;border-radius:18px;max-width:440px;width:100%;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.35)">' +
       '<h1 style="margin:0 0 6px;font-size:24px">' + t('عين السلامة', 'HSEye') + '</h1>' +
-      '<h2 style="margin:0 0 10px;font-size:19px">' + t('التسجيل وبوابة رقم التفعيل', 'Registration and activation number gate') + '</h2>' +
-      '<p>' + t('الخطوة الأولى: أنشئ حسابك أو سجّل دخولك. الخطوة الثانية: حط رقم التفعيل الخاص بك واضغط دخول برقم التفعيل. إنشاء الحساب وحده لا يفتح التطبيق؛ يُربط رقمك بحسابك وأجهزتك المسجلة.', 'Step one: create your account or sign in. Step two: enter your personal activation number and press Enter with activation number. An account alone does not open the app; your number is linked to your account and registered devices.') + '</p>' +
-      '<p class="note">' + t('حساب المالك الدائم يدخل بالإيميل وكلمة السر فقط، من غير رقم تفعيل.', 'The permanent owner account signs in with email and password only, no activation number.') + '</p>' +
+      '<h2 style="margin:0 0 10px;font-size:19px">' + t('تسجيل الدخول', 'Sign in') + '</h2>' +
+      '<p>' + t('ادخل بالإيميل وكلمة السر واضغط دخول. حساب المالك الدائم يفتح على طول من غير رقم تفعيل. العميل أول مرة بس يفتح خانة رقم التفعيل تحت ويحط رقمه الشخصي.', 'Sign in with email and password and press Sign in. The permanent owner account opens directly with no activation number. A customer, first time only, opens the activation-number section below and enters the personal number.') + '</p>' +
       (signed ? '<p><strong>' + t('مسجل الدخول: ', 'Signed in: ') + esc(signed.email) + '</strong><br>' +
         t('لو عايز حسابًا آخر اكتب بريده وكلمة سره هنا.', 'To use another account, enter its email and password here.') + '</p>' : '') +
       '<label>' + t('البريد الإلكتروني', 'Email') + '</label>' +
       '<input id="gateEmail" type="email" autocomplete="email" dir="ltr" value="' + esc(signed ? signed.email : '') + '" style="width:100%;min-height:48px;margin:4px 0 10px">' +
       '<label>' + t('كلمة السر (8 أحرف على الأقل)', 'Password (at least 8 characters)') + '</label>' +
       '<input id="gatePass" type="password" autocomplete="current-password" style="width:100%;min-height:48px;margin:4px 0 10px">' +
-      '<label>' + t('رقم التفعيل الخاص بك', 'Your personal activation number') + '</label>' +
-      '<input id="gateCode" type="text" autocomplete="off" dir="ltr" placeholder="HSEYE-..." style="width:100%;min-height:48px;margin:4px 0 12px">' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
-      '<button type="button" id="gateLogin" style="flex:1;min-height:52px">' + t('دخول برقم التفعيل', 'Enter with activation number') + '</button>' +
+      '<button type="button" id="gateLogin" style="flex:1;min-height:52px">' + t('دخول', 'Sign in') + '</button>' +
       '<button type="button" class="alt" id="gateRegister" style="flex:1;min-height:52px">' + t('إنشاء حساب جديد', 'Create new account') + '</button>' +
+      '</div>' +
+      '<button type="button" class="alt" id="gateCodeToggle" aria-expanded="false" style="width:100%;min-height:48px;margin-top:10px">' + t('عندي رقم تفعيل — للعميل أول مرة', 'I have an activation number — customer first time') + '</button>' +
+      '<div id="gateCodeWrap" hidden style="margin-top:10px">' +
+      '<label>' + t('رقم التفعيل الخاص بك', 'Your personal activation number') + '</label>' +
+      '<input id="gateCode" type="text" autocomplete="off" dir="ltr" placeholder="HSEYE-..." style="width:100%;min-height:48px;margin:4px 0 4px">' +
+      '<p class="note">' + t('بعد ما تحط الرقم اضغط دخول فوق.', 'After entering the number, press Sign in above.') + '</p>' +
       '</div>' +
       '<div class="warn" id="gateStatus" role="status" style="margin-top:12px"></div>' +
       '<p class="note"><a href="sales/">' + t('ليس لديك رقم تفعيل؟ اطلب باقتك', 'No activation number? Request your plan') + '</a></p>' +
       '</div>';
     document.body.appendChild(gate);
     document.body.style.overflow = 'hidden';
+    function showCode() {
+      var w = document.getElementById('gateCodeWrap'), tg = document.getElementById('gateCodeToggle');
+      if (w) w.hidden = false;
+      if (tg) tg.setAttribute('aria-expanded', 'true');
+    }
     var status = function (msg, ok) {
       var e = document.getElementById('gateStatus');
       if (e) { e.textContent = msg; e.className = 'warn show' + (ok ? ' ok' : ' err'); }
@@ -195,11 +203,12 @@
             return;
           }
           btns.forEach(function (b) { if (b) b.disabled = false; });
+          showCode();
           status(created
-            ? t('تم إنشاء حسابك. دلوقتي حط رقم التفعيل الخاص بك واضغط دخول برقم التفعيل عشان التطبيق يفتح.', 'Your account was created. Now enter your personal activation number and press Enter with activation number to open the app.')
+            ? t('تم إنشاء حسابك. لو انت عميل أول مرة حط رقم التفعيل الخاص بك واضغط دخول عشان التطبيق يفتح.', 'Your account was created. If you are a customer signing in first time, enter your personal activation number and press Sign in to open the app.')
             : existed
-              ? t('الحساب موجود أصلًا وتم تسجيل دخولك. دلوقتي حط رقم التفعيل واضغط دخول برقم التفعيل.', 'The account already existed and you are signed in. Now enter the activation number and press Enter with activation number.')
-              : t('تم تسجيل دخولك. دلوقتي حط رقم التفعيل واضغط دخول برقم التفعيل.', 'You are signed in. Now enter the activation number and press Enter with activation number.'), true);
+              ? t('الحساب موجود أصلًا وتم تسجيل دخولك. لو انت عميل أول مرة حط رقم التفعيل واضغط دخول.', 'The account already existed and you are signed in. If you are a customer signing in first time, enter the activation number and press Sign in.')
+              : t('تم تسجيل دخولك. الحساب ده مش مربوط بترخيص دائم، فلو انت عميل أول مرة حط رقم التفعيل واضغط دخول. ولو انت المالك اتأكد إن ده نفس إيميل حسابك على الموبايل.', 'You are signed in. This account has no permanent licence linked, so a customer signing in first time enters the activation number and presses Sign in. The owner should use the same email as on his phone.'), true);
           var codeEl = document.getElementById('gateCode');
           if (codeEl) codeEl.focus();
           return;
@@ -220,13 +229,18 @@
         status(errText(errCode));
       }
     }
+    document.getElementById('gateCodeToggle').onclick = function () {
+      var w = document.getElementById('gateCodeWrap');
+      if (w && w.hidden) { showCode(); var c = document.getElementById('gateCode'); if (c) c.focus(); }
+      else if (w) { w.hidden = true; this.setAttribute('aria-expanded', 'false'); }
+    };
     document.getElementById('gateLogin').onclick = function () { enter('/auth/login'); };
     document.getElementById('gateRegister').onclick = function () { enter('/auth/register'); };
     ['gateEmail', 'gatePass', 'gateCode'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); enter('/auth/login'); } });
     });
-    var first = document.getElementById(signed ? 'gateCode' : 'gateEmail');
+    var first = document.getElementById(signed ? 'gateLogin' : 'gateEmail');
     if (first) setTimeout(function () { first.focus(); }, 100);
   }
   window.HSEyeEntryGate = { entered: entered, mount: mount, verifyEnteredLease: verifyEnteredLease, tryRestoreOwner: tryRestoreOwner };
