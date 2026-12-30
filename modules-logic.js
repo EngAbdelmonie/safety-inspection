@@ -54,8 +54,19 @@ const MODULES=[
  fields:[F('load','الحمل ووصفه','Load description'),F('loadWeight','وزن الحمل ومصدره (طن)','Load weight and source (t)','number'),
  F('riggingWeight','وزن ملحقات الرفع (طن)','Rigging weight (t)','number'),F('crane','الرافعة (نوع/موديل/رقم)','Crane (type/model/serial)'),
  F('config','تجهيز الرافعة (ذراع/ثقل موازنة/ركائز)','Crane configuration (boom/counterweight/outriggers)','textarea'),
- F('radiusPick','نصف قطر الالتقاط (م)','Pick radius (m)','number'),F('radiusSet','نصف قطر الوضع (م)','Set radius (m)','number'),
- F('chartCapacity','سعة جدول الأحمال عند أكبر نصف قطر (طن)','Load-chart capacity at max radius (t)','number'),
+ F('radiusPick','نصف قطر الالتقاط (م) — من مركز دوران الرافعة إلى مركز الحمل','Pick radius (m) — centre of rotation to load centre','number'),F('radiusSet','نصف قطر الوضع (م) — من مركز الدوران إلى مركز الحمل','Set radius (m) — centre of rotation to load centre','number'),
+ F('chartCapacity','سعة جدول الأحمال عند أكبر نصف قطر وطول البوم الفعليين (طن)','Load-chart capacity at actual max radius and boom length (t)','number'),
+ F('boomLength','طول البوم الفعلي (م)','Actual boom length (m)','number'),
+ F('nominalCapacity','السعة الاسمية المعلنة عند أقصر بوم وأقصر نصف قطر (طن) — لا تُستخدم للحكم','Nominal rated capacity at shortest boom/radius (t) — never used for the decision','number'),
+ F('calibrationIssuer','شهادة المعايرة/الفحص: الجهة المستقلة المعتمدة ورقمها','Calibration/inspection certificate: independent accredited body and number'),
+ F('calibrationExpiry','تاريخ انتهاء شهادة المعايرة','Calibration certificate expiry','date'),
+ F('operatorLicenceSameType','رخصة المشغّل على نفس نوع الرافعة؟','Operator licence for this crane type?','select',OPT([['yes','نعم — على نفس النوع','Yes — same type'],['no','لا','No']])),
+ F('chartReadBy','جدول الأحمال قُرئ عند طول البوم ونصف القطر الفعليين بواسطة (الاسم)','Load chart read at actual boom length/radius by (name)'),
+ F('walkOutrigger','لفة الفحص: دعامات على أرضية صلبة مصمتة وفرش سليم','Walkaround: outriggers on firm solid ground with sound mats','select',OPT([['pass','سليم','Pass'],['fail','ساقط — الونش يقف','Fail — crane stops']])),
+ F('walkBoomWeld','لفة الفحص: لحام البوم بلا شرخ','Walkaround: boom welds free of cracks','select',OPT([['pass','سليم','Pass'],['fail','ساقط — الونش يقف','Fail — crane stops']])),
+ F('walkWireRope','لفة الفحص: الواير بلا شعرات مقطوعة/تلف','Walkaround: wire rope free of broken strands/damage','select',OPT([['pass','سليم','Pass'],['fail','ساقط — الونش يقف','Fail — crane stops']])),
+ F('walkHookLatch','لفة الفحص: خطاف بمزلاج يقفل لوحده','Walkaround: hook safety latch closes by itself','select',OPT([['pass','سليم','Pass'],['fail','ساقط — الونش يقف','Fail — crane stops']])),
+ F('walkBrake','لفة الفحص: الفرامل تمسك في الرفع التجريبي','Walkaround: brake holds in trial lift','select',OPT([['pass','سليم','Pass'],['fail','ساقط — الونش يقف','Fail — crane stops']])),
  F('ground','الأرضية والدعامات (حالة وفرش)','Ground and mats/cribbing','textarea'),
  F('windLimit','حد الرياح من جدول المصنّع','Manufacturer wind limit'),F('windActual','سرعة الرياح الفعلية','Actual wind speed'),
  F('powerLines','خطوط كهرباء قريبة ومسافتها','Nearby power lines and distance','textarea'),
@@ -111,9 +122,11 @@ function buildModuleReport(modId,data,lang,meta){
        if(a!=null)L.push('   '+(en?'Initial risk: ':'الخطورة قبل الضوابط: ')+a+'/25 = '+Math.round(a/25*100)+'% ('+riskBand(a,lang)+')');
        if(b!=null)L.push('   '+(en?'Residual risk: ':'الخطورة المتبقية: ')+b+'/25 = '+Math.round(b/25*100)+'% ('+riskBand(b,lang)+')');}
    });}
- if(modId==='lifting'){const total=(parseFloat(data.loadWeight)||0)+(parseFloat(data.riggingWeight)||0);
-   const cap=parseFloat(data.chartCapacity);
-   if(total&&cap)L.push((en?'Total load / chart capacity: ':'الحمل الكلي / سعة الجدول: ')+total+' / '+cap+' = '+Math.round(total/cap*100)+'%');}
+ if(modId==='lifting'){const c=liftingCalc(data);
+   if(c.total&&c.capacity)L.push((en?'Total load / chart capacity at actual boom/radius: ':'الحمل الكلي / سعة الجدول عند البوم ونصف القطر الفعليين: ')+c.total+' / '+c.capacity+' = '+c.utilization+'%');
+   if(c.deratingPct!=null)L.push(en?'Nominal '+c.nominalCapacity+' t is only at shortest boom/radius; at this configuration capacity is '+c.deratingPct+'% of nominal ('+c.capacityLostPct+'% lost while the crane stands still).':'السعة الاسمية '+c.nominalCapacity+' طن عند أقصر بوم ونصف قطر فقط؛ عند هذا التجهيز السعة '+c.deratingPct+'٪ من الاسمية (راح '+c.capacityLostPct+'٪ والونش واقف مكانه).');
+   const g=craneGate(data);
+   L.push(g.ok?(en?'Crane gate: three papers + walkaround complete.':'بوابة الونش: ثلاث ورقات ولفة الفحص مكتملة.'):(en?'⛔ DO NOT LIFT — crane gate incomplete: ':'⛔ لا ترفع — بوابة الونش ناقصة: ')+g.blockers.join(', '));}
  if(m.refs)L.push('',m.refs[en?'en':'ar']);
  L.push('');L.push(en?'Assistive tool for documentation — it does not replace a competent safety engineer or the requirements of the competent authorities.':'أداة مساعدة للتوثيق — لا تحل محل مهندس سلامة مختص ولا اشتراطات الجهات المختصة.');
  return L.join('\n');}
@@ -265,7 +278,9 @@ const DOCUMENTS=[
         en:[['Electrical energy','Main breaker locked/tagged and absence of voltage tested'],['Stored energy/pressure','Released, bled and zero verified'],['Moving parts/gravity','Mechanically blocked against movement']]}}),
  doc('B7','B','تصريح أعمال الرفع وخطة الرفع','Lifting permit and lift plan',{refs:refs3(SA,'مادة 247 معدات رفع وجر','OSHA 1926 Subpart CC رافعات وBS 7121 ممارسة رفع آمنة'),
   fields:permitFields([F('load','الحمل ووزنه ومصدر الوزن','Load, weight and weight source'),F('crane','الرافعة ونوعها ورقمها وتجهيزها','Crane type, serial and configuration','textarea'),
-   F('radiusCapacity','نصفا قطر الالتقاط والوضع وسعة جدول الأحمال عند الأكبر','Pick/set radii and load-chart capacity at the greater'),
+   F('radiusCapacity','نصفا قطر الالتقاط والوضع (مركز الدوران إلى مركز الحمل) وطول البوم وسعة الجدول عندهما والسعة الاسمية للمقارنة فقط','Pick/set radii (rotation centre to load centre), boom length, chart capacity there, nominal capacity for comparison only','textarea'),
+   F('threePapers','ثلاث ورقات قبل الرفعة: معايرة سارية من جهة مستقلة معتمدة ورقمها وانتهاؤها + رخصة مشغّل على نفس النوع + اسم من قرأ جدول الأحمال عند التجهيز الفعلي','Three papers before the lift: valid independent accredited calibration (number/expiry) + operator licence for this type + who read the chart at actual configuration','textarea'),
+   F('walkaround','لفة فحص قبل الرفعة: دعامات على أرضية مصمتة / لحام بوم بلا شرخ / واير بلا شعرات مقطوعة / خطاف يقفل لوحده / فرامل تمسك — أي ساقطة توقف الونش','Pre-lift walkaround: outriggers on solid ground / boom welds uncracked / rope no broken strands / self-closing hook latch / brake holds — any fail stops the crane','textarea'),
    F('ground','الأرضية والدعامات والمرافق المدفونة تحتها','Ground, mats and buried services below','textarea'),
    F('wind','حد الرياح من جدول المصنع والسرعة الفعلية ومصدرها','Manufacturer wind limit, actual speed and source'),
    F('powerLines','خطوط كهرباء قريبة ومسافة الأمان بإجراء الموقع','Nearby power lines and site-procedure clearance','textarea'),
@@ -534,11 +549,22 @@ function genHazards(type,lang,owner){const en=lang==='en';const bank=HAZARD_BANK
   controls:GEN_MARK[en?'en':'ar']+h[en?7:6],resLikelihood:Math.max(1,h[4]-2),resSeverity:h[5],
   action:en?'Confirm controls on site and adjust scores':'تأكيد الضوابط ميدانيًا وتعديل الدرجات',owner:owner||'',due:''}));}
 function liftingCalc(inp){inp=inp||{};const load=parseFloat(inp.loadWeight)||0,rig=parseFloat(inp.riggingWeight)||0,
- cap=parseFloat(inp.chartCapacity)||0,total=Math.round((load+rig)*100)/100;
+ cap=parseFloat(inp.chartCapacity)||0,nominal=parseFloat(inp.nominalCapacity)||0,total=Math.round((load+rig)*100)/100;
  const util=cap?Math.round(total/cap*1000)/10:null;
  const margin=cap?Math.round((cap-total)*100)/100:null;
+ const deratingPct=(nominal&&cap)?Math.round(cap/nominal*1000)/10:null;
+ const capacityLostPct=deratingPct==null?null:Math.round((100-deratingPct)*10)/10;
  let verdict='unknown';if(util!=null)verdict=util>100?'over':util>=90?'high':util>=75?'elevated':'normal';
- return{load,rigging:rig,total,capacity:cap,utilization:util,margin,verdict};}
+ return{load,rigging:rig,total,capacity:cap,nominalCapacity:nominal,deratingPct,capacityLostPct,utilization:util,margin,verdict};}
+function craneGate(inp,today){inp=inp||{};const t=today||new Date().toISOString().slice(0,10);const blockers=[];
+ if(!String(inp.calibrationIssuer||'').trim())blockers.push('calibration-issuer');
+ if(!inp.calibrationExpiry)blockers.push('calibration-expiry-missing');
+ else if(String(inp.calibrationExpiry)<t)blockers.push('calibration-expired');
+ if(inp.operatorLicenceSameType!=='yes')blockers.push('operator-licence-same-type');
+ if(!String(inp.chartReadBy||'').trim())blockers.push('chart-not-read');
+ if(!(parseFloat(inp.boomLength)>0))blockers.push('boom-length');
+ for(const k of['walkOutrigger','walkBoomWeld','walkWireRope','walkHookLatch','walkBrake'])if(inp[k]!=='pass')blockers.push(k);
+ return{ok:blockers.length===0,blockers};}
 function generateModuleDataInner(modId,project,inputs,lang){
  const en=lang==='en',p=project||{},inp=Object.assign({},inputs||{}),mark=GEN_MARK[en?'en':'ar'];
  const type=p.type||'construction',name=p.name||mark+(en?'Project name':'اسم المشروع'),
@@ -616,15 +642,18 @@ function generateModuleDataInner(modId,project,inputs,lang){
   rootCause:keep('rootCause',mark+(en?'Root cause after investigation':'السبب الجذري بعد التحقيق')),
   actions:[{action:en?'Complete investigation and share lessons learned':'استكمال التحقيق ونشر الدروس المستفادة',owner:sm,due:'',status:'open'}]};
  if(modId==='lifting'){const c=liftingCalc(inp);
-  const verdictText=c.utilization==null?mark+(en?'Enter load, rigging and chart capacity to calculate utilization':'أدخل الحمل والملحقات وسعة الجدول لحساب نسبة الاستغلال'):
+  const gate=craneGate(inp);
+  const gateText=gate.ok?(en?'Crane gate complete: valid independent calibration, operator licensed for this type, chart read at actual boom/radius, walkaround passed.':'بوابة الونش مكتملة: معايرة مستقلة سارية، رخصة مشغّل على نفس النوع، جدول مقروء عند البوم ونصف القطر الفعليين، ولفة الفحص سليمة.'):(en?'⛔ DO NOT LIFT until the crane gate is complete (three papers + walkaround): ':'⛔ لا ترفع قبل اكتمال بوابة الونش (ثلاث ورقات ولفة فحص): ')+gate.blockers.join(', ');
+  const derateText=c.deratingPct==null?'':(en?' Nominal capacity drops to '+c.deratingPct+'% at this boom/radius ('+c.capacityLostPct+'% lost).':' السعة الاسمية تنزل إلى '+c.deratingPct+'٪ عند هذا البوم ونصف القطر (راح '+c.capacityLostPct+'٪).');
+  const verdictText=gateText+derateText+' '+(c.utilization==null?mark+(en?'Enter load, rigging and chart capacity to calculate utilization':'أدخل الحمل والملحقات وسعة الجدول لحساب نسبة الاستغلال'):
    c.verdict==='over'?(en?'⛔ Total load EXCEEDS chart capacity ('+c.utilization+'%). DO NOT LIFT — larger crane or smaller radius required.':'⛔ الحمل الكلي يتجاوز سعة الجدول ('+c.utilization+'٪). لا ترفع — يلزم رافعة أكبر أو نصف قطر أصغر.'):
    c.verdict==='high'?(en?'⚠ Utilization '+c.utilization+'% — very high margin risk; treat as critical lift, engineer approval mandatory.':'⚠ نسبة الاستغلال '+c.utilization+'٪ — هامش ضيق جدًا؛ يعامل كرفع حرج واعتماد المهندس إلزامي.'):
    c.verdict==='elevated'?(en?'Utilization '+c.utilization+'% — elevated; extra supervision and trial lift recommended.':'نسبة الاستغلال '+c.utilization+'٪ — مرتفعة؛ ينصح بإشراف إضافي ورفع تجريبي.'):
-   (en?'Utilization '+c.utilization+'% of chart capacity; margin '+c.margin+' t.':'نسبة الاستغلال '+c.utilization+'٪ من سعة الجدول؛ الهامش '+c.margin+' طن.');
+   (en?'Utilization '+c.utilization+'% of chart capacity; margin '+c.margin+' t.':'نسبة الاستغلال '+c.utilization+'٪ من سعة الجدول؛ الهامش '+c.margin+' طن.'));
   return{load:keep('load',mark+(en?'Load description':'وصف الحمل')),loadWeight:inp.loadWeight||'',riggingWeight:inp.riggingWeight||'',
    crane:keep('crane',mark+(en?'Crane type/model/serial':'نوع الرافعة وموديلها ورقمها')),
    config:keep('config',mark+(en?'Boom length, counterweight, outriggers fully extended and pinned — confirm against chart configuration':'طول الذراع والثقل الموازن والركائز ممتدة ومثبتة كاملة — تأكيد مقابل تجهيز الجدول')),
-   radiusPick:inp.radiusPick||'',radiusSet:inp.radiusSet||'',chartCapacity:inp.chartCapacity||'',
+   radiusPick:inp.radiusPick||'',radiusSet:inp.radiusSet||'',chartCapacity:inp.chartCapacity||'',boomLength:inp.boomLength||'',nominalCapacity:inp.nominalCapacity||'',calibrationIssuer:inp.calibrationIssuer||'',calibrationExpiry:inp.calibrationExpiry||'',operatorLicenceSameType:inp.operatorLicenceSameType||'',chartReadBy:inp.chartReadBy||'',walkOutrigger:inp.walkOutrigger||'',walkBoomWeld:inp.walkBoomWeld||'',walkWireRope:inp.walkWireRope||'',walkHookLatch:inp.walkHookLatch||'',walkBrake:inp.walkBrake||'',
    ground:keep('ground',mark+(en?'Firm level ground, mats/cribbing under outriggers, no voids or buried services below — confirm on site':'أرضية صلبة مستوية وفرش تحت الركائز ولا فراغات أو مرافق مدفونة أسفلها — تأكيد ميداني')),
    windLimit:keep('windLimit',mark+(en?'From crane manufacturer chart for this configuration':'من جدول مصنع الرافعة لهذا التجهيز')),
    windActual:inp.windActual||'',
@@ -682,6 +711,6 @@ function generateAll(project,lang){
  ['E1','E2','E3','E10','E12','A3'].forEach(id=>out.push({kind:'doc',id,data:generateDocData(id,p,{},lang)}));
  return out;}
 
-return{MODULES,PROJECT_TYPES,projectTypeById,sortRelevant,moduleById,riskScore,riskBand,validateEntry,buildModuleReport,actionsFromEntry,drillStats,DOC_GROUPS,DOCUMENTS,docById,buildDocReport,inspectionScore,generateModuleData,generateDocData,generateAll,liftingCalc,GEN_MARK,JURISDICTIONS,patternOf,authorityDefault,normalizeDocData};
+return{MODULES,PROJECT_TYPES,projectTypeById,sortRelevant,moduleById,riskScore,riskBand,validateEntry,buildModuleReport,actionsFromEntry,drillStats,DOC_GROUPS,DOCUMENTS,docById,buildDocReport,inspectionScore,generateModuleData,generateDocData,generateAll,liftingCalc,craneGate,GEN_MARK,JURISDICTIONS,patternOf,authorityDefault,normalizeDocData};
 });
 /* documents library appended marker */

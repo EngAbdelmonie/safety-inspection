@@ -27,13 +27,13 @@
     ]},
     { id: 'lifting', name: 'أعمال الرفع', nameEn: 'Lifting Operations', items: [
       'خطة رفع موثقة للأحمال الحرجة ومعتمدة',
-      'فحص ساري للرافعة وملحقات الرفع (سلاسل/أحزمة) بلا تلف ظاهر',
+      'ثلاث ورقات قبل الرفعة: معايرة سارية من جهة مستقلة معتمدة، رخصة مشغّل على نفس نوع الرافعة، وجدول أحمال مقروء عند طول البوم ونصف القطر الفعليين (مركز الدوران إلى مركز الحمل) لا السعة الاسمية',
       'منطقة الرفع محاطة بحواجز ويمنع المرور أسفل الحمل',
       'مشغّل ومشرف إشارة مؤهلان والاتصال بينهما واضح',
       'علامات الحمولة الآمنة للعمل (SWL/WLL) واضحة ومقروءة على الرافعة وملحقات الرفع ولا يُتجاوز حدها'
     ], itemsEn: [
       'A documented lifting plan for critical lifts is in place and approved',
-      'Valid inspection for the crane and lifting accessories (chains/slings) with no visible damage',
+      'Three papers before the lift: valid independent accredited calibration, operator licence for this crane type, and load chart read at actual boom length/radius (rotation centre to load centre), not nominal capacity',
       'The lifting zone is barricaded and passage under the load is prohibited',
       'Operator and signaller are competent and communication between them is clear',
       'Safe working load (SWL/WLL) markings are legible on the crane and lifting accessories and are never exceeded'
@@ -188,11 +188,11 @@
       ['وزن الحمل ومركز ثقله معروفان وموثقان قبل الرفع','Load weight and centre of gravity are known and documented before the lift'],
       ['نقاط الربط وزوايا الأحزمة مناسبة ولا تتلف الحمل أو الحزام','Rigging points and sling angles are suitable and will not damage the load or sling'],
       ['حبال التوجيه مستخدمة للتحكم في دوران الحمل عند الحاجة','Tag lines are used to control load rotation where needed'],
-      ['أرضية وقوف الرافعة ثابتة والدعامات ممتدة ومثبتة بالكامل','Crane standing ground is firm and outriggers are fully extended and secured'],
+      ['لفة فحص: دعامات على أرضية صلبة مصمتة وفرش سليم، ولحام بوم بلا شرخ، وواير بلا شعرات مقطوعة — أي ساقطة توقف الونش','Walkaround: outriggers on firm solid ground with sound mats, boom welds uncracked, rope with no broken strands — any fail stops the crane'],
       ['لا رفع فوق أشخاص أو مناطق مأهولة أو خطوط كهرباء دون خطة خاصة','No lift passes over people, occupied areas or power lines without a specific plan'],
       ['حدود الرياح والطقس المسموحة معروفة ويتوقف الرفع عند تجاوزها','Permitted wind and weather limits are known and lifting stops if exceeded'],
       ['إشارات اليد أو اللاسلكي متفق عليها ومجربة قبل بدء الرفع','Hand signals or radio communication are agreed and tested before lifting'],
-      ['خطاف الرافعة ومزلاجه سليمان ويعملان دون عائق','The crane hook and its safety latch are sound and operate freely'],
+      ['خطاف الرافعة مزلاجه يقفل لوحده والفرامل تمسك في الرفع التجريبي','Hook latch closes by itself and the brake holds in the trial lift'],
       ['الحمل مستقر ومؤمن قبل فك أحزمة الرفع عنه','The load is stable and secured before slings are removed'],
       ['رفع تجريبي قصير للتحقق من التوازن قبل الرفع الكامل عند الحاجة','A short trial lift verifies balance before the full lift where needed']
     ],
