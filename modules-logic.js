@@ -108,8 +108,8 @@ function buildModuleReport(modId,data,lang,meta){
        if(f.type==='select')v=optLabel(f,v,lang);
        L.push('   '+fieldLabel(f,lang)+': '+v);}
      if(modId==='risk'||modId==='jsa'){const a=riskScore(r.likelihood,r.severity),b=riskScore(r.resLikelihood,r.resSeverity);
-       if(a!=null)L.push('   '+(en?'Initial risk: ':'الخطورة قبل الضوابط: ')+a+' ('+riskBand(a,lang)+')');
-       if(b!=null)L.push('   '+(en?'Residual risk: ':'الخطورة المتبقية: ')+b+' ('+riskBand(b,lang)+')');}
+       if(a!=null)L.push('   '+(en?'Initial risk: ':'الخطورة قبل الضوابط: ')+a+'/25 = '+Math.round(a/25*100)+'% ('+riskBand(a,lang)+')');
+       if(b!=null)L.push('   '+(en?'Residual risk: ':'الخطورة المتبقية: ')+b+'/25 = '+Math.round(b/25*100)+'% ('+riskBand(b,lang)+')');}
    });}
  if(modId==='lifting'){const total=(parseFloat(data.loadWeight)||0)+(parseFloat(data.riggingWeight)||0);
    const cap=parseFloat(data.chartCapacity);

@@ -24,14 +24,14 @@ function hazardCard(h,i){const ini=D.score(h.likelihood,h.severity),res=D.score(
  '<label>'+t('الضوابط الحالية وفاعليتها','Existing controls and effectiveness')+'</label><textarea data-ra="existing" data-i="'+i+'">'+esc(h.existing)+'</textarea>'+
  '<label>'+t('الاحتمالية قبل الضوابط الإضافية','Likelihood before additional controls')+'</label><select data-ra="likelihood" data-i="'+i+'">'+scoreOptions(D.LIKELIHOOD,h.likelihood)+'</select>'+
  '<label>'+t('الشدة','Severity')+'</label><select data-ra="severity" data-i="'+i+'">'+scoreOptions(D.SEVERITY,h.severity)+'</select>'+
- '<p class="note" style="background:'+bi.color+'">'+t('الخطر الأولي: ','Initial risk: ')+'<strong>'+ini+' — '+esc(bi.label)+'</strong></p>'+
+  '<p class="note" style="background:'+bi.color+'">'+t('الخطر الأولي: ','Initial risk: ')+'<strong>'+ini+'/25 = '+Math.round(ini/25*100)+'% — '+esc(bi.label)+'</strong></p>'+
  '<label>'+t('ضوابط إضافية مطلوبة','Additional controls required')+'</label><textarea data-ra="additional" data-i="'+i+'">'+esc(h.additional)+'</textarea>'+
  '<label>'+t('تسلسل الضوابط','Hierarchy of controls')+'</label><select data-ra="hierarchy" data-i="'+i+'">'+D.HIERARCHY.map(x=>'<option value="'+x.id+'"'+(h.hierarchy===x.id?' selected':'')+'>'+esc(lang==='en'?x.en:x.ar)+'</option>').join('')+'</select>'+
  '<label>'+t('المسؤول عن التنفيذ','Action owner')+'</label><input data-ra="owner" data-i="'+i+'" value="'+esc(h.owner)+'">'+
  '<label>'+t('مهلة التنفيذ','Due date')+'</label><input type="date" data-ra="due" data-i="'+i+'" value="'+esc(h.due)+'">'+
  '<label>'+t('الاحتمالية المتبقية بعد الضوابط','Residual likelihood after controls')+'</label><select data-ra="resLikelihood" data-i="'+i+'">'+scoreOptions(D.LIKELIHOOD,h.resLikelihood)+'</select>'+
  '<label>'+t('الشدة المتبقية','Residual severity')+'</label><select data-ra="resSeverity" data-i="'+i+'">'+scoreOptions(D.SEVERITY,h.resSeverity)+'</select>'+
- '<p class="note" style="background:'+br.color+'">'+t('الخطر المتبقي: ','Residual risk: ')+'<strong>'+res+' — '+esc(br.label)+'</strong></p>'+
+  '<p class="note" style="background:'+br.color+'">'+t('الخطر المتبقي: ','Residual risk: ')+'<strong>'+res+'/25 = '+Math.round(res/25*100)+'% — '+esc(br.label)+'</strong></p>'+
  '<div class="row"><button type="button" class="alt" data-radel="'+i+'">'+t('احذف هذا الخطر','Remove this hazard')+'</button></div></div>';}
 function matrix(){let h='<div style="overflow-x:auto;max-width:100%"><table style="border-collapse:collapse;min-width:0;width:100%;table-layout:fixed;text-align:center;font-size:12.5px;overflow-wrap:anywhere"><tr><th style="border:1px solid #999;padding:6px">'+t('الاحتمالية ↓ / الشدة →','Likelihood ↓ / Severity →')+'</th>';
  for(let s=1;s<=5;s++)h+='<th style="border:1px solid #999;padding:6px">'+s+'</th>';h+='</tr>';
@@ -70,6 +70,8 @@ function render(){ensure();const a=store.current,state=D.reviewState(a,today());
  '<label>'+t('تاريخ المراجعة الدورية','Periodic review date')+'</label><input type="date" data-head="reviewDate" value="'+esc(a.reviewDate||'')+'">'+
  '<p class="note">'+t('حالة المراجعة: ','Review state: ')+'<strong>'+esc(state==='overdue'?t('متأخرة','Overdue'):state==='dueSoon'?t('قريبة','Due soon'):t('سارية','Current'))+'</strong><br>'+
  t('راجع أيضًا عند أي تغيير في العمل أو المعدة أو المادة أو الأشخاص أو المسار، واربط التغيير ببوابة التغيير قبل التنفيذ.','Also review whenever work, equipment, materials, people or route change, and link the change to the Change Gate before implementation.')+'</p>'+
+ '<div class="row"><button type="button" id="raAuto">✨ '+t('أكمل تلقائيًا من نوع العمل/الخطر','Auto-complete from work/hazard')+'</button></div>'+
+ '<p class="note">'+t('اكتب النشاط أو الخطر بكلمات قليلة واضغط الإكمال: البرنامج يقترح الأسباب ومن يتضرر والضوابط والمسؤول والموعد والاحتمالية والشدة ونسبة الخطر ٪. راجع وعدّل قبل الاعتماد.','Type activity/hazard in a few words and tap auto-complete: causes, who, controls, owner, due, likelihood, severity and risk % are suggested. Review/edit before approval.')+'</p>'+
  '<div class="row"><button type="button" class="alt" id="raChangeGate">🚪 '+t('افتح بوابة التغيير','Open Change Gate')+'</button></div></div>'+
  '<h2>'+t('٢ — المخاطر والضوابط','2 — Hazards and controls')+'</h2>'+a.hazards.map(hazardCard).join('')+
  '<div class="card"><div class="row"><button type="button" id="raAdd">＋ '+t('أضف خطرًا','Add hazard')+'</button></div>'+
@@ -88,6 +90,8 @@ function render(){ensure();const a=store.current,state=D.reviewState(a,today());
  '<button type="button" class="alt" id="raCsv">CSV</button></div>'+
  '<p class="note">'+t('محفوظاتك الخاصة: ','Your saved assessments: ')+store.items.filter(x=>!x.sample).length+'</p></div>';
  $('raBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();
+ $('raAuto').onclick=()=>{collect();const AC=window.HSEyeAutoComplete;
+  if(AC)store.current=AC.completeAssessment(store.current,lang,{today:today()});save();render();};
  $('raChangeGate').onclick=()=>{collect();save();if(window.HSEyeChangeGateUI)window.HSEyeChangeGateUI.render();};
  document.querySelectorAll('[data-head],[data-ra]').forEach(e=>e.onchange=()=>{collect();save();render();});
  $('raAdd').onclick=()=>{collect();a.hazards.push(D.blankHazard());save();render();};

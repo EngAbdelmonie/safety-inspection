@@ -48,7 +48,7 @@ function headers(lang){return lang==='en'?
  ['No.','Hazard','Causes / how harm may occur','Who may be harmed','Existing controls','L','S','Initial risk','Additional controls','Hierarchy of controls','Owner','Due date','Residual L','Residual S','Residual risk']:
  ['م','الخطر','الأسباب / كيف يحدث الضرر','من قد يتضرر','الضوابط الحالية','الاحتمالية','الشدة','الخطر الأولي','ضوابط إضافية','تسلسل الضوابط','المسؤول','المهلة','احتمالية متبقية','شدة متبقية','الخطر المتبقي'];}
 function rows(a,lang){return(a.hazards||[]).map((h,i)=>{const ini=score(h.likelihood,h.severity),res=score(h.resLikelihood,h.resSeverity);
- return[i+1,h.hazard,h.causes,h.who,h.existing,h.likelihood,h.severity,ini+' ('+band(ini,lang).label+')',h.additional,hierarchyLabel(h.hierarchy,lang),h.owner,h.due,h.resLikelihood,h.resSeverity,res+' ('+band(res,lang).label+')'];});}
+ return[i+1,h.hazard,h.causes,h.who,h.existing,h.likelihood,h.severity,ini+'/25 = '+Math.round(ini/25*100)+'% ('+band(ini,lang).label+')',h.additional,hierarchyLabel(h.hierarchy,lang),h.owner,h.due,h.resLikelihood,h.resSeverity,res+'/25 = '+Math.round(res/25*100)+'% ('+band(res,lang).label+')'];});}
 function reportText(a,opts){opts=opts||{};const lang=opts.lang==='en'?'en':'ar',en=lang==='en',L=[];
  if(opts.demo)L.push(en?'HSEye Demo':DEMO_STAMP);
  L.push(en?'HSEye — Risk Assessment':'عين السلامة HSEye — نموذج تقييم المخاطر');

@@ -15,7 +15,7 @@ ok('review overdue',D.reviewState({reviewDate:'2026-12-01'},'2026-12-28')==='ove
 ok('demo limit',D.canSave(9,false)&&!D.canSave(10,false)&&D.canSave(99,true));
 const approved=D.approve(en,'Project manager','Project manager','2026-12-28').assessment;
 const rep=D.reportText(approved,{demo:true,lang:'en'});
-ok('report en complete no Arabic',!/[؀-ۿ]/.test(rep)&&rep.includes('Initial risk')&&rep.includes('20 (Extreme)')&&rep.includes('Change Gate'));
+ok('report en complete no Arabic',!/[؀-ۿ]/.test(rep)&&rep.includes('Initial risk')&&rep.includes('20/25 = 80% (Extreme)')&&rep.includes('Change Gate'));
 ok('report honesty',rep.includes('not ISO certification'));
 const csv=D.csv(approved,{demo:true,lang:'en'});ok('csv en',csv.includes('Residual risk')&&csv.includes('HSEye Demo'));
 const formula=JSON.parse(JSON.stringify(en));formula.project='=2+2';ok('csv formula inert',D.csv(formula,{lang:'en'}).includes("'=2+2"));

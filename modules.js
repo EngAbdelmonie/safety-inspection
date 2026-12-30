@@ -359,14 +359,22 @@ function renderForm(kind,id,data){
  const root=$('modulesRoot');const key=kind+':'+id;
  root.innerHTML='<div class="card"><div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="modBack">← '+t('رجوع','Back')+'</button></div>'+
   '<h2>'+esc((kind==='doc'?id+' — ':'')+def.title[lang])+'</h2>'+
-  '<div class="row"><button type="button" id="modGenerate">✨ '+t('ولّد المستند كاملًا من بياناتي','Generate the full document from my data')+'</button></div>'+
-  '<p class="note">'+t('ادخل البيانات الرئيسية بس واضغط التوليد: البرنامج يكتب المستند كاملًا حسب نوع مشروعك، وكل نص قابل للتعديل قبل الحفظ. ما عليه علامة ⚠ افتراضي يحتاج تأكيدك الميداني.','Enter only the master data and tap generate: the app drafts the full document for your project type; every text is editable before saving. Items marked as default need your on-site confirmation.')+'</p>'+(def.desc?'<p class="tagline">'+esc(def.desc[lang])+'</p>':'')+(def.refs?'<p class="note">'+esc(def.refs[lang])+'</p>':'')+
+  '<div class="row"><button type="button" id="modGenerate">✨ '+t('✨ أكمل تلقائيًا من كلمات قليلة','✨ Auto-complete from a few words')+'</button></div>'+
+  '<p class="note">'+t('اكتب نوع العمل أو الخطر بكلمات قليلة بس واضغط الإكمال التلقائي: البرنامج يقترح الأسباب ومن يتضرر والضوابط ومهمات الوقاية والمسؤول والموعد والاحتمالية والشدة ونسبة الخطر ٪ ويكمل باقي الخانات، وكلها قابلة للتعديل. المقترحات تحتاج تأكيدك الميداني، ولا قياسات أو حدود مخترعة.','Type only the work type or hazard in a few words and tap auto-complete: the app suggests causes, who may be harmed, controls, PPE, owner, due date, likelihood, severity and risk % and fills the rest; all editable. Suggestions need your on-site confirmation; no invented readings or limits.')+'</p>'+(def.desc?'<p class="tagline">'+esc(def.desc[lang])+'</p>':'')+(def.refs?'<p class="note">'+esc(def.refs[lang])+'</p>':'')+
   '<form id="modForm">'+formHTML(def,autofill(def,kind==='doc'&&M.normalizeDocData?M.normalizeDocData(def,data):data))+'</form>'+reportActionsHTML()+
   '<div id="modSaved">'+savedListHTML(key)+'</div></div>';
  $('modBack').onclick=renderHome;wireAddRows(def);
  if(kind==='module'&&id==='ptw'&&window.HSEyeExtras){const g=document.createElement('div');$('modForm').appendChild(g);window.HSEyeExtras.mountPtwGate(g);}
- $('modGenerate').onclick=()=>{const cur=collectForm(def,$('modForm'));
-  const gen=kind==='module'?M.generateModuleData(id,activeProject()||{},cur,lang):M.generateDocData(id,activeProject()||{},cur,lang);
+ $('modGenerate').onclick=()=>{const cur=collectForm(def,$('modForm'));const proj=activeProject()||{};
+  const base=kind==='module'?M.generateModuleData(id,proj,cur,lang):M.generateDocData(id,proj,cur,lang);
+  let gen=base;const AC=window.HSEyeAutoComplete;
+  if(AC){const auto=kind==='module'?AC.completeModule(id,cur,proj,lang):AC.completeDoc(id,cur,proj,lang);
+   gen=Object.assign({},base,auto);
+   /* keep generated rows when auto has none; auto rows win when present */
+   ['hazards','steps','rows','scenarios','routes','actions','kpis','rigging'].forEach(k=>{
+     if(!(auto[k]&&auto[k].length)&&base[k])gen[k]=base[k];});
+   /* engineer-typed text always wins */
+   Object.keys(cur).forEach(k=>{if(cur[k]&&typeof cur[k]==='string'&&cur[k].trim())gen[k]=cur[k];});}
   renderForm(kind,id,gen);
   const msg=$('modMsg');if(msg)msg.textContent=t('اتولد المستند كاملًا من بياناتك — راجع وعدّل ثم احفظ.','Full document generated from your data — review, edit, then save.');};
  const collect=()=>collectForm(def,$('modForm'));
