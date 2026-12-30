@@ -23,7 +23,7 @@
 - [الأسعار](https://engabdelmonie.github.io/safety-inspection/sales/pricing/)
 - [الأسئلة والخصوصية](https://engabdelmonie.github.io/safety-inspection/sales/faq/)
 - Change Gate: assess procedure, equipment, material, route or temporary-fix changes before execution, with a named approver and expiry escalation.
-- Full 5x5 risk assessment form with independent reviewer approval and print, PDF, Excel and CSV export. No ISO certification claim.
+- Full 5x5 risk assessment form with independent reviewer approval and print, PDF, Excel and Word export. No ISO certification claim.
 
 ## Pricing — two yearly individual plans
 
