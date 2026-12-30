@@ -137,6 +137,9 @@
     /* مهلة المستخدم الصريحة تسود دائمًا (حتى للمخالفة التي dueAt لها null افتراضيًا) */
     var due = dueISOFromDateInput(input.due);
     if (due) rec.dueAt = due;
+    rec.place = String(input.place || '').trim();
+    rec.hazardType = String(input.hazardType || '').trim();
+    rec.hazardTypeEn = String(input.hazardTypeEn || '').trim();
     rec.risk = { likelihood: clamp15(input.likelihood), severity: clamp15(input.severity),
       score: sc, band: band(sc, 'ar').key };
     rec.gps = input.loc && input.loc.lat != null
@@ -208,7 +211,7 @@
 
     var state = { hasPhoto: false, source: null, capturedAtISO: null, loc: null,
       gpsStatus: 'pending', note: '', likelihood: null, severity: null,
-      owner: '', due: dateInputPlusDays(3), dueDirty: false, saving: false, savedId: null };
+      owner: '', place: '', hazardType: '', due: dateInputPlusDays(3), dueDirty: false, saving: false, savedId: null };
     var originalCanvas = null;   /* الصورة قبل الختم لإعادة الختم عند تغير GPS/المخاطر */
     var previewUrl = null;
 
@@ -333,6 +336,10 @@
                 bb.label + ' ' + (n === 1 ? '1–4' : n === 5 ? '5–9' : n === 10 ? '10–16' : '17–25') + '</span>';
             }).join('') +
           '</div>' +
+          '<label for="cmHazardType">' + esc(t('نوع الخطر', 'Hazard type')) + '</label>' +
+          '<select id="cmHazardType">' + [['','اختر نوع الخطر','Choose hazard type'],['كهرباء','كهرباء','Electrical'],['سقوط من ارتفاع','سقوط من ارتفاع','Fall from height'],['حريق','حريق','Fire'],['معدات','معدات','Equipment'],['سلوك غير آمن','سلوك غير آمن','Unsafe act'],['أخرى','أخرى','Other']].map(function(o){return '<option value="'+esc(o[0])+'" data-en="'+esc(o[2])+'"'+(state.hazardType===o[0]?' selected':'')+'>'+esc(t(o[1],o[2]))+'</option>'}).join('') + '</select>' +
+          '<label for="cmPlace">' + esc(t('مكان الخطر — المنطقة أو المعدة أو المبنى', 'Hazard place — area, equipment or building')) + '</label>' +
+          '<input id="cmPlace" value="' + esc(state.place) + '" placeholder="' + esc(t('مثال: الطابق الثالث قرب السلم', 'Example: Third floor near stairs')) + '">' +
           '<label for="cmOwner">' + esc(t('المسؤول عن التصحيح', 'Owner responsible for correction')) + '</label>' +
           '<input id="cmOwner" list="cmOwners" value="' + esc(state.owner) + '" placeholder="' +
             esc(t('مثال: مشرف السقالة', 'Example: Scaffold supervisor')) + '">' +
@@ -391,7 +398,7 @@
       var again = document.getElementById('cmAgain');
       if (again) again.addEventListener('click', function () {
         state.hasPhoto = false; state.source = null; state.capturedAtISO = null;
-        state.note = ''; state.likelihood = null; state.severity = null;
+        state.note = ''; state.place=''; state.hazardType=''; state.likelihood = null; state.severity = null;
         state.dueDirty = false; state.due = dateInputPlusDays(3); state.savedId = null;
         originalCanvas = null;
         if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
@@ -569,7 +576,7 @@
     function save() {
       if (state.saving) return;
       state.note = (document.getElementById('cmNote') || {}).value || '';
-      state.owner = (document.getElementById('cmOwner') || {}).value || '';
+      state.owner = (document.getElementById('cmOwner') || {}).value || ''; state.place = (document.getElementById('cmPlace') || {}).value || ''; var ht=document.getElementById('cmHazardType'); state.hazardType = ht ? ht.value : ''; state.hazardTypeEn = ht && ht.selectedOptions[0] ? (ht.selectedOptions[0].getAttribute('data-en')||'') : '';
       state.due = (document.getElementById('cmDue') || {}).value || '';
       var v = validate(state);
       if (!v.ok) {
@@ -619,7 +626,7 @@
         });
       }).then(function (img) {
         var rec = buildRecord({ id: recId, note: state.note, likelihood: state.likelihood,
-          severity: state.severity, owner: state.owner, due: state.due,
+          severity: state.severity, owner: state.owner, place: state.place, hazardType: state.hazardType, hazardTypeEn: state.hazardTypeEn, due: state.due,
           frameId: img.photoStorage === 'indexeddb' ? frameId : null,
           frameHash: img.hash, capturedAtISO: state.capturedAtISO, source: state.source,
           loc: state.loc, gpsStatus: state.gpsStatus,

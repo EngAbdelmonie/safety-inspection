@@ -1390,6 +1390,7 @@
       const catTxt=lang==='en'?(r.categoryEn||(flat?flat.categoryEn:null)):r.category;
       let html='<p><strong>'+esc(L.recordTypeLabel(r,lang))+'</strong> '+sevPill(r.severity)+' '+stPill(r.status)+'</p><p>'+esc(r.description)+'</p>';
       if(itemTxt) html+='<p class="meta">'+esc(T.rc_item)+': ['+esc(catTxt||'')+'] '+esc(itemTxt)+'</p>';
+      html+='<p class="meta">'+esc(lang==='en'?'No. ':'رقم الملاحظة: ')+esc(r.id)+(r.place?' · '+esc(lang==='en'?'Place: ':'المكان: ')+esc(r.place):'')+(r.hazardType?' · '+esc(lang==='en'?'Hazard type: ':'نوع الخطر: ')+esc(lang==='en'?(r.hazardTypeEn||r.hazardType):r.hazardType):'')+'</p>';
       html+='<p class="meta">'+esc(T.rc_observed)+': '+fmtDT(r.createdAt)+(r.dueAt?' · '+esc(T.rc_due)+': '+fmtDT(r.dueAt):' · '+esc(T.rc_immediate))+(r.owner?' · '+esc(T.rc_responsible)+': '+esc(r.owner):'')+'<br>'+esc(T.rc_source)+': '+esc(sourceLabel(r.source))+(r.frameHash?' · '+esc(T.rc_hash)+': '+esc(String(r.frameHash).slice(0,16))+'…':'')+(frameMeta?' · '+esc(T.rc_loc)+': '+esc(locText(frameMeta)):'')+'</p>';
       if(r.status==='مغلقة') html+='<p class="meta">'+esc(T.rc_closed)+': '+fmtDT(r.closedAt)+(r.afterFrameHash?' · '+esc(T.rc_after_hash)+': '+esc(String(r.afterFrameHash).slice(0,16))+'…':'')+'</p>';
       card.innerHTML=html;
@@ -1428,7 +1429,7 @@
     const match=it=>{
       if(!q) return true;
       let hay='';
-      if(it.kind==='record'){ const r=it.record; hay=[r.description,r.owner,r.category,r.categoryEn,r.itemText,r.itemTextEn].join(' '); }
+      if(it.kind==='record'){ const r=it.record; hay=[r.id,r.description,r.owner,r.place,r.location,r.hazardType,r.hazardTypeEn,r.category,r.categoryEn,r.itemText,r.itemTextEn].join(' '); }
       else { const a=it.action||{}; hay=[L.catName(it.cat,lang),L.itemText(it.cat,it.index,lang),a.action,a.owner].join(' '); }
       return hay.toLowerCase().includes(q);
     };
@@ -1773,6 +1774,7 @@
 <script src="intl-forms.js"></script>
 <script src="dashboard.js"></script>
 <script src="account-home.js"></script>
+<script src="pre-camera.js"></script>
 <script src="entry-gate.js"></script>
 <script src="camera-model.js"></script>
 </body>
