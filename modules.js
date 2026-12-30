@@ -172,6 +172,7 @@ function restoreInspectionData(entry){
  return inspectionData(d.site,d.inspector,d.date,d.answers,actions,d.report);}
 function fieldHTML(f,prefix,val){
  const id=prefix+'-'+f.id, lab=f.label[lang];
+ if(f.type==='hidden')return '<input id="'+id+'" data-f="'+f.id+'" type="hidden" value="'+esc(val||'')+'">';
  let input='';
  if(f.type==='textarea')input='<textarea id="'+id+'" data-f="'+f.id+'" rows="2">'+esc(val||'')+'</textarea>';
  else if(f.type==='select')input='<select id="'+id+'" data-f="'+f.id+'">'+f.options.map(o=>'<option value="'+o.v+'"'+(val===o.v?' selected':'')+'>'+esc(o.label[lang])+'</option>').join('')+'</select>';
@@ -312,6 +313,9 @@ function renderHome(){
  h+='</div></div>';
  if(!advancedAllowed()){h+=lockedHTML()+'<div id="extrasHome"></div>';}
  else{
+ h+='<div class="card" style="border:2px solid #22c55e;background:#f0fdf4"><h2>🗣 '+t('حديث سلامة قصير قبل الوردية','Toolbox talk — pre-shift safety meeting')+'</h2>'+
+  '<p class="tagline">'+t('24 موضوعًا جاهزًا بحزمة يوم: نقاط خمس دقائق وسؤال للفريق وحضور وتوقيع وإقرار فهم وربط بملاحظة الموقع، داخل مستند E7 بلا حذف أي شيء.','24 ready topics with a daily pack: five-minute points, a team question, attendance, signatures, understanding confirmation and a linked site observation, inside document E7 with nothing deleted.')+'</p>'+
+  '<div class="row"><button type="button" data-doc="E7">'+t('افتح حديث اليوم E7','Open today talk E7')+'</button></div></div>';
  h+='<div class="card"><h2>'+t('الوحدات','Modules')+'</h2><div class="mod-grid">';
  M.sortRelevant(M.MODULES,ptype,'mod').forEach(m=>{const rel=ptype&&M.projectTypeById(ptype).modules.includes(m.id);h+='<button type="button" class="mod-tile" data-mod="'+m.id+'"><strong>'+m.icon+' '+esc(m.title[lang])+(rel?' ★':'')+'</strong><span>'+esc(m.desc[lang])+(rel?' · '+relBadge:'')+'</span></button>';});
  h+='</div></div>';
@@ -394,9 +398,17 @@ function renderForm(kind,id,data,editIndex){
   '<h2>'+esc((kind==='doc'?id+' — ':'')+def.title[lang])+'</h2>'+editingBannerHTML(curEdit!=null?entries(key)[curEdit]:null)+
   '<div class="row"><button type="button" id="modGenerate">✨ '+t('أكمل تلقائيًا من كلمات قليلة','Auto-complete from a few words')+'</button></div>'+
   '<p class="note">'+t('اكتب نوع العمل أو الخطر بكلمات قليلة بس واضغط الإكمال التلقائي: البرنامج يقترح الأسباب ومن يتضرر والضوابط ومهمات الوقاية والمسؤول والموعد والاحتمالية والشدة ونسبة الخطر ٪ ويكمل باقي الخانات، وكلها قابلة للتعديل. المقترحات تحتاج تأكيدك الميداني، ولا قياسات أو حدود مخترعة.','Type only the work type or hazard in a few words and tap auto-complete: the app suggests causes, who may be harmed, controls, PPE, owner, due date, likelihood, severity and risk % and fills the rest; all editable. Suggestions need your on-site confirmation; no invented readings or limits.')+'</p>'+(def.desc?'<p class="tagline">'+esc(def.desc[lang])+'</p>':'')+(def.refs?'<p class="note">'+esc(def.refs[lang])+'</p>':'')+
+  (kind==='doc'&&id==='E7'?'<div id="tbPanel"></div>':'')+
   '<form id="modForm">'+formHTML(def,curEdit!=null?(kind==='doc'&&M.normalizeDocData?M.normalizeDocData(def,data):data):autofill(def,kind==='doc'&&M.normalizeDocData?M.normalizeDocData(def,data):data))+'</form>'+reportActionsHTML(curEdit!=null)+
   '<div id="modSaved">'+savedListHTML(key)+'</div></div>';
  $('modBack').onclick=renderHome;wireAddRows(def);
+ if(kind==='doc'&&id==='E7'&&window.HSEyeToolboxTalkUI){
+  window.HSEyeToolboxTalkUI.mount($('tbPanel'),{lang,
+   collect:()=>collectForm(def,$('modForm')),
+   applyData:d=>{renderForm(kind,id,d,curEdit);},
+   setField:(fid,v)=>{const el=document.querySelector('#modForm [data-f="'+fid+'"]');if(el)el.value=v;},
+   msg:m=>{const el=$('modMsg');if(el)el.textContent=m;},
+   recentTopicIds:()=>entries(key).map(e=>e.data&&e.data.topicId).filter(Boolean)});}
  if(kind==='module'&&id==='ptw'&&window.HSEyeExtras){const g=document.createElement('div');$('modForm').appendChild(g);window.HSEyeExtras.mountPtwGate(g);}
  $('modGenerate').onclick=()=>{const cur=collectForm(def,$('modForm'));const proj=activeProject()||{};
   const base=kind==='module'?M.generateModuleData(id,proj,cur,lang):M.generateDocData(id,proj,cur,lang);
@@ -412,10 +424,13 @@ function renderForm(kind,id,data,editIndex){
   const msg=$('modMsg');if(msg)msg.textContent=t('اتولد المستند كاملًا من بياناتك — راجع وعدّل ثم احفظ.','Full document generated from your data — review, edit, then save.');};
  const collect=()=>collectForm(def,$('modForm'));
  const newBtn=$('modNew');if(newBtn)newBtn.onclick=()=>renderForm(kind,id);
- const titleOf=d=>{const pref=['work','job','activity','description','site','load','title','name'].map(k=>d[k]).find(v=>v&&String(v).trim());if(pref)return String(pref).slice(0,80);const f0=def.fields[0];const v=d[f0.id];const opt=f0.options&&f0.options.find(o=>o.v===v);return (opt?opt.label[lang]:v)||def.title[lang];};
+ const titleOf=d=>{const pref=['topic','work','job','activity','description','site','load','title','name'].map(k=>d[k]).find(v=>v&&String(v).trim());if(pref)return String(pref).slice(0,80);const f0=def.fields[0];const v=d[f0.id];const opt=f0.options&&f0.options.find(o=>o.v===v);return (opt?opt.label[lang]:v)||def.title[lang];};
  $('modSave').onclick=()=>{if(curEdit==null&&demoLimitReached()){$('modMsg').textContent=t('وصلت لحد النسخة التجريبية (10 محفوظات). فعّل اشتراكك للحفظ بلا حد وبلا ختم تجريبي.','Demo limit reached (10 saved entries). Activate a subscription for unlimited clean saving.');return;}const d=collect();
   if(kind==='module'){const v=M.validateEntry(id,d);
    if(!v.ok){$('modMsg').textContent=t('اكتب أول حقل على الأقل قبل الحفظ.','Fill at least the first field before saving.');return;}}
+  if(kind==='doc'&&id==='E7'&&d.completionStatus==='completed'&&window.HSEyeToolboxTalk){
+   const g=window.HSEyeToolboxTalk.gate(d);
+   if(!g.ok){$('modMsg').textContent=t('⛔ لا يمكن حفظ الحديث كمكتمل قبل: ','The talk cannot be saved as completed before: ')+window.HSEyeToolboxTalk.missingText(g.missing,lang)+t('. احفظه مسودة أو أكمل المطلوب.','. Save it as a draft or complete the missing items.');return;}}
   const now=new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG');
   const prev=curEdit!=null?entries(key)[curEdit]:null;
   const entry={title:titleOf(d),savedAt:(prev&&prev.savedAt)||now,data:d};
@@ -428,7 +443,9 @@ function renderForm(kind,id,data,editIndex){
    :t('اتحفظ التعديل في نفس المحفوظة بدون نسخة جديدة.','Changes saved to the same record, no duplicate created.');
   $('modSaved').innerHTML=savedListHTML(key);wireSaved(kind,id,key,{getEdit:()=>curEdit,collect});};
  wireReport(()=>{const head=projectHeader(lang);const body=kind==='module'?M.buildModuleReport(id,collect(),lang,{savedAt:new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG')}):M.buildDocReport(id,collect(),lang,{savedAt:new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG')});return head?body.split('\n').slice(0,1).join('')+'\n'+head+'\n'+body.split('\n').slice(1).join('\n'):body;},
-  ()=>kind==='module'?M.actionsFromEntry(id,collect()):[],
+  ()=>{if(kind==='module')return M.actionsFromEntry(id,collect());
+   if(kind==='doc'&&id==='E7'&&window.HSEyeToolboxTalk){const a=window.HSEyeToolboxTalk.followAction(collect());return a?[a]:[];}
+   return[];},
   ()=>formSpec(kind,id,collect()));
  wireSaved(kind,id,key,{getEdit:()=>curEdit,collect});
  window.scrollTo({top:0});

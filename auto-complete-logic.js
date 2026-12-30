@@ -137,6 +137,13 @@ function completeDoc(id,data,project,lang,o){o=o||{};const d=Object.assign({},da
  fill(d,'team',lang==='en'?'Task workers/supervisor — add names':'عمال المهمة والمشرف — أضف الأسماء');
  fill(d,'assessor',p.safetyManager);fill(d,'issuer',p.safetyManager);fill(d,'areaOwner',p.pm);fill(d,'status','open');
  fill(d,'closure',lang==='en'?'Closure checklist to confirm and sign only after completion: area safe, tools removed, isolations by procedure, signatures done.':'قائمة إغلاق للتأكيد والتوقيع فقط بعد الانتهاء فعليًا: سلامة المنطقة وإزالة الأدوات والعزل بالإجراء واكتمال التوقيعات.');
+ if(id==='E7'){const en=lang==='en';
+  fill(d,'topic',work);fill(d,'presenter',p.safetyManager);
+  fill(d,'language',en?'English':'العربية');
+  fill(d,'briefPoints',hs.length?hs.map(h=>h.hazard+' — '+h.additional).join('\n')
+   :(en?'Main hazard, controls, PPE and stop-work right for today task — confirm on site.':'الخطر الأساسي والضوابط ومهمات الوقاية وحق إيقاف العمل لمهمة اليوم — تأكيد ميداني.'));
+  fill(d,'teamQuestion',en?'What is the most dangerous step in today task, and what would stop us from working?':'ما أخطر خطوة في مهمة اليوم، وما الذي سيوقفنا عن العمل؟');
+  fill(d,'followOwner',p.safetyManager);fill(d,'completionStatus','draft');}
  let rows=(d.rows||[]).filter(r=>Object.values(r||{}).some(v=>clean(v)));
  if(!rows.length&&(id==='A1'||id==='A2'))rows=hs;
  d.rows=rows.map(r=>{const s=suggest([r.hazard,r.step,r.item,r.detail,work].filter(Boolean).join(' '),lang),x=Object.assign({},r);
