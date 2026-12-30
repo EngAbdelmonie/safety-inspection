@@ -1,0 +1,17 @@
+import {readFileSync} from 'node:fs';
+const read=f=>readFileSync(new URL(f,import.meta.url),'utf8');
+const js=read('./universal-service.js'),index=read('./index.html'),sw=read('./sw.js');
+let pass=0,fail=0;const ok=(n,c)=>{console.log(c?'PASS':'FAIL',n);c?pass++:fail++;};
+ok('script wired in index',index.includes('universal-service.js'));
+ok('offline asset + cache bumped',sw.includes('universal-service.js')&&/v8[7-9]|v9\d/.test(sw));
+ok('main-data entry open',js.includes('data-hu-main'));
+ok('auto-complete button',js.includes('data-hu-auto')&&js.includes('HSEyeAutoComplete'));
+ok('never overwrites engineer words',js.includes('if (clean(el.value)) return'));
+ok('never auto-ticks confirmations',js.includes("type === 'checkbox' || type === 'radio') return"));
+ok('sensitive fields excluded from export',/pin\|password\|apikey/.test(js));
+ok('Word download docx',js.includes('wordBytes')&&js.includes('wordprocessingml'));
+ok('Excel download xlsx',js.includes('excelBytes')&&js.includes('spreadsheetml'));
+ok('PDF print/save',js.includes('printDesigned'));
+ok('no CSV anywhere in layer',!/\.csv|text\/csv/i.test(js));
+ok('Arabic + English labels',js.includes('أكمل تلقائيًا الباقي')&&js.includes('Auto-complete the rest'));
+console.log(`universal-service: ${pass} pass, ${fail} fail`);process.exit(fail?1:0);

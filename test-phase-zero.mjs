@@ -70,7 +70,7 @@ ok(idx.includes('phase-zero.js')&&idx.includes('Content-Security-Policy'),'app w
 ok(!idx.includes('generateContent?key='),'Gemini key not in URL');
 ok(idx.includes("'x-goog-api-key':key"),'Gemini key header only');
 ok(sales.includes('pendingVerification')&&sales.includes('state.discount')&&sales.includes('id="refInput"'),'sales pending referral no final discount');
-ok(sw.includes('v86-editable-everywhere')&&sw.includes('phase-zero.js'),'offline cache includes phase zero');
+ok(sw.includes('v87-universal-service')&&sw.includes('phase-zero.js'),'offline cache includes phase zero');
 ok(sales.includes('899')&&sales.includes('3,900')&&sales.includes('249'),'two-plan prices');
 const capaRems=P.collectReminders({capa:{items:[{title:'سجل تدريب ناقص التوقيعات',titleEn:'Training register missing signatures',owner:'منسق التدريب',ownerEn:'Training Coordinator',due:'2026-12-15',status:'open'}]}},'2026-12-28T12:00:00Z','en');
 ok(capaRems.length===1&&capaRems[0].title==='Training register missing signatures'&&capaRems[0].owner==='Training Coordinator'&&!/[\u0600-\u06FF]/.test(JSON.stringify(capaRems)),'EN CAPA sample reminders zero Arabic (ten-rounds fix)');
