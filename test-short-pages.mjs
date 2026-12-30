@@ -15,7 +15,7 @@ const sales = fs.readFileSync(new URL('./sales/index.html', import.meta.url), 'u
 const sw = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
 ok(idx.includes('short-pages.js'), 'app wired');
 ok(sales.includes('desktop-sidebar.css') && sales.includes('tour/index.html') && sales.includes('pricing/index.html'), 'sales six pages + desktop sidebar wired');
-ok(sw.includes('v97-blue-menu-close') && sw.includes('./short-pages.js'), 'sw cache+asset');
+ok(sw.includes('v98-top-menu-stable') && sw.includes('./short-pages.js'), 'sw cache+asset');
 const feats = fs.readFileSync(new URL('./sales/features/index.html', import.meta.url), 'utf8');
 ok(feats.includes('CAPA') && feats.length > 5000, 'features page preserved');
 const pricing = fs.readFileSync(new URL('./sales/pricing/index.html', import.meta.url), 'utf8');
@@ -30,4 +30,6 @@ ok(sp.includes('flex-wrap:nowrap') && sp.includes('overflow-x:auto') && sp.inclu
 ok(sp.includes("'preCameraHome', 'dashboardHome', 'hseyeDashboard', 'ctxLine'") && sp.indexOf('preCameraHome') < sp.indexOf('accountHome'), 'quick actions first, dashboard main home, account/alerts last page');
 ok(!sp.includes("['accountHome', 'ctxLine'"), 'account never in first today page');
 ok(sp.includes("els: [accountHome]") && !sp.includes('els: [dash, accountHome]'), 'last page alerts/account only, dashboard not moved there');
+ok(!/index\.scrollLeft = Math\.max\(0, onChip\.offsetLeft/.test(sp), 'top menu never forced via offsetLeft (RTL jump right/left)');
+ok(sp.includes('index._sig') && sp.includes('keepScroll') && sp.includes('getBoundingClientRect'), 'chips rebuild only on change, scroll preserved, active nudged only when clipped');
 console.log('short-pages tests', n + '/' + n);

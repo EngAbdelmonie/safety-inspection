@@ -33,7 +33,7 @@
     '.sp-bar button{min-height:48px;min-width:48px;border:1px solid #b7cdc4;background:#f0f7f3;color:#0B2144;border-radius:9px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;padding:7px 11px}' +
     '.sp-bar button:disabled{opacity:.4;cursor:default}' +
     '.sp-title{font-weight:900;color:#0B2144;font-size:16px;flex:1 1 150px;min-width:0;overflow-wrap:anywhere;line-height:1.35}' +
-    '.sp-index{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overflow-y:hidden;padding:6px 10px;background:#f7fbf9;border-bottom:1px solid #d9e7e1;max-height:64px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}' +
+    '.sp-index{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overflow-y:hidden;padding:6px 10px;background:#f7fbf9;border-bottom:1px solid #d9e7e1;max-height:64px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;scroll-behavior:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y}' +
     
     '.sp-index button{flex:0 0 auto;white-space:nowrap;min-height:48px;border:1px solid #b7cdc4;background:#fff;color:#0B2144;border-radius:99px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer;padding:7px 12px}' +
     '.sp-index button.on{background:#15803d;color:#fff;border-color:#15803d}' +
@@ -335,17 +335,39 @@
     btn(t('prev'), function () { go(state.section, state.page - 1); }, state.page <= 0);
     btn(t('next'), function () { go(state.section, state.page + 1); }, state.page >= pages.length - 1);
     btn(t('home'), function () { go(isSales ? 'home' : 'overview', 0); });
-    /* index chips */
-    index.innerHTML = ''; index.setAttribute('aria-label', t('pages'));
-    pages.forEach(function (p, i) {
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = p.title;
-      if (i === state.page) b.className = 'on';
-      b.addEventListener('click', function () { go(state.section, i); });
-      index.appendChild(b);
-    });
-    index.style.display = pages.length > 1 ? '' : 'none';
-    var onChip = index.querySelector('button.on');
-    if (onChip) index.scrollLeft = Math.max(0, onChip.offsetLeft - (index.clientWidth - onChip.offsetWidth) / 2);
+    /* index chips — owner 2026-12-30: the top menu kept jumping right
+       and left. Cause: every re-render rebuilt the chips and forced
+       scrollLeft from offsetLeft, which is wrong in RTL (scrollLeft is
+       negative there), so the row flipped between ends. Fix: rebuild
+       only when the chip set/active page actually changes, preserve
+       the scroll position across rebuilds, and nudge the active chip
+       into view only when it is actually clipped (rect math works the
+       same in RTL and LTR). */
+    index.setAttribute('aria-label', t('pages'));
+    var sig = state.section + '|' + state.page + '|' + pages.map(function (p) { return p.title; }).join('~');
+    if (sig !== index._sig) {
+      var keepScroll = index.scrollLeft;
+      var sameSet = index._set === state.section + '|' + pages.map(function (p) { return p.title; }).join('~');
+      index._sig = sig;
+      index._set = state.section + '|' + pages.map(function (p) { return p.title; }).join('~');
+      index.innerHTML = '';
+      pages.forEach(function (p, i) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = p.title;
+        if (i === state.page) b.className = 'on';
+        b.addEventListener('click', function () { go(state.section, i); });
+        index.appendChild(b);
+      });
+      index.style.display = pages.length > 1 ? '' : 'none';
+      if (sameSet) index.scrollLeft = keepScroll;
+      var onChip = index.querySelector('button.on');
+      if (onChip && pages.length > 1) {
+        var ir = index.getBoundingClientRect(), cr = onChip.getBoundingClientRect();
+        if (cr.left < ir.left + 4) index.scrollLeft -= (ir.left + 4 - cr.left);
+        else if (cr.right > ir.right - 4) index.scrollLeft += (cr.right - (ir.right - 4));
+      }
+    } else {
+      index.style.display = pages.length > 1 ? '' : 'none';
+    }
     bar.style.display = (!isSales && state.section === 'overview') ? 'none' : '';
     if (push) {
       var h = '#/' + state.section + '/' + state.page;
