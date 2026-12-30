@@ -18,7 +18,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 function isDemo(){try{const tier=window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo';
  return['basic','pro','consultant'].indexOf(tier)<0;}catch(e){return true;}}
-function own(){return(store.workers||[]).filter(w=>!w.sample);}
+function own(){return(store.workers||[]).filter(w=>!w.sample);}let editFr=null;
 function demoFull(){return isDemo()&&own().length>=F.DEMO_LIMIT;}
 function stamp(){return isDemo()?'\n\n'+t('نسخة تجريبية — HSEye Demo','Demo version — HSEye Demo'):'';}
 function demoNote(){return isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 سجلات. فعّل اشتراكك للحفظ بلا حد وبلا ختم.',
@@ -36,7 +36,7 @@ function card(w){
  (w.documentedDate?' · '+t('توثيق ','Documented ')+esc(w.documentedDate):'')+
  (w.expiryDate?' · '+t('ينتهي ','Expires ')+esc(w.expiryDate):'')+
  (F.isHighRisk(w.role)?' · '+t('مهنة عالية المخاطر','high-risk role'):'')+'</p>'+
- (w.sample?'':'<div class="row"><button type="button" class="small danger2" data-delfr="'+esc(w.id)+'">'+t('حذف','Delete')+'</button></div>')+'</div>';}
+ (w.sample?'':'<div class="row"><button type="button" class="small alt" data-editfr="'+esc(w.id)+'">'+t('تعديل','Edit')+'</button><button type="button" class="small danger2" data-delfr="'+esc(w.id)+'">'+t('حذف','Delete')+'</button></div>')+'</div>';}
 function reportText(){
  if(lang==='en'){const d=F.dashboard(store.workers,today());
   const lines=['HSEye — Fitness-documentation readiness — '+today(),
@@ -88,7 +88,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<div class="row"><button type="button" id="frShare">'+t('مشاركة ملف Word — تقرير الجاهزية','Share Word file — readiness report')+'</button>'+
  '<button type="button" class="alt" id="frPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<h3>'+t('العمال','Workers')+' ('+store.workers.length+')</h3>'+store.workers.map(card).join('')+
- '<h3>'+t('إضافة عامل','Add worker')+'</h3>'+
+ '<h3>'+t(editFr?'تعديل عامل محفوظ':'إضافة عامل',editFr?'Edit saved worker':'Add worker')+'</h3>'+
  '<label>'+t('اسم العامل','Worker name')+'</label><input id="frName">'+
  '<label>'+t('المهنة','Role')+'</label><input id="frRole" list="frRoles"><datalist id="frRoles">'+
  F.HIGH_RISK_ROLES.map(r=>'<option value="'+esc(lang==='en'?r.en:r.ar)+'">').join('')+'</datalist>'+
@@ -96,7 +96,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<label style="display:block;font-weight:400"><input type="checkbox" id="frDoc" style="width:auto"> '+t('توثيق اللياقة مسجل رسميًا','Fitness documentation officially recorded')+'</label>'+
  '<label>'+t('تاريخ التوثيق','Documentation date')+'</label><input id="frDocDate" type="date">'+
  '<label>'+t('تاريخ الانتهاء','Expiry date')+'</label><input id="frExpDate" type="date">'+
- '<div class="row"><button type="button" id="frAdd">'+t('حفظ العامل','Save worker')+'</button></div><p class="note" id="frMsg"></p>'+
+ '<div class="row"><button type="button" id="frAdd">'+t(editFr?'حفظ التعديل':'حفظ العامل',editFr?'Save edit':'Save worker')+'</button>'+(editFr?'<button type="button" class="alt" id="frCancelEdit">'+t('إلغاء التعديل','Cancel edit')+'</button>':'')+'</div><p class="note" id="frMsg"></p>'+
  gateHTML()+
  '<p class="note">'+t('لا بيانات طبية ولا نتائج فحص تُحفظ هنا، وقرار اللياقة للجهة الطبية الرسمية وحدها؛ السجل ينظّم الحالة والمواعيد فقط ولا يتحقق آليًا من صحة التوثيق لدى المصدر.',
   'No medical data or test results are stored here, and the fitness decision belongs to the official medical body alone; this register organises status and dates only and does not automatically verify documentation with its source.')+'</p></div>';
@@ -104,14 +104,23 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  $('frShare').onclick=()=>share(reportText());
  if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('frShare'),()=>reportText(),lang,'fitness-readiness');
  $('frPrint').onclick=()=>printReport(reportText());
- $('frAdd').onclick=()=>{if(demoFull()){$('frMsg').textContent=t('وصلت لحد النسخة التجريبية (10 سجلات).','Demo limit reached (10 records).');return;}
+ $('frAdd').onclick=()=>{if(!editFr&&demoFull()){$('frMsg').textContent=t('وصلت لحد النسخة التجريبية (10 سجلات).','Demo limit reached (10 records).');return;}
   const w={name:$('frName').value.trim(),role:$('frRole').value.trim(),site:$('frSite').value.trim(),
    documented:$('frDoc').checked,documentedDate:$('frDocDate').value||null,expiryDate:$('frExpDate').value||null};
   const v=F.validateWorker(w);
   if(!v.ok){$('frMsg').textContent=v.errors.join(' — ');return;}
-  w.id='FR-'+Date.now().toString(36).toUpperCase();
-  store.workers.unshift(w);save();render();};
- root.querySelectorAll('[data-delfr]').forEach(b=>b.onclick=()=>{store.workers=store.workers.filter(w=>w.id!==b.dataset.delfr);save();render();});
+  if(editFr){const old=store.workers.find(x=>x.id===editFr);if(!old){editFr=null;render();return;}
+   store.workers=store.workers.map(x=>x.id===editFr?Object.assign({},x,w,{id:x.id}):x);editFr=null;}
+  else{w.id='FR-'+Date.now().toString(36).toUpperCase();store.workers.unshift(w);}
+  save();render();};
+ const frCancel=$('frCancelEdit');if(frCancel)frCancel.onclick=()=>{editFr=null;render();};
+ root.querySelectorAll('[data-editfr]').forEach(b=>b.onclick=()=>{const w=store.workers.find(x=>x.id===b.dataset.editfr);
+  if(!w||w.sample)return;editFr=w.id;render();
+  $('frName').value=w.name||'';$('frRole').value=w.role||'';$('frSite').value=w.site||'';
+  $('frDoc').checked=!!w.documented;$('frDocDate').value=w.documentedDate||'';$('frExpDate').value=w.expiryDate||'';
+  const f=$('frName');if(f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'center'});if(f.focus)f.focus();});
+ root.querySelectorAll('[data-delfr]').forEach(b=>b.onclick=()=>{if(editFr===b.dataset.delfr)editFr=null;
+  store.workers=store.workers.filter(w=>w.id!==b.dataset.delfr);save();render();});
  wireGate();
  window.scrollTo({top:0});}
 function mountHome(el){if(!el)return;lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';

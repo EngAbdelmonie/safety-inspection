@@ -167,9 +167,9 @@
     if (panelName === 'report') return reportPages(panel);
     var pages = [];
     if (panelName === 'overview') {
-      /* Owner 2026-12-30: quick actions first; alerts + account/password
-         are the very last thing on the home page, never first. */
-      var today = ['preCameraHome', 'ctxLine', 'journeyCard', 'attnCard'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+      /* Owner 2026-12-30: quick actions first, dashboard stays on the
+         main home page; alerts + account/password are very last. */
+      var today = ['preCameraHome', 'dashboardHome', 'hseyeDashboard', 'ctxLine', 'journeyCard', 'attnCard'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
       pages.push({ title: t('quick'), els: today });
       panel.querySelectorAll(':scope > .card').forEach(function (c) {
         if (today.indexOf(c) >= 0) return;
@@ -179,8 +179,7 @@
         var el = panel.querySelector('#' + id); if (el && el.children.length) pages.push({ title: id === 'extrasHome' ? t('tools') : t('ownform'), els: [el] });
       });
       var accountHome = document.getElementById('accountHome');
-      var dash = document.getElementById('hseyeDashboard');
-      if (accountHome) pages.push({ title: t('accountAlerts'), els: [dash, accountHome].filter(Boolean) });
+      if (accountHome) pages.push({ title: t('accountAlerts'), els: [accountHome] });
       return pages;
     }
     if (panelName === 'inspect') {
@@ -254,6 +253,7 @@
       (mr.querySelector('#ofFile') ? '|own' : '') : '',
       rs ? rs.childElementCount + (rs.firstElementChild ? rs.firstElementChild.childElementCount : 0) : '',
       al ? al.childElementCount : '',
+      ['preCameraHome', 'dashboardHome', 'hseyeDashboard', 'accountHome'].map(function (id) { return document.getElementById(id) ? '1' : '0'; }).join(''),
       (document.querySelector('.scope-summary') || {}).textContent || ''].join('|');
   }
   function allBlocks() {

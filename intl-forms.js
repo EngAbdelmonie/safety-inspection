@@ -591,7 +591,11 @@ function printDesigned(spec){
  if(typeof document==='undefined'||!spec)return false;
  const old=document.getElementById('ifxPrintRoot');if(old)old.remove();
  const root=document.createElement('div');root.id='ifxPrintRoot';
- root.innerHTML=render(spec)+'<style>@media screen{#ifxPrintRoot{display:none!important}}'+
+ /* Engineer tap-edited the preview (editable-everywhere.js): print HIS
+    edited document, never a regenerated copy that drops his edits. */
+ const edited=document.querySelector('.ifx[data-hseye-edited="1"]');
+ const editedHTML=edited?('<div class="ifx-wrap">'+edited.outerHTML.replace(/ contenteditable="true"/g,'')+'</div>'):null;
+ root.innerHTML=(editedHTML||render(spec))+'<style>@media screen{#ifxPrintRoot{display:none!important}}'+
  '@media print{body.ifx-printing>*:not(#ifxPrintRoot){display:none!important}'+
  'body.ifx-printing #ifxPrintRoot{display:block!important;position:static!important}'+
  'body.ifx-printing{background:#fff!important;padding:0!important;margin:0!important}'+'body.ifx-printing #ifxPrintRoot .ifx{width:100%!important;max-width:none!important;box-sizing:border-box}}</style>';

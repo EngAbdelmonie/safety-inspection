@@ -20,6 +20,7 @@ function isDemo(){try{const tier=window.HSEyeCurrentTier?window.HSEyeCurrentTier
 function recordCount(){return(store.workers||[]).filter(w=>!w.sample).length
  +(store.chemicals||[]).filter(c=>!c.sample).length+(store.equipment||[]).filter(e=>!e.sample).length;}
 function demoFull(){return isDemo()&&recordCount()>=DEMO_LIMIT;}
+let editWorker=null,editChem=null;
 function stamp(){return isDemo()?'\n\n'+t('نسخة تجريبية — HSEye Demo','Demo version — HSEye Demo'):'';}
 function demoNote(){return isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 سجلات. فعّل اشتراكك للحفظ بلا حد وبلا ختم.',
  'Demo: reports are stamped and saving is capped at 10 records. Activate a subscription for unlimited clean saving.')+'</p>':'';}
@@ -234,7 +235,7 @@ function workerCard(w){const med=X.docStatus(w.medical,today());
   '<p class="meta">'+esc(lang==='en'?(w.jobEn||w.job||''):(w.job||''))+' · '+esc(medTxt)+'</p>'+
   '<p class="meta">'+(w.certs||[]).map(c=>{const st=X.docStatus(c,today());
    return esc(X.CERT_LABELS[c.code]?X.CERT_LABELS[c.code][lang]:c.code)+' '+esc(c.expiry)+(st.state==='expired'?' ⛔':st.state==='expiring'?' ⚠':' ✓');}).join(' · ')+'</p>'+
-  (w.sample?'':'<div class="row"><button type="button" class="small danger2" data-delw="'+esc(w.id)+'">'+t('حذف','Delete')+'</button></div>')+'</div>';}
+  (w.sample?'':'<div class="row"><button type="button" class="small alt" data-editw="'+esc(w.id)+'">'+t('تعديل','Edit')+'</button><button type="button" class="small danger2" data-delw="'+esc(w.id)+'">'+t('حذف','Delete')+'</button></div>')+'</div>';}
 function gateHTML(prefix){return'<h3>'+t('بوابة إصدار التصريح — بلا زر تجاوز','Permit issue gate — no override button')+'</h3>'+
  '<label>'+t('نوع التصريح','Permit type')+'</label><select id="'+prefix+'Type">'+
  Object.keys(X.PERMIT_REQUIREMENTS).map(k=>'<option value="'+k+'">'+esc(X.PERMIT_REQUIREMENTS[k].label[lang])+'</option>').join('')+'</select>'+
@@ -278,24 +279,44 @@ function renderPassport(){const root=$('modulesRoot');
    'A safety file per worker: training, certificates, medical fitness and operational restrictions only — no diagnoses. Samples are labelled; enter your real workers.')+'</p>'+demoNote()+
   (alerts.length?'<h3>⚠ '+t('تنبيهات الانتهاء (60/30/7)','Expiry alerts (60/30/7)')+'</h3>'+alerts.slice(0,15).map(a=>'<p class="meta">'+esc(a.worker)+' — '+esc(a.doc)+': '+esc(a.level)+' ('+a.days+' '+t('يوم','days')+')</p>').join(''):'')+
   '<h3>'+t('العمال','Workers')+' ('+store.workers.length+')</h3>'+store.workers.map(workerCard).join('')+
-  '<h3>'+t('إضافة عامل','Add worker')+'</h3>'+
+  '<h3>'+t(editWorker?'تعديل عامل محفوظ':'إضافة عامل',editWorker?'Edit saved worker':'Add worker')+'</h3>'+
   '<label>'+t('الاسم','Name')+'</label><input id="wName">'+
   '<label>'+t('الوظيفة','Job')+'</label><input id="wJob">'+
   '<label>'+t('انتهاء اللياقة الطبية','Medical fitness expiry')+'</label><input id="wMed" type="date">'+
   '<label>'+t('حالة اللياقة','Fitness status')+'</label><select id="wFit"><option value="fit">'+t('لائق','Fit')+'</option><option value="fit-with-restrictions">'+t('لائق بقيود','Fit with restrictions')+'</option><option value="unfit">'+t('غير لائق','Unfit')+'</option></select>'+
   '<label>'+t('شهادة','Certificate')+'</label><select id="wCert">'+Object.keys(X.CERT_LABELS).map(k=>'<option value="'+k+'">'+esc(X.CERT_LABELS[k][lang])+'</option>').join('')+'</select>'+
   '<label>'+t('انتهاء الشهادة','Certificate expiry')+'</label><input id="wCertExp" type="date">'+
-  '<div class="row"><button type="button" id="wAdd">'+t('حفظ العامل','Save worker')+'</button></div><p class="note" id="wMsg"></p>'+
+  '<div class="row"><button type="button" id="wAdd">'+t(editWorker?'حفظ التعديل':'حفظ العامل',editWorker?'Save edit':'Save worker')+'</button>'+(editWorker?'<button type="button" class="alt" id="wCancelEdit">'+t('إلغاء التعديل','Cancel edit')+'</button>':'')+'</div><p class="note" id="wMsg"></p>'+
   intlRowHTML('passport')+gateHTML('gate')+
   (store.audit.length?'<h3>'+t('سجل تدقيق البوابة','Gate audit log')+'</h3>'+store.audit.slice(0,8).map(a=>'<p class="meta">'+esc(a.at.slice(0,16).replace('T',' '))+' — '+esc(X.PERMIT_REQUIREMENTS[a.type]?X.PERMIT_REQUIREMENTS[a.type].label[lang]:a.type)+': '+(a.issuable?t('يُصدر التصريح','Permit may be issued'):t('محظور — لا يُصدر التصريح','BLOCKED — permit must not be issued'))+'</p>').join(''):'')+
   '</div>';
  wireBack();wireGate('gate');wireIntl('passport',passportSpec);
- root.querySelectorAll('[data-delw]').forEach(b=>b.onclick=()=>{store.workers=store.workers.filter(w=>w.id!==b.dataset.delw);save();renderPassport();});
- $('wAdd').onclick=()=>{if(demoFull()){$('wMsg').textContent=t('وصلت لحد النسخة التجريبية (10 سجلات).','Demo limit reached (10 records).');return;}
+ root.querySelectorAll('[data-editw]').forEach(b=>b.onclick=()=>{const w=store.workers.find(x=>x.id===b.dataset.editw);
+  if(!w||w.sample)return;editWorker=w.id;renderPassport();
+  $('wName').value=w.name||'';$('wJob').value=w.job||'';
+  $('wMed').value=(w.medical&&w.medical.expiry)||'';
+  $('wFit').value=(w.medical&&w.medical.fitness)||'fit';
+  const c0=(w.certs||[])[0];if(c0){$('wCert').value=c0.code;$('wCertExp').value=c0.expiry||'';}
+  const f=$('wName');if(f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'center'});if(f.focus)f.focus();});
+ root.querySelectorAll('[data-delw]').forEach(b=>b.onclick=()=>{if(editWorker===b.dataset.delw)editWorker=null;
+  store.workers=store.workers.filter(w=>w.id!==b.dataset.delw);save();renderPassport();});
+ const wCancel=$('wCancelEdit');if(wCancel)wCancel.onclick=()=>{editWorker=null;renderPassport();};
+ $('wAdd').onclick=()=>{if(!editWorker&&demoFull()){$('wMsg').textContent=t('وصلت لحد النسخة التجريبية (10 سجلات).','Demo limit reached (10 records).');return;}
   const name=$('wName').value.trim();if(!name){$('wMsg').textContent=t('اكتب اسم العامل أولًا.','Enter the worker name first.');return;}
-  const certs=$('wCertExp').value?[{code:$('wCert').value,expiry:$('wCertExp').value}]:[];
-  store.workers.push({id:'W-'+Date.now().toString(36).toUpperCase(),name,job:$('wJob').value.trim(),
-   medical:$('wMed').value?{expiry:$('wMed').value,fitness:$('wFit').value,restrictions:[]}:null,certs});
+  const old=editWorker?store.workers.find(x=>x.id===editWorker):null;
+  if(editWorker&&!old){editWorker=null;renderPassport();return;}
+  const certForm=$('wCertExp').value?{code:$('wCert').value,expiry:$('wCertExp').value}:null;
+  if(old){const rest=(old.certs||[]).slice(1);
+   const rec=Object.assign({},old,{name,job:$('wJob').value.trim(),
+    medical:$('wMed').value?{expiry:$('wMed').value,fitness:$('wFit').value,
+     restrictions:(old.medical&&old.medical.restrictions)||[]}:null,
+    certs:certForm?[certForm].concat(rest):rest});
+   if(name!==old.name)delete rec.nameEn;
+   if(rec.job!==old.job)delete rec.jobEn;
+   store.workers=store.workers.map(w=>w.id===old.id?rec:w);editWorker=null;}
+  else store.workers.push({id:'W-'+Date.now().toString(36).toUpperCase(),name,job:$('wJob').value.trim(),
+   medical:$('wMed').value?{expiry:$('wMed').value,fitness:$('wFit').value,restrictions:[]}:null,
+   certs:certForm?[certForm]:[]});
   save();renderPassport();};}
 /* ---------- Chemicals ---------- */
 function chemCard(c){const st=X.chemicalStatus(c,today(),lang);
@@ -306,31 +327,48 @@ function chemCard(c){const st=X.chemicalStatus(c,today(),lang);
   (c.sdsRef?' · '+esc(c.sdsRef)+' · '+t('مراجعة ','review ')+esc(c.sdsReviewDate||''):'')+'</p>'+
   '<p class="meta">'+t('رابط البطاقة (يُطبع بجانب QR): ','Card link (printed beside the QR): ')+esc(link)+'</p>'+
   '<div class="row"><button type="button" class="small alt" data-sharechem="'+esc(c.id)+'">'+t('مشاركة البطاقة','Share card')+'</button>'+
-  (c.sample?'':'<button type="button" class="small danger2" data-delchem="'+esc(c.id)+'">'+t('حذف','Delete')+'</button>')+'</div></div>';}
+  (c.sample?'':'<button type="button" class="small alt" data-editchem="'+esc(c.id)+'">'+t('تعديل','Edit')+'</button><button type="button" class="small danger2" data-delchem="'+esc(c.id)+'">'+t('حذف','Delete')+'</button>')+'</div></div>';}
 function renderChemicals(){const root=$('modulesRoot');
  root.innerHTML='<div class="card">'+backBtn()+'<h2>🧪 '+t('سجل الكيماويات العربي','Chemical register')+'</h2>'+
   '<p class="tagline">'+t('كل عبوة — خاصة المنقولة بلا ملصق — لها بطاقة عربية ومرجع صحيفة موردها. الاحتياطات والإسعافات ومهمات الوقاية تُنقل حرفيًا من صحيفة المورد عند الإدخال؛ البرنامج لا يؤلف صحيفة ولا يصنف مادة.',
    'Every container — especially decanted unlabelled ones — gets an Arabic card and its supplier-sheet reference. Precautions, first aid and PPE are copied verbatim from the supplier sheet; the app never authors a sheet or classifies a substance.')+'</p>'+demoNote()+intlRowHTML('chem')+
   store.chemicals.map(chemCard).join('')+
-  '<h3>'+t('إضافة مادة','Add substance')+'</h3>'+
+  '<h3>'+t(editChem?'تعديل مادة محفوظة':'إضافة مادة',editChem?'Edit saved substance':'Add substance')+'</h3>'+
   '<label>'+t('اسم المادة كما على عبوة المورد','Substance name as on the supplier container')+'</label><input id="cName">'+
   '<label>'+t('مكان التخزين','Storage location')+'</label><input id="cLoc">'+
   '<label>'+t('الكمية والوحدة','Quantity and unit')+'</label><input id="cQty" placeholder="20 L">'+
   '<label>'+t('مرجع صحيفة سلامة المورد SDS','Supplier SDS reference')+'</label><input id="cSds">'+
   '<label>'+t('تاريخ مراجعة الصحيفة','SDS review date')+'</label><input id="cSdsDate" type="date">'+
-  '<div class="row"><button type="button" id="cAdd">'+t('حفظ المادة','Save substance')+'</button></div><p class="note" id="cMsg"></p></div>';
+  '<div class="row"><button type="button" id="cAdd">'+t(editChem?'حفظ التعديل':'حفظ المادة',editChem?'Save edit':'Save substance')+'</button>'+(editChem?'<button type="button" class="alt" id="cCancelEdit">'+t('إلغاء التعديل','Cancel edit')+'</button>':'')+'</div><p class="note" id="cMsg"></p></div>';
  wireBack();wireIntl('chem',chemicalsSpec);
- root.querySelectorAll('[data-delchem]').forEach(b=>b.onclick=()=>{store.chemicals=store.chemicals.filter(c=>c.id!==b.dataset.delchem);save();renderChemicals();});
+ root.querySelectorAll('[data-editchem]').forEach(b=>b.onclick=()=>{const c=store.chemicals.find(x=>x.id===b.dataset.editchem);
+  if(!c||c.sample)return;editChem=c.id;renderChemicals();
+  $('cName').value=c.name||'';$('cLoc').value=c.location||'';
+  $('cQty').value=[c.qty,c.unit].filter(Boolean).join(' ');
+  $('cSds').value=c.sdsRef||'';$('cSdsDate').value=c.sdsReviewDate||'';
+  const f=$('cName');if(f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'center'});if(f.focus)f.focus();});
+ root.querySelectorAll('[data-delchem]').forEach(b=>b.onclick=()=>{if(editChem===b.dataset.delchem)editChem=null;
+  store.chemicals=store.chemicals.filter(c=>c.id!==b.dataset.delchem);save();renderChemicals();});
+ const cCancel=$('cCancelEdit');if(cCancel)cCancel.onclick=()=>{editChem=null;renderChemicals();};
  root.querySelectorAll('[data-sharechem]').forEach(b=>b.onclick=()=>{const c=store.chemicals.find(x=>x.id===b.dataset.sharechem);
   const st=X.chemicalStatus(c,today(),lang);
   shareReport([t('بطاقة مادة — عين السلامة HSEye','Substance card — HSEye'),nm(c)+' ('+c.id+')',
    t('المكان: ','Location: ')+loc(c),t('الحالة: ','Status: ')+st.label,
    t('صحيفة المورد: ','Supplier sheet: ')+(c.sdsRef||t('لا توجد — لا استخدام','none — do not use')),
    'https://engabdelmonie.github.io/safety-inspection/#chemical/'+c.id].join('\n')+stamp());});
- $('cAdd').onclick=()=>{if(demoFull()){$('cMsg').textContent=t('وصلت لحد النسخة التجريبية (10 سجلات).','Demo limit reached (10 records).');return;}
+ $('cAdd').onclick=()=>{if(!editChem&&demoFull()){$('cMsg').textContent=t('وصلت لحد النسخة التجريبية (10 سجلات).','Demo limit reached (10 records).');return;}
   const name=$('cName').value.trim();if(!name){$('cMsg').textContent=t('اكتب اسم المادة أولًا.','Enter the substance name first.');return;}
+  const old=editChem?store.chemicals.find(x=>x.id===editChem):null;
+  if(editChem&&!old){editChem=null;renderChemicals();return;}
   const q=$('cQty').value.trim().split(/\s+/);
-  store.chemicals.push({id:'CHEM-'+Date.now().toString(36).toUpperCase(),name,keywords:[name.toLowerCase()],
+  if(old){const rec=Object.assign({},old,{name,keywords:[name.toLowerCase()],
+    location:$('cLoc').value.trim(),qty:q[0]||'',unit:q.slice(1).join(' '),
+    sdsRef:$('cSds').value.trim()||null,sdsReviewDate:$('cSdsDate').value||null});
+   if(name!==old.name)delete rec.nameEn;
+   if(rec.location!==old.location)delete rec.locationEn;
+   if(rec.unit!==old.unit)delete rec.unitEn;
+   store.chemicals=store.chemicals.map(c=>c.id===old.id?rec:c);editChem=null;}
+  else store.chemicals.push({id:'CHEM-'+Date.now().toString(36).toUpperCase(),name,keywords:[name.toLowerCase()],
    location:$('cLoc').value.trim(),qty:q[0]||'',unit:q.slice(1).join(' '),container:'',
    sdsRef:$('cSds').value.trim()||null,sdsReviewDate:$('cSdsDate').value||null});
   save();renderChemicals();};}

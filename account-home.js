@@ -64,7 +64,8 @@
   }
   function render() {
     var host = document.getElementById('accountHome');
-    if (!host) return;
+    var dashboardHost = document.getElementById('dashboardHome');
+    if (!host && !dashboardHost) return;
     var s = session(), st = stats();
     var accountHtml = s && s.email
       ? '<p style="overflow-wrap:anywhere;word-break:break-word;max-width:100%"><strong>' + t('مسجل الدخول: ', 'Signed in: ') + '<span dir="ltr" style="overflow-wrap:anywhere;word-break:break-all">' + esc(s.email) + '</span></strong></p>' +
@@ -83,7 +84,7 @@
           return '<p><strong>' + label + ':</strong> ' + esc(a.title) + (a.owner ? ' — ' + esc(a.owner) : '') + (a.due ? ' — ' + esc(a.due) : '') + '</p>';
         }).join('')
       : '<p class="note">' + t('لا تنبيهات متأخرة أو مستحقة اليوم أو غدًا.', 'No overdue, today or tomorrow alerts.') + '</p>';
-    host.innerHTML =
+    var dashboardHtml =
       '<div class="card" id="ahDashboardCard"><h2>' + t('لوحة المتابعة', 'Dashboard') + '</h2>' +
       '<p class="note">' + t('حالة الموقع من بيانات هذا الجهاز الحقيقية.', 'Site status from this device\u2019s real data.') + '</p>' +
       '<h3>' + t('كروت ملخص حالة الموقع', 'Site status summary cards') + '</h3>' +
@@ -94,7 +95,8 @@
       '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + st.highOpen + '</div><div class="lbl">' + t('عالية ومفتوحة', 'High & open') + '</div></button>' +
       '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + (st.closurePct == null ? '—' : st.closurePct + '%') + '</div><div class="lbl">' + t('نسبة الإغلاق', 'Closure rate') + '</div></button>' +
       '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + st.total + '</div><div class="lbl">' + t('إجمالي السجلات', 'Total records') + '</div></button>' +
-      '</div></div>' +
+      '</div></div>';
+    var alertsAccountHtml =
 '<div class="card" id="ahAlertsCard"><h2>' + t('تنبيهات الموقع والتطبيق', 'Site and app alerts') + '</h2>' + alertsHtml +
       '<div class="row"><button type="button" class="small" id="ahEnableAlerts">' + t('تفعيل تذكيرات الجهاز', 'Enable device reminders') + '</button>' +
       '<button type="button" class="small alt" id="ahCheckAlerts">' + t('مراجعة التنبيهات الآن', 'Check alerts now') + '</button></div>' +
@@ -102,7 +104,9 @@
       '<div class="warn" id="ahAlertStatus" role="status"></div></div>' +
 '<div class="card" id="ahAccountCard"><h2>' + t('حسابي — البريد وكلمة السر', 'My account — email and password') + '</h2>' + accountHtml +
       '<div class="warn" id="ahStatus" role="status"></div></div>';
-    host.querySelectorAll('[data-ah-go]').forEach(function (b) { b.onclick = goActions; });
+    if (dashboardHost) dashboardHost.innerHTML = dashboardHtml;
+    if (host) host.innerHTML = alertsAccountHtml;
+    if (dashboardHost) dashboardHost.querySelectorAll('[data-ah-go]').forEach(function (b) { b.onclick = goActions; });
     var status = function (id, msg, ok) { var e = document.getElementById(id); if (e) { e.textContent = msg; e.className = 'warn show' + (ok ? ' ok' : ' err'); } };
     async function auth(path) {
       var emailEl = document.getElementById('ahEmail'), passEl = document.getElementById('ahPass');
@@ -165,10 +169,24 @@
   }
   function mount() {
     var overview = document.querySelector('section.panel[data-panel="overview"]');
-    if (!overview || document.getElementById('accountHome')) return;
-    var host = document.createElement('div');
-    host.id = 'accountHome';
-    overview.appendChild(host);
+    if (!overview || (document.getElementById('accountHome') && document.getElementById('dashboardHome'))) return;
+    /* Owner 2026-12-30: dashboard stays on the main home page (after
+       quick actions); alerts + account/password stay very last. */
+    var dashboardHost = document.getElementById('dashboardHome');
+    if (!dashboardHost) {
+      dashboardHost = document.createElement('div');
+      dashboardHost.id = 'dashboardHome';
+      var quick = document.getElementById('preCameraHome');
+      var ctx = document.getElementById('ctxLine');
+      if (quick && quick.parentNode === overview) overview.insertBefore(dashboardHost, quick.nextSibling);
+      else overview.insertBefore(dashboardHost, ctx || overview.firstChild);
+    }
+    var host = document.getElementById('accountHome');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'accountHome';
+      overview.appendChild(host);
+    }
     render();
     notify(false);
     document.addEventListener('click', function (e) {

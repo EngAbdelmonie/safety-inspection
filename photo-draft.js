@@ -5,7 +5,7 @@
    No external service call from this module; no face recognition. */
 (function(){'use strict';const D=window.HSEyePhotoDraft;if(!D)return;
 const LS='hseye-photo-draft-local-v1';
-let lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
+let lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';let editingUid=null;/* edit-in-place same uid; editing an approved draft = revised draft, fields re-decided and re-signed */
 let store={drafts:null};
 try{store=Object.assign(store,JSON.parse(localStorage.getItem(LS)||'{}'));}catch(e){}
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -24,9 +24,11 @@ const badge=f=>{const s=D.sourceOf(f.originalSource);
  return '<span class="meta" style="border:1px solid currentColor;border-radius:999px;padding:2px 10px;display:inline-block;margin:2px 0">🏷 '+
   esc(lang==='en'?s.en:s.ar)+' · '+st+'</span>';};
 function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'photo-draft');}
-function typeOptions(){const HR=window.HSEyeHazardReference;
+function typeOptions(sel){const HR=window.HSEyeHazardReference;
  const types=HR&&HR.TYPES?HR.TYPES:['blocked-fire-exit'];
- return types.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');}
+ if(sel&&types.indexOf(sel)<0)types.unshift(sel);
+ return types.map(x=>'<option value="'+esc(x)+'"'+(x===sel?' selected':'')+'>'+esc(x)+'</option>').join('');}
+const fieldVal=(d,k)=>{const f=(d.fields||[]).find(y=>y.key===k);return f?f.value:'';};
 function previousPool(){const out=[];
  store.drafts.forEach(d=>{const v=k=>{const f=(d.fields||[]).find(y=>y.key===k);return f?f.value:'';};
   out.push({hazardType:d.hazardType,title:v('title'),location:v('location'),
@@ -46,7 +48,9 @@ function draftCard(d){const uid=esc(d.uid||'');
  return '<div class="card"><h3>'+esc((d.fields&&d.fields[2]?d.fields[2].value:'')||d.hazardType)+
   (d.sample?' — '+t('عينة افتراضية','sample'):'')+'</h3><p class="meta">'+
   (d.status==='approved'?t('معتمدة بتوقيع ','Approved, signed by ')+esc(d.signedBy)+' · '+esc(d.signedAt)
-   :t('مسودة غير معتمدة','Draft, not approved'))+'</p>'+fields+
+   :t('مسودة غير معتمدة','Draft, not approved'))+'</p>'+
+  (d.revisedAt&&d.status!=='approved'?'<p class="note">✎ '+t('مسودة معدّلة بعد اعتماد سابق — قرر كل خانة ووقّع من جديد. آخر تعديل ','Revised draft after a previous approval — decide every field and sign again. Last revised ')+esc(d.revisedAt)+'</p>':'')+
+  (d.sample?'':'<div class="row"><button type="button" class="small alt" data-pdedit="'+esc(d.uid)+'">✎ '+t('تعديل','Edit')+'</button></div>')+fields+
   (d.status==='draft'?'<label>'+t('اسم المهندس الموقّع','Signing engineer')+'</label><input id="sign_'+uid+'" type="text">'+
    '<div class="row"><button type="button" data-approve="'+uid+'">'+t('اعتمد ووقّع','Approve and sign')+'</button></div>':'')+
   '</div>';}
@@ -62,24 +66,27 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  if(store.sampleLang!==lang){store.drafts=D.sampleFor(lang).concat(store.drafts.filter(d=>!d.sample));store.sampleLang=lang;save();}
  const a=D.accuracy(store.drafts);
  const speechOK=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+ const ed=editingUid?store.drafts.find(d=>d.uid===editingUid):null;if(editingUid&&!ed)editingUid=null;
  $('modulesRoot').innerHTML='<div class="card"><div class="row"><button type="button" class="small alt" id="pdBack">← '+t('رجوع','Back')+'</button></div>'+
  '<h2>📸 '+t('مسودة من الصورة','Photo draft')+'</h2>'+
  '<p class="tagline">'+t('كل خانة موسومة بمصدرها، ولا اعتماد إلا بتوقيعك خانة خانة. المسودة تتبني على جهازك من وقت الصورة وموقعها ومرجع الخطر وملاحظاتك السابقة المشابهة وإملائك أو كتابتك.','Every field is tagged with its source, and nothing is approved until you sign field by field. The draft is built on your device from photo time/location, the hazard reference, your previous similar findings, and your dictation or typing.')+'</p>'+
  '<p class="note">🔒 '+t('القوالب والمرجع المحلي ليست ذكاء اصطناعيًا، ولا صورة ولا نص يخرج لخدمة خارجية من هذه الوحدة، ولا تعرف على الوجوه. الإملاء الصوتي يستخدم خدمة متصفح هاتفك إن توفرت وقد تُعالج خارج الجهاز حسب المتصفح، والكتابة محلية بالكامل.','Templates and the local reference are not artificial intelligence; no photo or text leaves to an external service from this module, and there is no face recognition. Dictation uses your phone browser speech service if available and may be processed off-device depending on the browser; typing is fully local.')+'</p>'+demoNote()+
- '<h3>'+t('١ — صوّر واختر نوع الخطر','1 — Photograph and pick the hazard type')+'</h3>'+
+ '<h3>'+(ed?t('تعديل المسودة ','Edit draft ')+esc(ed.uid):t('١ — صوّر واختر نوع الخطر','1 — Photograph and pick the hazard type'))+'</h3>'+
+ (ed?'<p class="note">✎ '+t('أنت تعدّل سجلًا محفوظًا — الحفظ يحدّث نفس المسودة بلا نسخة مكررة، وخاناتها تحتفظ بقيمها وقراراتها. لو كانت معتمدة ترجع مسودة معدّلة: كل خانة بانتظار قرارك وتوقيعك من جديد، ولا اعتماد صامت.','You are editing a saved record — saving updates the same draft, no duplicate, keeping its field values and decisions. If it was approved it returns as a revised draft: every field awaits your decision and signature again, no silent approval.')+'</p>':'')+
  '<label>'+t('لقطة من كاميرا الهاتف','Frame from the phone camera')+'</label>'+
  '<input id="pdPhoto" type="file" accept="image/*" capture="environment">'+
- '<label>'+t('نوع الخطر','Hazard type')+'</label><select id="pdType">'+typeOptions()+'</select>'+
- '<label>'+t('الدولة','Country')+'</label><select id="pdCountry"><option value="SA">'+t('السعودية','Saudi Arabia')+'</option><option value="EG">'+t('مصر','Egypt')+'</option></select>'+
- '<label>'+t('الموقع / المنطقة','Location / zone')+'</label><input id="pdLoc" type="text">'+
+ '<label>'+t('نوع الخطر','Hazard type')+'</label><select id="pdType">'+typeOptions(ed?ed.hazardType:'')+'</select>'+
+ '<label>'+t('الدولة','Country')+'</label><select id="pdCountry"><option value="SA"'+(ed&&ed.country==='SA'?' selected':'')+'>'+t('السعودية','Saudi Arabia')+'</option><option value="EG"'+(ed&&ed.country==='EG'?' selected':'')+'>'+t('مصر','Egypt')+'</option></select>'+
+ '<label>'+t('الموقع / المنطقة','Location / zone')+'</label><input id="pdLoc" type="text" value="'+esc(ed?fieldVal(ed,'location'):'')+'">'+
  '<div class="row"><button type="button" class="alt" id="pdGps">📍 '+t('موقعي الآن من الهاتف','My location now from the phone')+'</button></div>'+
  '<h3>'+t('٢ — املِ أو اكتب وصف ما في الصورة','2 — Dictate or type what the photo shows')+'</h3>'+
- '<textarea id="pdDict" rows="3" style="width:100%;box-sizing:border-box"></textarea>'+
+ '<textarea id="pdDict" rows="3" style="width:100%;box-sizing:border-box">'+esc(ed?fieldVal(ed,'description'):'')+'</textarea>'+
  (speechOK?'<div class="row"><button type="button" class="alt" id="pdMic">🎙 '+t('إملاء صوتي','Voice dictation')+'</button></div>'
   :'<p class="note">'+t('الإملاء الصوتي غير متوفر في هذا المتصفح — اكتب الوصف، وهو محلي بالكامل.','Voice dictation is not available in this browser — type the description; it stays fully local.')+'</p>')+
- '<label>'+t('مهلة الإغلاق المقترحة منك','Due date you propose')+'</label><input id="pdDue" type="date">'+
- '<div class="row"><button type="button" id="pdBuild" style="font-size:20px;padding:16px 22px">🧾 '+
- t('ابنِ المسودة الموسومة','Build the tagged draft')+'</button></div>'+
+ '<label>'+t('مهلة الإغلاق المقترحة منك','Due date you propose')+'</label><input id="pdDue" type="date" value="'+esc(ed?fieldVal(ed,'due'):'')+'">'+
+ '<div class="row"><button type="button" id="pdBuild" style="font-size:20px;padding:16px 22px">'+
+ (ed?'✎ '+t('حفظ التعديل','Save edit'):'🧾 '+t('ابنِ المسودة الموسومة','Build the tagged draft'))+'</button>'+
+ (ed?'<button type="button" class="alt" id="pdCancelEdit">'+t('إلغاء التعديل — مسودة جديدة','Cancel edit — new draft')+'</button>':'')+'</div>'+
  '<p class="note" id="pdMsg"></p></div>'+
  '<h2>'+t('٣ — وقّع خانة خانة','3 — Sign field by field')+'</h2>'+
  store.drafts.map(draftCard).join('')+
@@ -103,7 +110,22 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
    $('pdDict').value=($('pdDict').value?$('pdDict').value+' ':'')+txt;};
   rec.onerror=()=>{$('pdMsg').textContent=t('الإملاء ما اشتغلش — اكتب الوصف.','Dictation did not work — type the description.');};
   try{rec.start();$('pdMsg').textContent=t('اتكلم دلوقتي…','Speak now…');}catch(e){}};
- $('pdBuild').onclick=()=>{if(!D.canSave(own().length,!isDemo())){
+ if($('pdCancelEdit'))$('pdCancelEdit').onclick=()=>{editingUid=null;render();};
+ document.querySelectorAll('[data-pdedit]').forEach(b=>b.onclick=()=>{
+  if(store.drafts.some(d=>d.uid===b.dataset.pdedit)){editingUid=b.dataset.pdedit;render();}});
+ $('pdBuild').onclick=()=>{if(editingUid){const i=store.drafts.findIndex(d=>d.uid===editingUid);
+   if(i<0){editingUid=null;render();return;}
+   const old=store.drafts[i],next=JSON.parse(JSON.stringify(old));
+   const f=$('pdPhoto').files&&$('pdPhoto').files[0];if(f)next.evidence=f.name;
+   next.hazardType=$('pdType').value;next.country=$('pdCountry').value==='EG'?'EG':'SA';
+   const setF=(k,v)=>{const fld=next.fields.find(y=>y.key===k);
+    if(fld&&String(v).trim()&&fld.value!==String(v).trim()){fld.value=String(v).trim();fld.source='engineer';fld.status='edited';fld.reason='';}};
+   setF('location',$('pdLoc').value);setF('description',$('pdDict').value);setF('due',$('pdDue').value);
+   if(old.status==='approved'){next.status='draft';next.signedBy='';next.signedAt='';
+    next.revisedAt=new Date().toISOString().slice(0,10);
+    next.fields.forEach(fld=>{fld.status='pending';fld.reason='';fld.note='';});}
+   store.drafts[i]=next;editingUid=null;save();render();return;}
+  if(!D.canSave(own().length,!isDemo())){
    $('pdMsg').textContent=t('وصلت لحد النسخة التجريبية (10 مسودات).','Demo limit reached (10 drafts).');return;}
   const HR=window.HSEyeHazardReference;
   const sug=HR?HR.suggest($('pdType').value,$('pdCountry').value):{row:null};

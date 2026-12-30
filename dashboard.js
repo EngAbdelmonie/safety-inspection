@@ -443,7 +443,7 @@
     function routeVisible() {
       var m = /^#\/([a-z]+)(?:\/(\d+))?/.exec(location.hash || '');
       if (!m) return true;
-      return m[1] === 'overview'; /* short-pages shows it only on the last home page with alerts/account */
+      return m[1] === 'overview'; /* short-pages shows it on the main home page, after quick actions */
     }
     function render(force) {
       if (!rootEl) return;

@@ -3,7 +3,7 @@
    with a structured reason. No face recognition or worker identification. */
 (function(){'use strict';const H=window.HSEyeHelmetPPE;if(!H)return;
 const LS='hseye-helmet-ppe-local-v1';
-let lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
+let lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';let editingUid=null,editingCode=null;/* edit-in-place same uid/code; editing confirmed/dismissed returns to pending for fresh engineer decision; closed locked */
 let store={list:null,codes:null};
 try{store=Object.assign(store,JSON.parse(localStorage.getItem(LS)||'{}'));}catch(e){}
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -48,25 +48,31 @@ function printReport(txt){const F=window.HSEyeIntlForms;
     dateISO:new Date().toISOString().slice(0,10)}})))return;
  }catch(e){}}
  const w=window.open('','_blank');if(w){w.document.write('<pre style="font-family:sans-serif;white-space:pre-wrap;word-break:break-word;direction:'+(lang==='en'?'ltr':'rtl')+'">'+esc(txt)+'</pre>');w.document.close();w.focus();w.print();}}
+function printHtml(html){const w=window.open('','_blank');if(w){w.document.write(html);w.document.close();w.focus();w.print();}}
 function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  if(store.sampleLang!==lang){const sm=H.sampleFor(lang);store.list=sm.list.concat(store.list.filter(a=>!a.sample));store.codes=sm.codes.concat(store.codes.filter(r=>r.code!==sm.codes[0].code));store.sampleLang=lang;save();}
  const a=H.accuracy(store.list);
+ const ed=editingUid?store.list.find(x=>x.uid===editingUid):null;if(editingUid&&!ed)editingUid=null;
+ const edCode=editingCode?store.codes.find(x=>x.code===editingCode):null;if(editingCode&&!edCode)editingCode=null;
  $('modulesRoot').innerHTML='<div class="card"><div class="row"><button type="button" class="small alt" id="hpBack">← '+t('رجوع','Back')+'</button></div>'+
  '<h2>⛑ '+t('جولة الخوذة ومهمات الوقاية','Helmet & PPE walk')+'</h2>'+
  '<p class="tagline">'+t('نموذج محاكاة على هاتفك: جولة بالكاميرا واقتراحات نقص خوذة/سترة وقرب آلة ومنطقة خطر ودخان مرئي، والمهندس يؤكد أو يرفض بسبب منظم. ليس تصنيع خوذة ولا كاميرا ثابتة ولا كشفًا على مدار الساعة.','A simulation on your phone: a camera walk with suggestions for missing helmet/vest, person near machinery, danger-zone entry and visible smoke; the engineer confirms or dismisses with a structured reason. Not helmet hardware, not fixed cameras, not round-the-clock detection.')+'</p>'+
  '<p class="note">🔒 '+t('لا تعرف على الوجوه ولا تحديد هوية عامل ولا قوالب بيومترية. معرفة المخطئ فقط بالكود الكبير على الخوذة/السترة يُقرأ يدويًا أو اقتراح قراءة يؤكده المهندس، أو بطاقة QR برضا العامل، مع وقت وموقع ومشرف يؤكد قبل أي إجراء. لا عقوبة تلقائية من اقتراح آلي. البيانات على جهازك.','No face recognition, no worker identification, no biometric templates. Who erred is known only by the large helmet/vest code read manually or an OCR suggestion the engineer confirms, or a QR card scanned with the worker’s consent, with time, location and a supervisor confirming before any action. No automatic penalty from an automated suggestion. Data stays on your device.')+'</p>'+demoNote()+
  '<div class="row"><button type="button" class="alt" id="hpPpe">🦺 '+t('مختار وفاحص PPE','PPE selector & checker')+'</button>'+
  '<button type="button" class="alt" id="hpRef">🔖 '+t('مرجع الخطر','Hazard reference')+'</button></div>'+
- '<h3>'+t('ابدأ جولة','Start a walk')+'</h3>'+
+ '<h3>'+(ed?t('تعديل الاقتراح ','Edit suggestion ')+esc(ed.uid):t('ابدأ جولة','Start a walk'))+'</h3>'+
+ (ed?'<p class="note">✎ '+t('أنت تعدّل سجلًا محفوظًا — الحفظ يحدّث نفس السجل بلا نسخة مكررة. لو كان مؤكدًا أو مرفوضًا يرجع بانتظار قرار المهندس من جديد.','You are editing a saved record — saving updates the same record, no duplicate. If it was confirmed or dismissed it returns to awaiting a fresh engineer decision.')+'</p>':'')+
  '<label>'+t('لقطة دليل من كاميرا الهاتف','Evidence frame from the phone camera')+'</label>'+
  '<input id="hpPhoto" type="file" accept="image/*" capture="environment">'+
  '<label>'+t('نوع الاقتراح (محاكاة رصد — أو اختر يدويًا)','Suggestion type (detection simulation — or choose manually)')+'</label>'+
- '<select id="hpType">'+H.TYPES.map(x=>'<option value="'+x.id+'">'+esc(lang==='en'?x.en:x.ar)+'</option>').join('')+'</select>'+
- '<label>'+t('الدولة','Country')+'</label><select id="hpCountry"><option value="SA">'+t('السعودية','Saudi Arabia')+'</option><option value="EG">'+t('مصر','Egypt')+'</option></select>'+
- '<label>'+t('الموقع / المنطقة','Location / zone')+'</label><input id="hpLoc" type="text">'+
- '<label>'+t('كود الخوذة/السترة كما قرأته (اختياري)','Helmet/vest code as you read it (optional)')+'</label><input id="hpCode" type="text" placeholder="HLM-0007-X">'+
- '<label><input type="checkbox" id="hpBlur"> '+t('اطلب طمس الوجوه في اللقطة للخصوصية (دون تحديد صاحبها)','Request face blurring in the frame for privacy (without identifying anyone)')+'</label>'+
- '<div class="row"><button type="button" id="hpAdd" style="font-size:20px;padding:16px 22px">📸 '+t('سجّل الاقتراح بالوقت الآن','Record suggestion with time now')+'</button></div>'+
+ '<select id="hpType">'+H.TYPES.map(x=>'<option value="'+x.id+'"'+(ed&&ed.type===x.id?' selected':'')+'>'+esc(lang==='en'?x.en:x.ar)+'</option>').join('')+'</select>'+
+ '<label>'+t('الدولة','Country')+'</label><select id="hpCountry"><option value="SA"'+(ed&&ed.country==='SA'?' selected':'')+'>'+t('السعودية','Saudi Arabia')+'</option><option value="EG"'+(ed&&ed.country==='EG'?' selected':'')+'>'+t('مصر','Egypt')+'</option></select>'+
+ '<label>'+t('الموقع / المنطقة','Location / zone')+'</label><input id="hpLoc" type="text" value="'+esc(ed?ed.location||'':'')+'">'+
+ '<label>'+t('كود الخوذة/السترة كما قرأته (اختياري)','Helmet/vest code as you read it (optional)')+'</label><input id="hpCode" type="text" placeholder="HLM-0007-X" value="'+esc(ed?ed.codeRead||'':'')+'">'+
+ '<label><input type="checkbox" id="hpBlur"'+(ed&&ed.faceBlur==='requested'?' checked':'')+'> '+t('اطلب طمس الوجوه في اللقطة للخصوصية (دون تحديد صاحبها)','Request face blurring in the frame for privacy (without identifying anyone)')+'</label>'+
+ '<div class="row"><button type="button" id="hpAdd" style="font-size:20px;padding:16px 22px">'+
+ (ed?'✎ '+t('حفظ التعديل','Save edit'):'📸 '+t('سجّل الاقتراح بالوقت الآن','Record suggestion with time now'))+'</button>'+
+ (ed?'<button type="button" class="alt" id="hpCancelEdit">'+t('إلغاء التعديل — اقتراح جديد','Cancel edit — new suggestion')+'</button>':'')+'</div>'+
  '<p class="note" id="hpMsg"></p>'+
  '<h3>'+t('بانتظار قرار المهندس','Awaiting engineer decision')+' ('+a.pending+')</h3>'+
  store.list.filter(s=>s.status==='pending').map(s=>'<div class="rec-card" style="word-break:break-word;overflow-wrap:anywhere">'+
@@ -80,14 +86,20 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
   '<label>'+t('سبب الرفض','Dismiss reason')+'</label><select id="rsn_'+esc(s.uid)+'">'+
   H.REASONS.map(r=>'<option value="'+r.id+'">'+esc(lang==='en'?r.en:r.ar)+'</option>').join('')+'</select>'+
   '<label>'+t('نص السبب إن كانت أخرى','Reason text if other')+'</label><input id="note_'+esc(s.uid)+'">'+
-  '<div class="row"><button type="button" class="alt" data-dismiss="'+esc(s.uid)+'">✕ '+t('رفض بسبب','Dismiss with reason')+'</button></div></div>').join('')+
+  '<div class="row"><button type="button" class="alt" data-dismiss="'+esc(s.uid)+'">✕ '+t('رفض بسبب','Dismiss with reason')+'</button>'+
+  (s.sample?'':'<button type="button" class="small alt" data-hpedit="'+esc(s.uid)+'">✎ '+t('تعديل','Edit')+'</button>')+'</div></div>').join('')+
  '<h3>'+t('ملاحظات مؤكدة','Confirmed findings')+' ('+a.confirmed+')</h3>'+
  H.confirmedFindings(store.list).map(s=>'<div class="rec-card" style="word-break:break-word;overflow-wrap:anywhere">'+
   '<p><strong>'+esc(typeLabel(s.type))+'</strong> <span class="meta">'+esc(s.capturedAt||'')+' · '+esc(s.location||'—')+
   ' · '+t('كود ','Code ')+esc(s.codeRead||'—')+' · '+t('مسؤول ','Owner ')+esc(s.owner||'—')+
   ' · '+t('مهلة ','Due ')+esc(s.due||'—')+' · '+(s.closed?t('أُغلقت بدليل بعد ✓','Closed with after evidence ✓'):t('مفتوحة','Open'))+'</span></p>'+chip(s)+
+  (s.sample?'':'<div class="row"><button type="button" class="small alt" data-hpedit="'+esc(s.uid)+'">✎ '+t('تعديل','Edit')+'</button></div>')+
   (s.closed?'':'<label>'+t('دليل صورة بعد (اسم/وصف)','After-photo evidence (name/description)')+'</label><input id="after_'+esc(s.uid)+'">'+
   '<div class="row"><button type="button" data-close="'+esc(s.uid)+'">'+t('إغلاق بصورة بعد','Close with after photo')+'</button></div>')+'</div>').join('')+
+ '<h3>'+t('اقتراحات مرفوضة','Dismissed suggestions')+' ('+a.dismissed+')</h3>'+
+ store.list.filter(x=>x.status==='dismissed').map(x=>'<div class="rec-card"><p><strong>'+esc(typeLabel(x.type))+'</strong> <span class="meta">'+
+  esc(x.capturedAt||'')+' · '+esc(x.location||'—')+' · '+t('سبب الرفض: ','Dismiss reason: ')+esc(reasonLabel(x.reason||''))+'</span></p>'+
+  (x.sample?'':'<div class="row"><button type="button" class="small alt" data-hpedit="'+esc(x.uid)+'">✎ '+t('تعديل','Edit')+'</button></div>')+'</div>').join('')+
  '<h3>'+t('سجل الدقة','Accuracy register')+'</h3>'+
  '<p class="note">'+t('مؤكد ','Confirmed ')+a.confirmed+' · '+t('مرفوض ','Dismissed ')+a.dismissed+
  ' · '+t('بانتظار القرار ','Pending ')+a.pending+
@@ -99,17 +111,21 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<button type="button" class="alt" id="hpPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<h2>🏷 '+t('مولد أكواد الخوذة والسترة','Helmet & vest code generator')+'</h2>'+
  '<p class="tagline">'+t('البرنامج يولد كودًا فريدًا لكل عامل أو معدة ويسجل إسناده، والشركة تطبع الملصق الكبير وتلصقه على الخوذة والسترة.','The program generates a unique code per worker or equipment and registers its assignment; the company prints the large label and sticks it on the helmet and vest.')+'</p>'+
- '<label>'+t('اسم العامل (يدخله المشرف)','Worker name (entered by supervisor)')+'</label><input id="cdName" type="text">'+
- '<label>'+t('الرقم الوظيفي','Employee number')+'</label><input id="cdNo" type="text">'+
- '<label>'+t('يلصق على','Stick on')+'</label><select id="cdKind"><option value="helmet">'+t('خوذة','Helmet')+'</option><option value="vest">'+t('سترة','Vest')+'</option></select>'+
- '<div class="row"><button type="button" id="cdGen">'+t('ولّد كودًا وسجّل الإسناد','Generate code & register assignment')+'</button></div>'+
+ (edCode?'<p class="note">✎ '+t('أنت تعدّل إسناد الكود ','You are editing assignment of code ')+esc(edCode.code)+t(' — الحفظ يحدّث نفس الكود بلا نسخة مكررة. تغيير نوعه (خوذة/سترة) يحتاج تقاعد الكود وتوليد كود جديد.',' — saving updates the same code, no duplicate. Changing its kind (helmet/vest) needs retiring it and generating a new code.')+'</p>':'')+
+ '<label>'+t('اسم العامل (يدخله المشرف)','Worker name (entered by supervisor)')+'</label><input id="cdName" type="text" value="'+esc(edCode?edCode.name||'':'')+'">'+
+ '<label>'+t('الرقم الوظيفي','Employee number')+'</label><input id="cdNo" type="text" value="'+esc(edCode?edCode.employeeNo||'':'')+'">'+
+ '<label>'+t('يلصق على','Stick on')+'</label><select id="cdKind"><option value="helmet"'+(edCode&&edCode.kind==='helmet'?' selected':'')+'>'+t('خوذة','Helmet')+'</option><option value="vest"'+(edCode&&edCode.kind==='vest'?' selected':'')+'>'+t('سترة','Vest')+'</option></select>'+
+ '<div class="row"><button type="button" id="cdGen">'+(edCode?'✎ '+t('حفظ تعديل الإسناد','Save assignment edit'):t('ولّد كودًا وسجّل الإسناد','Generate code & register assignment'))+'</button>'+
+ (edCode?'<button type="button" class="alt" id="cdCancelEdit">'+t('إلغاء التعديل — كود جديد','Cancel edit — new code')+'</button>':'')+'</div>'+
  '<p class="note" id="cdMsg"></p>'+
  '<h3>'+t('سجل الإسناد','Assignment register')+' ('+H.labelRows(store.codes).length+' '+t('نشط','active')+')</h3>'+
  store.codes.map(r=>'<div class="rec-card"><p><strong style="font-size:22px">'+esc(r.code)+'</strong> <span class="meta">'+
   esc(r.kind==='vest'?t('سترة','Vest'):t('خوذة','Helmet'))+' · '+esc(r.name||'—')+' · '+esc(r.employeeNo||'—')+
   ' · '+esc(r.assignedDate||'')+' · '+esc(r.status==='active'?t('نشط','Active'):t('متقاعد','Retired'))+'</span></p>'+
   '<p class="meta">QR: '+esc(r.qrPayload)+'</p>'+
-  (r.status==='active'?'<div class="row"><button type="button" class="small alt" data-retire="'+esc(r.code)+'">'+t('تقاعد الكود','Retire code')+'</button></div>':'')+'</div>').join('')+
+  (r.status==='active'?'<div class="row"><button type="button" class="small alt" data-codeedit="'+esc(r.code)+'">✎ '+t('تعديل','Edit')+'</button>'+
+  '<button type="button" class="small alt" data-retire="'+esc(r.code)+'">'+t('تقاعد الكود','Retire code')+'</button></div>'
+  :'<p class="meta">🔒 '+t('كود متقاعد — لا يُعدَّل، ولّد كودًا جديدًا.','Retired code — not edited; generate a new code.')+'</p>')+'</div>').join('')+
  '<label>'+t('ابحث بكود مقروء أو نص QR','Look up a read code or QR text')+'</label><input id="cdLookup" type="text" placeholder="HLM-0007-X">'+
  '<div class="row"><button type="button" class="alt" id="cdLookupBtn">'+t('ابحث','Look up')+'</button>'+
  '<button type="button" id="cdLabels">🖨 '+t('ورقة ملصقات كبيرة للطباعة','Large label sheet for printing')+'</button></div>'+
@@ -117,13 +133,24 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  $('hpBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();
  $('hpPpe').onclick=()=>window.HSEyePPEUI&&window.HSEyePPEUI.render();
  $('hpRef').onclick=()=>window.HSEyeHazardReferenceUI&&window.HSEyeHazardReferenceUI.render();
- $('hpAdd').onclick=()=>{if(!H.canSave(own().length,!isDemo())){$('hpMsg').textContent=t('وصلت لحد النسخة التجريبية (10 اقتراحات).','Demo limit reached (10 suggestions).');return;}
-  const f=$('hpPhoto').files&&$('hpPhoto').files[0];
+ if($('hpCancelEdit'))$('hpCancelEdit').onclick=()=>{editingUid=null;render();};
+ document.querySelectorAll('[data-hpedit]').forEach(b=>b.onclick=()=>{
+  const x=store.list.find(v=>v.uid===b.dataset.hpedit);if(!x)return;
+  if(x.closed){alert(t('هذه الملاحظة مغلقة بدليل صورة بعد — لا تُعدَّل صامتًا حتى لا يضيع دليل الإغلاق. سجّل اقتراحًا جديدًا لو ظهرت من جديد.','This finding is closed with after-photo evidence — it is not edited silently, so closure evidence is never lost. Record a new suggestion if it reappears.'));return;}
+  editingUid=x.uid;render();});
+ $('hpAdd').onclick=()=>{const f=$('hpPhoto').files&&$('hpPhoto').files[0];
+  const old=editingUid?store.list.find(x=>x.uid===editingUid):null;
   const r=H.makeSuggestion({type:$('hpType').value,country:$('hpCountry').value,
-   capturedAt:new Date().toISOString().slice(0,16),location:$('hpLoc').value.trim(),
-   evidence:f?f.name:'',codeRead:$('hpCode').value,codeSource:'manual',
+   capturedAt:old?old.capturedAt:new Date().toISOString().slice(0,16),location:$('hpLoc').value.trim(),
+   evidence:f?f.name:(old?old.evidence||'':''),codeRead:$('hpCode').value,codeSource:'manual',
    faceBlur:$('hpBlur').checked?'requested':'not-requested'});
   if(!r.ok){$('hpMsg').textContent=r.error;return;}
+  if(old){const i=store.list.findIndex(x=>x.uid===old.uid);
+   const next=Object.assign({},old,r.suggestion,{uid:old.uid,sample:old.sample,status:'pending',closed:false});
+   delete next.owner;delete next.due;delete next.decider;delete next.reason;delete next.note;
+   delete next.afterEvidence;next.revisedAt=new Date().toISOString().slice(0,10);
+   store.list[i]=next;editingUid=null;save();render();return;}
+  if(!H.canSave(own().length,!isDemo())){$('hpMsg').textContent=t('وصلت لحد النسخة التجريبية (10 اقتراحات).','Demo limit reached (10 suggestions).');return;}
   r.suggestion.uid='HP-'+Date.now().toString(36).toUpperCase();
   const done=loc=>{if(loc)r.suggestion.location=(r.suggestion.location?r.suggestion.location+' · ':'')+loc;
    store.list.unshift(r.suggestion);save();render();};
@@ -151,7 +178,15 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  $('hpShare').onclick=()=>share(H.reportText(store.list,store.codes,{demo:isDemo(),lang}));
  if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('hpShare'),()=>H.reportText(store.list,store.codes,{demo:isDemo(),lang}),lang,'helmet-ppe');
  $('hpPrint').onclick=()=>printReport(H.reportText(store.list,store.codes,{demo:isDemo(),lang}));
- $('cdGen').onclick=()=>{const code=H.nextCode(store.codes,$('cdKind').value==='vest'?'VST':'HLM');
+ if($('cdCancelEdit'))$('cdCancelEdit').onclick=()=>{editingCode=null;render();};
+ document.querySelectorAll('[data-codeedit]').forEach(b=>b.onclick=()=>{editingCode=b.dataset.codeedit;render();});
+ $('cdGen').onclick=()=>{if(editingCode){const i=store.codes.findIndex(x=>x.code===editingCode);
+   if(i<0||store.codes[i].status!=='active'){editingCode=null;render();return;}
+   if($('cdKind').value!==store.codes[i].kind){$('cdMsg').textContent=t('نوع الكود لا يتغير بالتعديل — قعّد الكود وولّد كودًا جديدًا للنوع الآخر.','A code kind cannot change by editing — retire it and generate a new code for the other kind.');return;}
+   if(!$('cdName').value.trim()&&!$('cdNo').value.trim()){$('cdMsg').textContent=t('لازم اسم العامل أو رقمه الوظيفي.','Worker name or employee number is required.');return;}
+   store.codes[i]=Object.assign({},store.codes[i],{name:$('cdName').value.trim(),employeeNo:$('cdNo').value.trim()});
+   editingCode=null;save();render();return;}
+  const code=H.nextCode(store.codes,$('cdKind').value==='vest'?'VST':'HLM');
   const r=H.assign(store.codes,{code,name:$('cdName').value,employeeNo:$('cdNo').value,
    kind:$('cdKind').value,assignedDate:new Date().toISOString().slice(0,10)});
   if(!r.ok){$('cdMsg').textContent=t('لازم اسم العامل أو رقمه الوظيفي.','Worker name or employee number is required.');return;}

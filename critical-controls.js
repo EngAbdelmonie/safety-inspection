@@ -17,7 +17,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 function isDemo(){try{const tier=window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo';
  return['basic','pro','consultant'].indexOf(tier)<0;}catch(e){return true;}}
-function own(){return(store.records||[]).filter(r=>!r.sample);}
+function own(){return(store.records||[]).filter(r=>!r.sample);}let editCc=null;
 function demoFull(){return isDemo()&&own().length>=C.DEMO_LIMIT;}
 function stamp(){return isDemo()?'\n\n'+t('نسخة تجريبية — HSEye Demo','Demo version — HSEye Demo'):'';}
 function demoNote(){return isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 ضوابط. فعّل اشتراكك للحفظ بلا حد وبلا ختم.',
@@ -55,7 +55,8 @@ function card(r){
  (r.failStreak>=2?' · ⚠ '+t('فشل متكرر ','Repeated failure ×')+r.failStreak:'')+'</p>'+
  (r.openAction?'<p class="meta">⛔ '+t('إجراء إغلاق مفتوح: ','Open closure action: ')+esc(sv(r.openAction.action))+
   ' ('+esc(sv(r.openAction.owner))+t('، ',', ')+t('حتى ','due ')+esc(r.openAction.due)+')</p>':'')+
- (r.sample?'':'<div class="row"><button type="button" class="small" data-verify="'+esc(r.id)+'">'+
+ (r.sample?'':'<div class="row"><button type="button" class="small alt" data-editcc="'+esc(r.id)+'">'+t('تعديل','Edit')+'</button>'+
+  '<button type="button" class="small" data-verify="'+esc(r.id)+'">'+
   t('تحقق ميداني مصوّر','Photographed field verification')+'</button>'+
   '<button type="button" class="small danger2" data-del="'+esc(r.id)+'">'+t('حذف','Delete')+'</button></div>'+
   '<div id="act-'+esc(r.id)+'"></div>')+'</div>';}
@@ -102,14 +103,14 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<div class="row"><button type="button" id="ccShare">'+t('مشاركة ملف Word — تقرير الضوابط','Share Word file — controls report')+'</button>'+
  '<button type="button" class="alt" id="ccPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<h3>'+t('الضوابط','Controls')+' ('+store.records.length+')</h3>'+store.records.map(card).join('')+
- '<h3>'+t('إضافة ضابط حرج من المكتبة','Add a critical control from the library')+'</h3>'+
+ '<h3>'+t(editCc?'تعديل ضابط محفوظ':'إضافة ضابط حرج من المكتبة',editCc?'Edit saved control':'Add a critical control from the library')+'</h3>'+
  '<label>'+t('السيناريو القاتل','Fatal scenario')+'</label><select id="ccScen">'+
  C.SCENARIOS.map(s=>'<option value="'+s.id+'">'+esc(lang==='en'?s.en:s.ar)+'</option>').join('')+'</select>'+
  '<label>'+t('الضابط الحرج','Critical control')+'</label><select id="ccTpl"></select>'+
  '<p class="note" id="ccCrit"></p>'+
  '<label>'+t('مالك الضابط بالاسم','Control owner by name')+'</label><input id="ccOwner">'+
  '<label>'+t('الموقع داخل المشروع','Location in project')+'</label><input id="ccLoc">'+
- '<div class="row"><button type="button" id="ccAdd">'+t('حفظ الضابط','Save control')+'</button></div><p class="note" id="ccMsg"></p>'+
+ '<div class="row"><button type="button" id="ccAdd">'+t(editCc?'حفظ التعديل':'حفظ الضابط',editCc?'Save edit':'Save control')+'</button>'+(editCc?'<button type="button" class="alt" id="ccCancelEdit">'+t('إلغاء التعديل','Cancel edit')+'</button>':'')+'</div><p class="note" id="ccMsg"></p>'+
  '<p class="note">'+t('الوحدة توثّق التحقق الميداني ولا تضمن سلامة موقع؛ الحكم الأخير لمهندس السلامة. لا كشف تلقائي — التحقق بصورة يلتقطها فريقك.',
   'This module documents field verification; it does not guarantee site safety. Final judgement is the safety engineer’s. No automatic detection — verification uses a photo your team takes.')+'</p></div>';
  const fillTpl=()=>{const s=C.SCENARIOS.find(x=>x.id===$('ccScen').value);
@@ -122,13 +123,27 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  $('ccShare').onclick=()=>share(reportText());
  if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('ccShare'),()=>reportText(),lang,'critical-controls');
  $('ccPrint').onclick=()=>printReport(reportText());
- $('ccAdd').onclick=()=>{if(demoFull()){$('ccMsg').textContent=t('وصلت لحد النسخة التجريبية (10 ضوابط).','Demo limit reached (10 controls).');return;}
+ $('ccAdd').onclick=()=>{if(!editCc&&demoFull()){$('ccMsg').textContent=t('وصلت لحد النسخة التجريبية (10 ضوابط).','Demo limit reached (10 controls).');return;}
+  const old=editCc?store.records.find(x=>x.id===editCc):null;
+  if(editCc&&!old){editCc=null;render();return;}
   const r=C.addControl({scenarioId:$('ccScen').value,templateId:$('ccTpl').value,
-   owner:$('ccOwner').value,location:$('ccLoc').value});
+   owner:$('ccOwner').value,location:$('ccLoc').value},old?old.createdAt:undefined);
   if(!r.ok){$('ccMsg').textContent=r.errors.join(' — ');return;}
-  r.record.id='CC-'+Date.now().toString(36).toUpperCase();
-  store.records.unshift(r.record);save();render();};
- root.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{store.records=store.records.filter(r=>r.id!==b.dataset.del);save();render();});
+  if(old){const rec=Object.assign({},old,r.record,{id:old.id,createdAt:old.createdAt,
+     lastCheck:old.lastCheck,lastResult:old.lastResult,failStreak:old.failStreak,
+     openAction:old.openAction,lastPhotoRef:old.lastPhotoRef,lastCheckedBy:old.lastCheckedBy});
+   store.records=store.records.map(x=>x.id===old.id?rec:x);editCc=null;}
+  else{r.record.id='CC-'+Date.now().toString(36).toUpperCase();store.records.unshift(r.record);}
+  save();render();};
+ const ccCancel=$('ccCancelEdit');if(ccCancel)ccCancel.onclick=()=>{editCc=null;render();};
+ root.querySelectorAll('[data-editcc]').forEach(b=>b.onclick=()=>{const r=store.records.find(x=>x.id===b.dataset.editcc);
+  if(!r||r.sample)return;editCc=r.id;render();
+  $('ccScen').value=r.scenarioId;if($('ccScen').onchange)$('ccScen').onchange();
+  $('ccTpl').value=r.templateId;if($('ccTpl').onchange)$('ccTpl').onchange();
+  $('ccOwner').value=r.owner||'';$('ccLoc').value=r.location||'';
+  const f=$('ccOwner');if(f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'center'});if(f.focus)f.focus();});
+ root.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(editCc===b.dataset.del)editCc=null;
+  store.records=store.records.filter(r=>r.id!==b.dataset.del);save();render();});
  root.querySelectorAll('[data-verify]').forEach(b=>b.onclick=()=>{const r=store.records.find(x=>x.id===b.dataset.verify);
   const el=$('act-'+r.id);
   el.innerHTML='<label>'+t('صورة الضابط كما هو الآن','Photo of the control as it is now')+'</label><input id="vfPhoto-'+r.id+'" type="file" accept="image/*" capture="environment">'+

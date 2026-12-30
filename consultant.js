@@ -16,7 +16,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 function isDemo(){try{const tier=window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo';
  return['basic','pro','consultant'].indexOf(tier)<0;}catch(e){return true;}}
-function own(){return(store.records||[]).filter(r=>!r.sample);}
+function own(){return(store.records||[]).filter(r=>!r.sample);}let editCs=null;
 function demoFull(){return isDemo()&&own().length>=10;}
 function stamp(){return isDemo()?'\n\n'+t('نسخة تجريبية — HSEye Demo','Demo version — HSEye Demo'):'';}
 function demoNote(){return isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 سجلات. فعّل اشتراكك للحفظ بلا حد وبلا ختم.',
@@ -39,7 +39,7 @@ function card(r){const ch=C.evidenceChain(r);
  '<p class="meta">'+(r.stopWork?'⛔ '+t('إيقاف عمل سارٍ','Stop-work in force')+' · ':'')+esc(statusLabel(r))+' · '+t('سلسلة الإثبات ','Evidence chain ')+ch.done+'/'+ch.total+(ch.complete?' ✓':' — '+t('ناقص: ','missing: ')+ch.links.filter(l=>!l.ok).map(l=>lang==='en'?(l.en||l.ar):l.ar).join('، '))+'</p>'+
  (r.escalations.length?'<p class="meta">'+t('تصعيدات: ','Escalations: ')+r.escalations.map(e=>esc(String(e.at).slice(0,10))+' → '+esc(sv(e.to))+': '+esc(sv(e.note))).join(' | ')+'</p>':'')+
  (r.status==='closed'?'<p class="meta">'+t('التصحيح: ','Correction: ')+esc(sv(r.closureNote))+' · '+t('تحقق: ','Verified by: ')+esc(sv(r.verifiedBy))+'</p>':'')+
- (r.sample?'':'<div class="row">'+(r.status!=='closed'?'<button type="button" class="small alt" data-esc="'+esc(r.id)+'">'+t('تصعيد','Escalate')+'</button><button type="button" class="small" data-close="'+esc(r.id)+'">'+t('إغلاق بصورة بعد','Close with after-photo')+'</button>':'')+
+ (r.sample?'':'<div class="row"><button type="button" class="small alt" data-editcs="'+esc(r.id)+'">'+t('تعديل','Edit')+'</button>'+(r.status!=='closed'?'<button type="button" class="small alt" data-esc="'+esc(r.id)+'">'+t('تصعيد','Escalate')+'</button><button type="button" class="small" data-close="'+esc(r.id)+'">'+t('إغلاق بصورة بعد','Close with after-photo')+'</button>':'')+
  '<button type="button" class="small danger2" data-del="'+esc(r.id)+'">'+t('حذف','Delete')+'</button></div><div id="act-'+esc(r.id)+'"></div>')+'</div>';}
 function reportText(){const s=C.packSummary(store.records,today());
  const lines=[t('عين السلامة HSEye — ملف إثبات إشراف الاستشاري','HSEye — Consultant supervision evidence file'),
@@ -80,7 +80,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<div class="row"><button type="button" id="csShare">'+t('مشاركة ملف Word — ملف الإثبات','Share Word file — evidence file')+'</button>'+
  '<button type="button" class="alt" id="csPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<h3>'+t('السجلات','Records')+' ('+store.records.length+')</h3>'+store.records.map(card).join('')+
- '<h3>'+t('تسجيل زيارة / ملاحظة جديدة','Record a new visit / observation')+'</h3>'+
+ '<h3>'+t(editCs?'تعديل سجل محفوظ':'تسجيل زيارة / ملاحظة جديدة',editCs?'Edit saved record':'Record a new visit / observation')+'</h3>'+
  '<label>'+t('صورة الملاحظة','Observation photo')+'</label><input id="csPhoto" type="file" accept="image/*" capture="environment">'+
  '<label>'+t('الملاحظة','Observation')+'</label><input id="csObs">'+
  '<label>'+t('الموقع داخل المشروع','Location in project')+'</label><input id="csLoc">'+
@@ -88,20 +88,36 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<label>'+t('مرجع الاشتراط (بند عقد/مواصفة/لائحة)','Requirement reference (contract clause / specification / regulation)')+'</label><input id="csRef">'+
  '<label>'+t('أُخطر — اسم مسؤول المقاول','Notified — contractor responsible name')+'</label><input id="csNotice">'+
  '<label>'+t('اسم الاستشاري المشرف','Supervising consultant name')+'</label><input id="csConsultant">'+
- '<div class="row"><button type="button" id="csAdd">'+t('حفظ السجل','Save record')+'</button></div><p class="note" id="csMsg"></p>'+
+ (editCs?'<p class="note">'+t('الصورة الحالية محفوظة ما لم تختر صورة جديدة.','The current photo is kept unless you choose a new one.')+'</p>':'')+
+ '<div class="row"><button type="button" id="csAdd">'+t(editCs?'حفظ التعديل':'حفظ السجل',editCs?'Save edit':'Save record')+'</button>'+(editCs?'<button type="button" class="alt" id="csCancelEdit">'+t('إلغاء التعديل','Cancel edit')+'</button>':'')+'</div><p class="note" id="csMsg"></p>'+
  '<p class="note">'+t('المهلات: حرجة/عالية يوم، متوسطة ٣ أيام، منخفضة ٧ أيام. الملاحظة الحرجة تسجل إيقاف عمل فوريًا. الملف يوثّق الإشراف ولا يمنح حصانة قانونية.',
   'Deadlines: critical/high 1 day, medium 3 days, low 7 days. A critical observation records an immediate stop-work. This file documents supervision; it grants no legal immunity.')+'</p></div>';
  $('csBack').onclick=()=>{if(window.HSEyeModulesUI)window.HSEyeModulesUI.renderHome();};
  $('csShare').onclick=()=>share(reportText());
  if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('csShare'),()=>reportText(),lang,'consultant');
  $('csPrint').onclick=()=>printReport(reportText());
- $('csAdd').onclick=()=>{if(demoFull()){$('csMsg').textContent=t('وصلت لحد النسخة التجريبية (10 سجلات).','Demo limit reached (10 records).');return;}
-  photoName($('csPhoto'),name=>{const r=C.recordVisit({photoRef:name,observation:$('csObs').value,location:$('csLoc').value,
-   severity:$('csSev').value,requirementRef:$('csRef').value,noticeTo:$('csNotice').value,consultant:$('csConsultant').value});
+ $('csAdd').onclick=()=>{if(!editCs&&demoFull()){$('csMsg').textContent=t('وصلت لحد النسخة التجريبية (10 سجلات).','Demo limit reached (10 records).');return;}
+  const old=editCs?store.records.find(x=>x.id===editCs):null;
+  if(editCs&&!old){editCs=null;render();return;}
+  photoName($('csPhoto'),name=>{const r=C.recordVisit({photoRef:name||(old?old.photoRef:''),observation:$('csObs').value,location:$('csLoc').value,
+   severity:$('csSev').value,requirementRef:$('csRef').value,noticeTo:$('csNotice').value,consultant:$('csConsultant').value},
+   old?old.noticeAt:undefined);
    if(!r.ok){$('csMsg').textContent=r.errors.join(' — ');return;}
-   r.record.id='CS-'+Date.now().toString(36).toUpperCase();
-   store.records.unshift(r.record);save();render();});};
- root.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{store.records=store.records.filter(r=>r.id!==b.dataset.del);save();render();});
+   if(old){const rec=Object.assign({},old,r.record,{id:old.id,at:old.at,noticeAt:old.noticeAt,
+     status:old.status,escalations:old.escalations,afterPhotoRef:old.afterPhotoRef,
+     closureNote:old.closureNote,verifiedBy:old.verifiedBy,closedAt:old.closedAt,
+     gps:old.gps,photoHash:name?'':old.photoHash,stopWork:old.stopWork||r.record.stopWork});
+    store.records=store.records.map(x=>x.id===old.id?rec:x);editCs=null;}
+   else{r.record.id='CS-'+Date.now().toString(36).toUpperCase();store.records.unshift(r.record);}
+   save();render();});};
+ const csCancel=$('csCancelEdit');if(csCancel)csCancel.onclick=()=>{editCs=null;render();};
+ root.querySelectorAll('[data-editcs]').forEach(b=>b.onclick=()=>{const r=store.records.find(x=>x.id===b.dataset.editcs);
+  if(!r||r.sample)return;editCs=r.id;render();
+  $('csObs').value=r.observation||'';$('csLoc').value=r.location||'';$('csSev').value=r.severity;
+  $('csRef').value=r.requirementRef||'';$('csNotice').value=r.noticeTo||'';$('csConsultant').value=r.consultant||'';
+  const f=$('csObs');if(f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'center'});if(f.focus)f.focus();});
+ root.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(editCs===b.dataset.del)editCs=null;
+  store.records=store.records.filter(r=>r.id!==b.dataset.del);save();render();});
  root.querySelectorAll('[data-esc]').forEach(b=>b.onclick=()=>{const r=store.records.find(x=>x.id===b.dataset.esc);
   const el=$('act-'+r.id);el.innerHTML='<label>'+t('صعّدت لمن؟','Escalated to whom?')+'</label><input id="escTo-'+r.id+'">'+
    '<label>'+t('سبب التصعيد','Escalation reason')+'</label><input id="escNote-'+r.id+'">'+
