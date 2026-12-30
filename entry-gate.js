@@ -1,7 +1,11 @@
 /* HSEye entry gate (owner order 2026-12-29): activation number before
    the app opens at all. No personal code = no entry. Account alone
    never opens it; code is bound to account + registered devices.
-   Returning device with a valid signed lease + session opens directly. */
+   Returning device with a valid signed lease + session opens directly.
+   Registration fix 2026-12-30: creating/signing into the account works
+   on its own first (it still does not open the app); the activation
+   number is then required to enter. Email/password fields always stay
+   visible so an old/expired session can never trap the engineer. */
 (function () {
   'use strict';
   var API = 'https://hseye-activation.abdelmoniemdarwish2020.workers.dev';
@@ -18,9 +22,15 @@
       return true;
     } catch (e) { return false; }
   }
+  function sessionValid(s) {
+    if (!s || !s.token || !s.email) return false;
+    try {
+      var body = JSON.parse(atob(String(s.token).split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
+      return !body.exp || Date.now() <= body.exp * 1000;
+    } catch (e) { return false; }
+  }
   function entered() {
-    var s = read('hseye-account-session-v1');
-    return !!(s && s.token && leaseValid(read('hseye-licence')));
+    return sessionValid(read('hseye-account-session-v1')) && leaseValid(read('hseye-licence'));
   }
   async function post(path, payload) {
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
@@ -35,21 +45,24 @@
     var m = {
       invalid_email: t('اكتب بريدًا إلكترونيًا صحيحًا.', 'Enter a valid email.'),
       weak_password: t('كلمة السر 8 أحرف على الأقل.', 'Password must be at least 8 characters.'),
-      email_exists: t('البريد مسجل قبل ذلك، اضغط دخول برقم التفعيل.', 'Email already registered; use sign-in with activation number.'),
-      invalid_credentials: t('البريد أو كلمة السر غير صحيحة.', 'Email or password is incorrect.'),
-      account_required: t('سجّل دخولك أولًا ثم أدخل رقم التفعيل.', 'Sign in first, then enter the activation number.'),
-      account_mismatch: t('رقم التفعيل مربوط بحساب آخر.', 'This activation number is linked to another account.'),
+      email_exists: t('البريد مسجل قبل ذلك وكلمة السر غير صحيحة. اكتب كلمة سر الحساب نفسه واضغط دخول برقم التفعيل.', 'Email is already registered and the password is incorrect. Enter that account password and press Enter with activation number.'),
+      invalid_credentials: t('البريد أو كلمة السر غير صحيحة. لو ده أول مرة اضغط إنشاء حساب جديد.', 'Email or password is incorrect. If this is your first time, press Create new account.'),
+      account_required: t('انتهت جلسة الحساب. سجّل دخولك من جديد ثم أدخل رقم التفعيل.', 'Your account session ended. Sign in again, then enter the activation number.'),
+      invalid_session: t('انتهت جلسة الحساب. سجّل دخولك من جديد ثم أدخل رقم التفعيل.', 'Your account session ended. Sign in again, then enter the activation number.'),
+      account_mismatch: t('رقم التفعيل مربوط بحساب آخر. سجّل دخولك بالحساب المربوط به الرقم.', 'This activation number is linked to another account. Sign in with the linked account.'),
       device_limit: t('رقم التفعيل مفعّل على الحد الأقصى من الأجهزة.', 'This activation number is active on its maximum devices.'),
       revoked: t('رقم التفعيل موقوف. تواصل معنا.', 'This activation number is revoked. Contact us.'),
       expired: t('انتهت مدة رقم التفعيل. تواصل معنا للتجديد.', 'This activation number has expired. Contact us to renew.'),
-      invalid_code: t('رقم التفعيل غير صحيح.', 'Activation number is incorrect.'),
-      offline: t('الدخول أول مرة يحتاج إنترنت مرة واحدة لربط حسابك وجهازك.', 'First entry needs internet once to link your account and device.')
+      invalid_code: t('رقم التفعيل غير صحيح. انسخه كاملًا كما وصلك.', 'Activation number is incorrect. Copy it in full exactly as received.'),
+      server: t('خادم التسجيل رد بخطأ. حاول مرة أخرى بعد لحظات.', 'The registration server returned an error. Try again in a moment.'),
+      offline: t('التسجيل والدخول أول مرة يحتاجان إنترنت مرة واحدة لربط حسابك وجهازك.', 'Registration and first entry need internet once to link your account and device.')
     };
-    return m[code] || m.offline;
+    return m[code] || m.server;
   }
   function mount() {
     if (entered() || document.getElementById('entryGate')) return;
     var s = read('hseye-account-session-v1');
+    var signed = sessionValid(s) ? s : null;
     var gate = document.createElement('div');
     gate.id = 'entryGate';
     gate.setAttribute('role', 'dialog');
@@ -58,17 +71,19 @@
     gate.innerHTML =
       '<div style="background:#fff;color:#10233f;border-radius:18px;max-width:440px;width:100%;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.35)">' +
       '<h1 style="margin:0 0 6px;font-size:24px">' + t('عين السلامة', 'HSEye') + '</h1>' +
-      '<h2 style="margin:0 0 10px;font-size:19px">' + t('بوابة رقم التفعيل', 'Activation number gate') + '</h2>' +
-      '<p>' + t('بلا رقم تفعيل خاص بك لا يفتح التطبيق. إنشاء الحساب وحده لا يكفي؛ يُربط رقمك بحسابك وأجهزتك المسجلة.', 'Without your personal activation number the app does not open. An account alone is not enough; your number is linked to your account and registered devices.') + '</p>' +
-      (s && s.email
-        ? '<p><strong>' + t('مسجل الدخول: ', 'Signed in: ') + esc(s.email) + '</strong></p>'
-        : '<label>' + t('البريد الإلكتروني', 'Email') + '</label><input id="gateEmail" type="email" autocomplete="email" dir="ltr" style="width:100%;min-height:48px;margin:4px 0 10px">' +
-          '<label>' + t('كلمة السر', 'Password') + '</label><input id="gatePass" type="password" autocomplete="current-password" style="width:100%;min-height:48px;margin:4px 0 10px">') +
+      '<h2 style="margin:0 0 10px;font-size:19px">' + t('التسجيل وبوابة رقم التفعيل', 'Registration and activation number gate') + '</h2>' +
+      '<p>' + t('الخطوة الأولى: أنشئ حسابك أو سجّل دخولك. الخطوة الثانية: حط رقم التفعيل الخاص بك واضغط دخول برقم التفعيل. إنشاء الحساب وحده لا يفتح التطبيق؛ يُربط رقمك بحسابك وأجهزتك المسجلة.', 'Step one: create your account or sign in. Step two: enter your personal activation number and press Enter with activation number. An account alone does not open the app; your number is linked to your account and registered devices.') + '</p>' +
+      (signed ? '<p><strong>' + t('مسجل الدخول: ', 'Signed in: ') + esc(signed.email) + '</strong><br>' +
+        t('لو عايز حسابًا آخر اكتب بريده وكلمة سره هنا.', 'To use another account, enter its email and password here.') + '</p>' : '') +
+      '<label>' + t('البريد الإلكتروني', 'Email') + '</label>' +
+      '<input id="gateEmail" type="email" autocomplete="email" dir="ltr" value="' + esc(signed ? signed.email : '') + '" style="width:100%;min-height:48px;margin:4px 0 10px">' +
+      '<label>' + t('كلمة السر (8 أحرف على الأقل)', 'Password (at least 8 characters)') + '</label>' +
+      '<input id="gatePass" type="password" autocomplete="current-password" style="width:100%;min-height:48px;margin:4px 0 10px">' +
       '<label>' + t('رقم التفعيل الخاص بك', 'Your personal activation number') + '</label>' +
       '<input id="gateCode" type="text" autocomplete="off" dir="ltr" placeholder="HSEYE-..." style="width:100%;min-height:48px;margin:4px 0 12px">' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
       '<button type="button" id="gateLogin" style="flex:1;min-height:52px">' + t('دخول برقم التفعيل', 'Enter with activation number') + '</button>' +
-      (s && s.email ? '' : '<button type="button" class="alt" id="gateRegister" style="flex:1;min-height:52px">' + t('إنشاء حساب وتفعيل', 'Create account and activate') + '</button>') +
+      '<button type="button" class="alt" id="gateRegister" style="flex:1;min-height:52px">' + t('إنشاء حساب جديد', 'Create new account') + '</button>' +
       '</div>' +
       '<div class="warn" id="gateStatus" role="status" style="margin-top:12px"></div>' +
       '<p class="note"><a href="sales/">' + t('ليس لديك رقم تفعيل؟ اطلب باقتك', 'No activation number? Request your plan') + '</a></p>' +
@@ -79,42 +94,78 @@
       var e = document.getElementById('gateStatus');
       if (e) { e.textContent = msg; e.className = 'warn show' + (ok ? ' ok' : ' err'); }
     };
+    function saveSession(data) {
+      var sess = { email: data.email, token: data.token, linkedLicences: data.linkedLicences || [], at: new Date().toISOString() };
+      localStorage.setItem('hseye-account-session-v1', JSON.stringify(sess));
+      return sess;
+    }
+    async function authenticate(authPath, email, pass) {
+      var r = await post(authPath, { email: email, password: pass });
+      if (r.data && r.data.ok) return { sess: saveSession(r.data), created: authPath === '/auth/register' };
+      var code = (r.data && r.data.error) || 'server';
+      /* The common trap: the engineer already registered, then presses
+         create again. If the password he typed is that account's, sign
+         him in instead of leaving registration looking closed. */
+      if (authPath === '/auth/register' && code === 'email_exists') {
+        var login = await post('/auth/login', { email: email, password: pass });
+        if (login.data && login.data.ok) return { sess: saveSession(login.data), created: false, existed: true };
+        throw { code: 'email_exists' };
+      }
+      throw { code: code };
+    }
     async function enter(authPath) {
-      var code = (document.getElementById('gateCode') || {}).value || '';
-      if (!code.trim()) { status(t('أدخل رقم التفعيل الخاص بك أولًا؛ بلا رقم لا دخول.', 'Enter your personal activation number first; no number, no entry.')); return; }
+      var code = ((document.getElementById('gateCode') || {}).value || '').trim();
+      var email = ((document.getElementById('gateEmail') || {}).value || '').trim().toLowerCase();
+      var pass = (document.getElementById('gatePass') || {}).value || '';
       var sess = read('hseye-account-session-v1');
+      var canReuse = sessionValid(sess) && (!email || email === String(sess.email).toLowerCase()) && !pass;
       var btns = [document.getElementById('gateLogin'), document.getElementById('gateRegister')];
       btns.forEach(function (b) { if (b) b.disabled = true; });
-      status(t('جارٍ التحقق وربط حسابك وجهازك…', 'Verifying and linking your account and device…'), true);
       try {
-        if (!sess || !sess.token) {
-          var email = ((document.getElementById('gateEmail') || {}).value || '').trim();
-          var pass = (document.getElementById('gatePass') || {}).value || '';
+        var created = false, existed = false;
+        if (!canReuse) {
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw { code: 'invalid_email' };
           if (pass.length < 8) throw { code: 'weak_password' };
-          var r = await post(authPath, { email: email, password: pass });
-          if (!r.data || !r.data.ok) throw { code: (r.data && r.data.error) || 'offline' };
-          sess = { email: r.data.email, token: r.data.token, linkedLicences: r.data.linkedLicences || [], at: new Date().toISOString() };
-          localStorage.setItem('hseye-account-session-v1', JSON.stringify(sess));
+          status(authPath === '/auth/register'
+            ? t('جارٍ إنشاء حسابك…', 'Creating your account…')
+            : t('جارٍ تسجيل دخولك…', 'Signing you in…'), true);
+          var auth = await authenticate(authPath, email, pass);
+          sess = auth.sess; created = auth.created; existed = !!auth.existed;
         }
-        if (!window.HSEyeActivateWithCode) throw { code: 'offline' };
+        if (!code) {
+          btns.forEach(function (b) { if (b) b.disabled = false; });
+          status(created
+            ? t('تم إنشاء حسابك. دلوقتي حط رقم التفعيل الخاص بك واضغط دخول برقم التفعيل عشان التطبيق يفتح.', 'Your account was created. Now enter your personal activation number and press Enter with activation number to open the app.')
+            : existed
+              ? t('الحساب موجود أصلًا وتم تسجيل دخولك. دلوقتي حط رقم التفعيل واضغط دخول برقم التفعيل.', 'The account already existed and you are signed in. Now enter the activation number and press Enter with activation number.')
+              : t('تم تسجيل دخولك. دلوقتي حط رقم التفعيل واضغط دخول برقم التفعيل.', 'You are signed in. Now enter the activation number and press Enter with activation number.'), true);
+          var codeEl = document.getElementById('gateCode');
+          if (codeEl) codeEl.focus();
+          return;
+        }
+        status(t('جارٍ التحقق وربط حسابك وجهازك…', 'Verifying and linking your account and device…'), true);
+        if (!window.HSEyeActivateWithCode) throw { code: 'server' };
         var res = await window.HSEyeActivateWithCode(code);
         if (!res.ok) throw { code: res.error || 'invalid_code' };
         status(t('تم التفعيل والربط. جارٍ فتح التطبيق…', 'Activated and linked. Opening the app…'), true);
         setTimeout(function () { location.reload(); }, 500);
       } catch (e) {
         btns.forEach(function (b) { if (b) b.disabled = false; });
-        status(errText(e && e.code));
+        var errCode = e && e.code;
+        if (!errCode) errCode = 'offline';
+        if (errCode === 'account_required' || errCode === 'invalid_session') {
+          try { localStorage.removeItem('hseye-account-session-v1'); } catch (x) {}
+        }
+        status(errText(errCode));
       }
     }
     document.getElementById('gateLogin').onclick = function () { enter('/auth/login'); };
-    var reg = document.getElementById('gateRegister');
-    if (reg) reg.onclick = function () { enter('/auth/register'); };
+    document.getElementById('gateRegister').onclick = function () { enter('/auth/register'); };
     ['gateEmail', 'gatePass', 'gateCode'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); enter('/auth/login'); } });
     });
-    var first = document.getElementById(s && s.email ? 'gateCode' : 'gateEmail');
+    var first = document.getElementById(signed ? 'gateCode' : 'gateEmail');
     if (first) setTimeout(function () { first.focus(); }, 100);
   }
   window.HSEyeEntryGate = { entered: entered, mount: mount };
