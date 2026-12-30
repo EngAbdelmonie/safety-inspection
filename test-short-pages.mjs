@@ -15,7 +15,7 @@ const sales = fs.readFileSync(new URL('./sales/index.html', import.meta.url), 'u
 const sw = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
 ok(idx.includes('short-pages.js'), 'app wired');
 ok(sales.includes('desktop-sidebar.css') && sales.includes('tour/index.html') && sales.includes('pricing/index.html'), 'sales six pages + desktop sidebar wired');
-ok(sw.includes('v100-icons-stacked') && sw.includes('./short-pages.js'), 'sw cache+asset');
+ok(sw.includes('v101-video-look') && sw.includes('./short-pages.js'), 'sw cache+asset');
 const feats = fs.readFileSync(new URL('./sales/features/index.html', import.meta.url), 'utf8');
 ok(feats.includes('CAPA') && feats.length > 5000, 'features page preserved');
 const pricing = fs.readFileSync(new URL('./sales/pricing/index.html', import.meta.url), 'utf8');
@@ -26,7 +26,7 @@ ok(sp.includes('modulePages') && sp.includes('reportPages'), 'internal tool/repo
 ok(sp.includes('suppressTab'), 'tab reset bug fix present');
 ok(!/face|biometric/i.test(sp), 'no face recognition');
 ok(sp.includes('function sync(section)') && sp.includes('sync: sync'), 'showPanel sync API present (more-menu blank fix)');
-ok(sp.includes('display:grid') && sp.includes('overflow-x:hidden') && sp.includes('.sp-index{display:grid;grid-template-columns:1fr;') && !sp.includes('minmax(104px,1fr)') && !sp.includes('minmax(96px,1fr)'), 'sp-index icons stacked one column under each other, never right-left');
+ok(sp.includes('display:grid') && sp.includes('overflow-x:hidden') && sp.includes('.sp-index{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));') && !sp.includes('minmax(104px,1fr)') && !sp.includes('minmax(96px,1fr)'), 'sp-index fixed 4-column video-look tiles, never right-left');
 ok(sp.includes("'preCameraHome', 'dashboardHome', 'hseyeDashboard', 'ctxLine'") && sp.indexOf('preCameraHome') < sp.indexOf('accountHome'), 'quick actions first, dashboard main home, account/alerts last page');
 ok(!sp.includes("['accountHome', 'ctxLine'"), 'account never in first today page');
 ok(sp.includes("els: [accountHome]") && !sp.includes('els: [dash, accountHome]'), 'last page alerts/account only, dashboard not moved there');

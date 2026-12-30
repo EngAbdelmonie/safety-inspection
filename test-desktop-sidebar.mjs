@@ -14,7 +14,7 @@ ok(sb.includes('history.back()') && sb.includes('history.forward()'), 'back forw
 ok(sb.includes('function closeMenu()') && sb.includes("closest('#moreMenu button, nav.tabs button"), 'any choice closes blue menu (more-menu AI settings, tabs)');
 ok(sb.includes('closeMenu();\n        onClick(it);') && sb.includes('function revealTarget()'), 'blue menu choice closes first and reveals chosen screen in front');
 ok(!/face|biometric/i.test(sb), 'no face recognition');
-ok(sw.includes('v100-icons-stacked') && sw.includes('./desktop-sidebar.js'), 'sw cache and asset');
+ok(sw.includes('v101-video-look') && sw.includes('./desktop-sidebar.js'), 'sw cache and asset');
 for (const rel of ['sales/index.html', 'sales/tour/index.html', 'sales/pricing/index.html',
   'sales/en/index.html', 'sales/en/tour/index.html', 'sales/en/pricing/index.html']) {
   const s = fs.readFileSync(new URL('./' + rel, import.meta.url), 'utf8');
