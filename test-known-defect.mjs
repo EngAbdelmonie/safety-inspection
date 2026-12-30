@@ -41,9 +41,9 @@ ok(ar.includes('بلا عزل: 0')&&ar.includes('أقدم 5')&&ar.includes('HSEy
 const en=D.weeklyText(D.sample('2026-12-26T00:00:00Z','en'),{demo:true,lang:'en',now:'2026-12-26'});
 /* sample titles are user data; check template lines carry no Arabic beyond data */
 ok(!/[\u0600-\u06FF]/.test(en),'english weekly zero arabic incl samples');
-const csvEn=D.csv(D.sample('2026-12-26T00:00:00Z','en'),{demo:true,lang:'en',now:'2026-12-26'});
-ok(csvEn.includes('"Title"')&&csvEn.includes('HSEye Demo'),'english csv stamped');
-const csvAr=D.csv(s,{lang:'ar',now:'2026-12-26'});
-ok(csvAr.includes('العيب'),'arabic csv');
+const tableEn=D.tableText(D.sample('2026-12-26T00:00:00Z','en'),{demo:true,lang:'en',now:'2026-12-26'});
+ok(tableEn.includes('"Title"')&&tableEn.includes('HSEye Demo'),'english table stamped');
+const tableAr=D.tableText(s,{lang:'ar',now:'2026-12-26'});
+ok(tableAr.includes('العيب'),'arabic table');
 console.log(`known-defect: ${pass} pass, ${fail} fail`);
 process.exit(fail?1:0);

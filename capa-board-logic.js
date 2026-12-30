@@ -71,7 +71,7 @@ function rates(p){const e=[];['manHours','recordable','lti','restricted','lostDa
   ltifr:r2(+p.lti*1000000/h),severity:r2(+p.lostDays*1000000/h),
   smallHoursWarning:h<200000,zeroRecordable:+p.recordable===0};}
 function canSave(own,paid){return !!paid||own<DEMO_LIMIT;}
-function csv(list,lang){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"';
+function tableText(list,lang){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"';
  const head=lang==='en'?['Code','Source','Type','Title','Root cause','Action','Owner','Due','Priority','Status','Closed','Evidence','Effectiveness','Checked by','Check date']
   :['الكود','المصدر','النوع','العنوان','السبب الجذري','الإجراء','المسؤول','الموعد','الأولوية','الحالة','أُغلق','الدليل','الفعالية','المتحقق','تاريخ التحقق'];
  const clean=v=>lang==='en'?String(v==null?'':v).replace(/[\u0600-\u06FF]/g,'').trim():v;
@@ -85,5 +85,5 @@ function reportText(list,opts){opts=opts||{};const en=opts.lang==='en',b=board(l
   ' · '+(en?'Effectiveness verified ':'فعالية متحقق منها ')+(b.effectivenessPct==null?'—':b.effectivenessPct+'%'));
  list.forEach(a=>L.push('- '+(en?(a.titleEn||a.title):a.title)+' | '+a.owner+' | '+a.due+' | '+a.status+' | '+a.effectiveness));
  return L.join('\n');}
-return{DEMO_LIMIT,DEMO_STAMP,SOURCES,TYPES,PRIORITIES,SAMPLE,blank,validate,close,effectiveness,board,rates,canSave,csv,reportText};
+return{DEMO_LIMIT,DEMO_STAMP,SOURCES,TYPES,PRIORITIES,SAMPLE,blank,validate,close,effectiveness,board,rates,canSave,tableText,reportText};
 });

@@ -59,7 +59,7 @@ ok(E.nextReview('2026-12-20')==='2027-01-20','monthly review');
 const d=E.dashboard(E.SAMPLE,'2026-12-25');
 ok(d.total===3&&d.noncompliant===1&&d.alert==='red','dashboard');
 ok(E.correctiveAction(E.SAMPLE[1]).owner.length>0,'corrective action');
-ok(E.csv(E.SAMPLE,'en').includes('Article')&&E.csv(E.SAMPLE,'ar').includes('المادة'),'csv bilingual');
+ok(E.tableText(E.SAMPLE,'en').includes('Article')&&E.tableText(E.SAMPLE,'ar').includes('المادة'),'table bilingual');
 const erep=E.reportText(E.SAMPLE,'2026-12-25',{demo:true,lang:'en'});
 ok(erep.includes('Egypt obligations')&&erep.includes('not regulation text'),'EG report EN');
 ok(!/[؀-ۿ]/.test(erep.replace(H.DEMO_STAMP,'').replace(/موقع افتراضي [أب]/g,'').replace(/مسؤول افتراضي/g,'').replace(/سجل مواد موجود وبطاقات ناقصة لعبوتين/g,'').replace(/سجل تفتيش يومي موثق/g,'')),'EG EN report purity outside sample data');

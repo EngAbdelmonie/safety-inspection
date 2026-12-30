@@ -1,4 +1,5 @@
-/* HSEye Excel outputs: dependency-free .xlsx (stored ZIP + OOXML) and CSV.
+/* HSEye Excel outputs: dependency-free .xlsx (stored ZIP + OOXML) only.
+   Owner rule 2026-12-30: file outputs are Excel (.xlsx), PDF (print) and Word (.docx) only.
    Sheets: summary KPIs, actions register, inspection answers, records,
    module documents. Demo exports are stamped and row-capped; paid clean.
    Formula-injection safe: cells starting = + - @ are prefixed. */
@@ -6,7 +7,19 @@
 const DEMO_STAMP='نسخة تجريبية — HSEye Demo',DEMO_ROWS=10;
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function safeCell(v){let s=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return s;}
-function csv(rows){return '\ufeff'+rows.map(r=>r.map(c=>'"'+safeCell(c).replace(/"/g,'""')+'"').join(',')).join('\r\n');}
+function parseDelimited(text){text=String(text==null?'':text).replace(/^\ufeff/,'');
+ const rows=[];let row=[],cell='',q=false;
+ for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];
+  if(q){if(c==='"'&&n==='"'){cell+='"';i++;}else if(c==='"')q=false;else cell+=c;}
+  else if(c==='"'&&cell==='')q=true;
+  else if(c===','){row.push(cell);cell='';}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&n==='\n')i++;row.push(cell);cell='';if(row.some(v=>String(v).trim()!==''))rows.push(row);row=[];}
+  else cell+=c;}
+ row.push(cell);if(row.some(v=>String(v).trim()!==''))rows.push(row);
+ return rows;}
+function workbookFromRows(rows,name,rtl){const clean=(rows&&rows.length?rows:[['']]).map(r=>Array.isArray(r)?r:[r]);
+ return workbook([{name:name||'HSEye',rows:clean}],rtl);}
+function workbookFromDelimited(text,name,rtl){return workbookFromRows(parseDelimited(text),name,rtl);}
 const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 function crc32(bytes){let c=0xFFFFFFFF;for(const b of bytes)c=CRC[(c^b)&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
 function zip(files){const enc=new TextEncoder();let offset=0;const chunks=[],central=[];
@@ -57,4 +70,4 @@ function sheetsFromData(d,lang,demo){const t=L[lang==='en'?'en':'ar'];d=d||{};co
   weekly.push([t.site,w.site||''],[t.inspector,w.inspector||''],[t.total,w.total||0],[t.open,w.open||0],[t.closed,w.closed||0],[t.overdue,w.overdue||0],[t.created,w.generatedAt||'']);
   sheets.push({name:t.weekly,rows:weekly});}
  return sheets;}
-return{DEMO_STAMP,DEMO_ROWS,safeCell,csv,workbook,sheetsFromData,crc32};});
+return{DEMO_STAMP,DEMO_ROWS,safeCell,parseDelimited,workbook,workbookFromRows,workbookFromDelimited,sheetsFromData,crc32};});

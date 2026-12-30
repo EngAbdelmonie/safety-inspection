@@ -3,7 +3,7 @@
 (function(){'use strict';const C=window.HSEyeCapaBoard;if(!C)return;
 const LS='hseye-capa-board-local-v1';
 function detectLang(){try{const saved=localStorage.getItem('safety-inspection-lang');if(saved==='en'||saved==='ar')return saved;const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ar')return q;}catch(e){}return document.documentElement.lang==='en'?'en':'ar';}
-let lang=detectLang();
+let lang=detectLang();let editingUid=null;/* edit-in-place: same uid, no duplicate; closed records blocked (reopen via effectiveness) */
 let store={items:null,rates:{manHours:'',recordable:'',lti:'',restricted:'',lostDays:''}};
 try{store=Object.assign(store,JSON.parse(localStorage.getItem(LS)||'{}'));}catch(e){}
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -27,6 +27,7 @@ function card(a){const overdue=a.status!=='closed'&&a.due<new Date().toISOString
   (overdue?' <strong style="color:#b00020">'+t('متأخر','Overdue')+'</strong>':'')+
   '<br>'+t('الحالة: ','Status: ')+esc(lbl([{id:'open',ar:'مفتوح',en:'Open'},{id:'closed',ar:'مغلق',en:'Closed'}],a.status))+(a.closedAt?' · '+esc(a.closedAt):'')+
   '<br>'+t('الفعالية: ','Effectiveness: ')+esc(lbl([{id:'pending',ar:'بانتظار التحقق',en:'Pending'},{id:'effective',ar:'فعالة',en:'Effective'},{id:'not-effective',ar:'غير فعالة',en:'Not effective'}],a.effectiveness))+(a.effChecker?' · '+esc(clean(lang==='en'?(a.effCheckerEn||a.effChecker):a.effChecker))+' '+esc(a.effDate):'')+'</p>'+
+  (a.sample?'':'<div class="row"><button type="button" class="small alt" data-edit="'+esc(a.uid)+'">✎ '+t('تعديل','Edit')+'</button></div>')+
   (a.status!=='closed'
    ?'<label>'+t('دليل الإغلاق','Closure evidence')+'</label><input id="ev_'+esc(a.uid)+'">'+
     '<div class="row"><button type="button" data-close="'+esc(a.uid)+'">✓ '+t('إغلاق بالدليل','Close with evidence')+'</button></div>'
@@ -38,6 +39,7 @@ function card(a){const overdue=a.status!=='closed'&&a.due<new Date().toISOString
 function render(){lang=detectLang();
  const root=$('modulesRoot');if(!root)return;
  const b=C.board(store.items),r=C.rates(store.rates);
+ const ed=editingUid?store.items.find(a=>a.uid===editingUid):null;if(editingUid&&!ed)editingUid=null;
  root.innerHTML='<div class="card"><div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="cbBack">← '+
   t('رجوع','Back')+'</button></div><h2>🧭 '+t('سجل CAPA الموحد ولوحة TRIR','Unified CAPA register & TRIR board')+'</h2>'+
   '<p class="tagline">'+t('كل إجراء تصحيحي أو وقائي من التفتيش والحادث والالتزام والتدقيق في سجل واحد على جهازك: سبب جذري ومسؤول وموعد ودليل إغلاق، ثم تحقق فعالية منفصل لا يوقعه منفذ الإجراء، وغير الفعال يرجع مفتوحًا. بلا خادم وبلا وعد مؤسسي.',
@@ -47,16 +49,19 @@ function render(){lang=detectLang();
   ' · '+t('يستحق خلال أسبوع ','Due in 7 days ')+b.due7+' · '+t('إغلاق ','Closure ')+(b.closurePct==null?'—':b.closurePct+'%')+
   ' · '+t('في الموعد ','On time ')+(b.onTimePct==null?'—':b.onTimePct+'%')+
   ' · '+t('فعالية متحقق منها ','Effectiveness verified ')+(b.effectivenessPct==null?'—':b.effectivenessPct+'%')+'</p>'+demoNote()+
-  '<h3>'+t('إجراء جديد','New action')+'</h3>'+
-  '<label>'+t('المصدر','Source')+'</label><select id="cbSource">'+opts(C.SOURCES,'inspection')+'</select>'+
-  '<label>'+t('النوع','Type')+'</label><select id="cbType">'+opts(C.TYPES,'corrective')+'</select>'+
-  '<label>'+t('العنوان','Title')+'</label><input id="cbTitle">'+
-  '<label>'+t('السبب الجذري','Root cause')+'</label><input id="cbRoot">'+
-  '<label>'+t('الإجراء','Action')+'</label><input id="cbAction">'+
-  '<label>'+t('المسؤول','Owner')+'</label><input id="cbOwner">'+
-  '<label>'+t('الموعد','Due date')+'</label><input id="cbDue" type="date">'+
-  '<label>'+t('الأولوية','Priority')+'</label><select id="cbPri">'+opts(C.PRIORITIES,'medium')+'</select>'+
-  '<div class="row"><button type="button" id="cbAdd">➕ '+t('حفظ الإجراء','Save action')+'</button></div><p class="note" id="cbMsg"></p>'+
+  '<h3>'+(ed?t('تعديل الإجراء ','Edit action ')+esc(ed.uid):t('إجراء جديد','New action'))+'</h3>'+
+  (ed?'<p class="note">✎ '+t('أنت تعدّل سجلًا محفوظًا — الحفظ يحدّث نفس السجل بلا نسخة مكررة.','You are editing a saved record — saving updates the same record, no duplicate.')+'</p>':'')+
+  '<label>'+t('المصدر','Source')+'</label><select id="cbSource">'+opts(C.SOURCES,ed?ed.source:'inspection')+'</select>'+
+  '<label>'+t('النوع','Type')+'</label><select id="cbType">'+opts(C.TYPES,ed?ed.type:'corrective')+'</select>'+
+  '<label>'+t('العنوان','Title')+'</label><input id="cbTitle" value="'+esc(ed?ed.title:'')+'">'+
+  '<label>'+t('السبب الجذري','Root cause')+'</label><input id="cbRoot" value="'+esc(ed?ed.rootCause:'')+'">'+
+  '<label>'+t('الإجراء','Action')+'</label><input id="cbAction" value="'+esc(ed?ed.action:'')+'">'+
+  '<label>'+t('المسؤول','Owner')+'</label><input id="cbOwner" value="'+esc(ed?ed.owner:'')+'">'+
+  '<label>'+t('الموعد','Due date')+'</label><input id="cbDue" type="date" value="'+esc(ed?ed.due:'')+'">'+
+  '<label>'+t('الأولوية','Priority')+'</label><select id="cbPri">'+opts(C.PRIORITIES,ed?ed.priority:'medium')+'</select>'+
+  '<div class="row"><button type="button" id="cbAdd">'+(ed?'✎ '+t('حفظ التعديل','Save edit'):'➕ '+t('حفظ الإجراء','Save action'))+'</button>'+
+  (ed?'<button type="button" class="alt" id="cbCancelEdit">'+t('إلغاء التعديل — إجراء جديد','Cancel edit — new action')+'</button>':'')+
+  '</div><p class="note" id="cbMsg"></p>'+
   '<h3>'+t('السجل','Register')+'</h3>'+store.items.map(card).join('')+
   '<h3>'+t('لوحة TRIR من أرقامك','TRIR board from your numbers')+'</h3>'+
   [['manHours',t('ساعات عمل فعلية','Actual man-hours')],['recordable',t('حالات مسجلة','Recordable cases')],
@@ -67,12 +72,24 @@ function render(){lang=detectLang();
     (r.smallHoursWarning?'<br>⚠ '+t('ساعات أقل من 200 ألف: المعدل متقلب، اقرأه مع عدد الحالات نفسه.','Under 200,000 hours: the rate is volatile — read it beside the case count itself.'):'')+'</p>'
    :'<p class="note">'+t('ادخل أرقام الفترة لحساب TRIR لكل 200 ألف ساعة وLTIFR لكل مليون.','Enter period numbers for TRIR per 200,000 hours and LTIFR per million.')+'</p>')+
   '<div class="row"><button type="button" id="cbShare">📤 '+t('مشاركة ملف Word','Share Word file')+'</button>'+
-  '<button type="button" class="alt" id="cbCsv">⬇ CSV</button></div></div>';
+  '<button type="button" class="alt" id="cbXlsx">⬇ Excel (.xlsx)</button></div></div>';
  $('cbBack').onclick=()=>{if(window.HSEyeModulesHome)window.HSEyeModulesHome();};
- $('cbAdd').onclick=()=>{if(!C.canSave(own().length,!isDemo())){$('cbMsg').textContent=t('وصلت حد النسخة التجريبية 10 إجراءات خاصة.','Demo limit of 10 own actions reached.');return;}
-  const a=Object.assign(C.blank(),{uid:'CAPA-'+Date.now().toString(36).toUpperCase(),source:$('cbSource').value,type:$('cbType').value,
+ if($('cbCancelEdit'))$('cbCancelEdit').onclick=()=>{editingUid=null;render();};
+ document.querySelectorAll('[data-edit]').forEach(btn=>btn.onclick=()=>{
+  const a=store.items.find(x=>x.uid===btn.dataset.edit);if(!a)return;
+  if(a.status==='closed'){alert(t('هذا الإجراء مغلق بدليل — لا يُعدَّل صامتًا حتى لا يضيع دليل الإغلاق. لإعادة فتحه: سجّل الفعالية «غير فعال» فيرجع مفتوحًا ثم عدّله.','This action is closed with evidence — it is not edited silently, so closure evidence is never lost. To reopen it, record effectiveness as not effective, then edit it.'));return;}
+  editingUid=a.uid;render();});
+ $('cbAdd').onclick=()=>{const vals={source:$('cbSource').value,type:$('cbType').value,
    title:$('cbTitle').value,rootCause:$('cbRoot').value,action:$('cbAction').value,owner:$('cbOwner').value,
-   due:$('cbDue').value,priority:$('cbPri').value});
+   due:$('cbDue').value,priority:$('cbPri').value};
+  if(editingUid){const i=store.items.findIndex(x=>x.uid===editingUid);
+   if(i<0||store.items[i].status==='closed'){editingUid=null;render();return;}
+   const a=Object.assign({},store.items[i],vals);
+   const v=C.validate(a);if(!v.ok){$('cbMsg').textContent=t('راجع: العنوان والسبب الجذري والإجراء والمسؤول والموعد إلزامية.','Check: title, root cause, action, owner and due date are required.');return;}
+   ['titleEn','rootCauseEn','actionEn','ownerEn'].forEach(k=>delete a[k]);
+   store.items[i]=a;editingUid=null;save();render();return;}
+  if(!C.canSave(own().length,!isDemo())){$('cbMsg').textContent=t('وصلت حد النسخة التجريبية 10 إجراءات خاصة.','Demo limit of 10 own actions reached.');return;}
+  const a=Object.assign(C.blank(),vals,{uid:'CAPA-'+Date.now().toString(36).toUpperCase()});
   const v=C.validate(a);if(!v.ok){$('cbMsg').textContent=t('راجع: العنوان والسبب الجذري والإجراء والمسؤول والموعد إلزامية.','Check: title, root cause, action, owner and due date are required.');return;}
   store.items.unshift(a);save();render();};
  document.querySelectorAll('[data-close]').forEach(btn=>btn.onclick=()=>{
@@ -89,8 +106,8 @@ function render(){lang=detectLang();
  $('cbRates').onclick=()=>{['manHours','recordable','lti','restricted','lostDays'].forEach(k=>store.rates[k]=$('rt_'+k).value);save();render();};
  $('cbShare').onclick=()=>share(C.reportText(store.items,{demo:isDemo(),lang}));
  if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('cbShare'),()=>C.reportText(store.items,{demo:isDemo(),lang}),lang,'capa-board');
- $('cbCsv').onclick=()=>{const blob=new Blob(['\ufeff'+C.csv(store.items,lang)],{type:'text/csv'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hseye-capa.csv';a.click();};
+ $('cbXlsx').onclick=()=>{const blob=new Blob([window.HSEyeExcel.workbookFromDelimited(C.tableText(store.items,lang),lang==='en'?'CAPA':'إجراءات تصحيحية',lang!=='en')],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hseye-capa.xlsx';a.click();};
  window.scrollTo({top:0});}
 function mountHome(el){if(!el)return;lang=detectLang();
  const b=C.board(store.items);

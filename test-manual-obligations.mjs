@@ -42,7 +42,7 @@ ok('dashboard percent/alert/evidence',()=>{const d=S.dashboard(S.SAMPLE,'2026-12
  assert.equal(d.noncompliant,1);assert.equal(d.alert,'red');assert.equal(d.compliancePercent,33);
  assert.ok(d.withoutEvidence.length>=1)});
 ok('demo cap',()=>{assert.equal(S.canSave(10,false),false);assert.equal(S.canSave(10,true),true)});
-ok('csv excel-safe',()=>{const c=S.csv([{obligationId:'SA-01',site:'=SUM(A1)',status:'partial',evidence:'x',assessedDate:'2026-12-20'}],'ar');
+ok('table excel-safe',()=>{const c=S.tableText([{obligationId:'SA-01',site:'=SUM(A1)',status:'partial',evidence:'x',assessedDate:'2026-12-20'}],'ar');
  assert.ok(c.startsWith('\ufeff'));assert.match(c,/'=SUM/);assert.match(c,/SA-01/)});
 ok('obligations report disclaimer+stamp',()=>{const r=S.reportText(S.SAMPLE,'2026-12-20',{demo:true});
  assert.match(r,/ليست نص اللوائح/);assert.match(r,/نسخة تجريبية/);assert.match(r,/بلا دليل/)});

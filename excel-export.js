@@ -16,14 +16,11 @@ function download(blob,name){const a=document.createElement('a');a.href=URL.crea
 function data(){const inv=documents();return{inspection:read('safety-inspection-v2')||{},documents:inv,inventory:inv};}
 function exportXlsx(){const sheets=X.sheetsFromData(data(),lang(),isDemo());
  download(new Blob([X.workbook(sheets,lang()!=='en')],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'HSEye-data.xlsx');}
-function exportCsv(){const sheets=X.sheetsFromData(data(),lang(),isDemo());
- download(new Blob([X.csv(sheets[1].rows)],{type:'text/csv;charset=utf-8'}),'HSEye-actions.csv');}
 function addBtn(parent,id,label,fn){if(!parent)return;let b=$(id);if(!b){b=document.createElement('button');b.type='button';b.id=id;b.className='alt';b.onclick=fn;parent.appendChild(b);}b.textContent=label;}
 function mount(){const row=document.querySelector('[data-panel="report"] .row');
  addBtn(row,'xlsxBtn',t('تنزيل Excel ‏(.xlsx)','Download Excel (.xlsx)'),exportXlsx);
- addBtn(row,'csvBtn',t('تنزيل CSV','Download CSV'),exportCsv);
  addBtn($('moreMenu'),'xlsxBtn2',t('تنزيل البيانات Excel','Download data Excel'),exportXlsx);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
 ['langAr','langEn','pinLangAr','pinLangEn'].forEach(id=>{const el=$(id);if(el)el.addEventListener('click',()=>setTimeout(mount,60));});
 ['langAr','langEn','pinLangAr','pinLangEn'].forEach(id=>{const el=$(id);if(el)el.addEventListener('click',()=>setTimeout(mount,60));});
-window.HSEyeExcelUI={exportXlsx,exportCsv,mount};})();
+window.HSEyeExcelUI={exportXlsx,mount};})();

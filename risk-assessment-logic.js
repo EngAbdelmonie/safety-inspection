@@ -68,12 +68,12 @@ function reportText(a,opts){opts=opts||{};const lang=opts.lang==='en'?'en':'ar',
  L.push(en?'Method note: 5x5 likelihood x severity. Bands 1-4 low, 5-9 medium, 10-16 high, 17-25 extreme. Controls follow elimination, substitution, engineering/reorganisation, administrative/training, then PPE.':'ملحوظة المنهج: احتمالية × شدة بمصفوفة 5×5. النطاقات 1-4 منخفض، 5-9 متوسط، 10-16 عالٍ، 17-25 قصوى. الضوابط بتسلسل الإزالة ثم الاستبدال ثم الهندسية/إعادة التنظيم ثم الإدارية/التدريب ثم مهمات الوقاية.');
  L.push(en?'This original HSEye form supports documentation by a competent person. It is not ISO certification and is not approved by ISO or any authority.':'هذا نموذج أصلي من عين السلامة لدعم توثيق شخص مختص. ليس شهادة ISO ولا معتمدًا من ISO أو أي جهة.');
  return L.join('\n');}
-const csvCell=v=>'"'+String(v==null?'':v).replace(/"/g,'""').replace(/^([=+\-@])/,'\'$1')+'"';
-function csv(a,opts){opts=opts||{};const lang=opts.lang==='en'?'en':'ar',en=lang==='en',lines=[];
- if(opts.demo)lines.push(csvCell(en?'HSEye Demo':DEMO_STAMP));
- lines.push([en?'Project':'المشروع',a.project,en?'Activity':'النشاط',a.activity,en?'Location':'الموقع',a.location,en?'Date':'التاريخ',a.date,en?'Prepared by':'إعداد',a.preparer,en?'Reviewer':'المراجع',a.reviewer||'',en?'Review date':'تاريخ المراجعة',a.reviewDate].map(csvCell).join(','));
- lines.push(headers(lang).map(csvCell).join(','));
- rows(a,lang).forEach(r=>lines.push(r.map(csvCell).join(',')));
+const tableCell=v=>'"'+String(v==null?'':v).replace(/"/g,'""').replace(/^([=+\-@])/,'\'$1')+'"';
+function tableText(a,opts){opts=opts||{};const lang=opts.lang==='en'?'en':'ar',en=lang==='en',lines=[];
+ if(opts.demo)lines.push(tableCell(en?'HSEye Demo':DEMO_STAMP));
+ lines.push([en?'Project':'المشروع',a.project,en?'Activity':'النشاط',a.activity,en?'Location':'الموقع',a.location,en?'Date':'التاريخ',a.date,en?'Prepared by':'إعداد',a.preparer,en?'Reviewer':'المراجع',a.reviewer||'',en?'Review date':'تاريخ المراجعة',a.reviewDate].map(tableCell).join(','));
+ lines.push(headers(lang).map(tableCell).join(','));
+ rows(a,lang).forEach(r=>lines.push(r.map(tableCell).join(',')));
  return lines.join('\r\n');}
 function sample(lang,today){const en=lang==='en';const d=new Date(today||Date.now());const iso=x=>x.toISOString().slice(0,10);
  const review=new Date(d);review.setMonth(review.getMonth()+6);const due=new Date(d);due.setDate(due.getDate()+7);
@@ -88,5 +88,5 @@ function sample(lang,today){const en=lang==='en';const d=new Date(today||Date.no
  who:en?'Workers and passers-by below':'العمال والمارة أسفل العمل',existing:en?'Barriers and warning signs':'حواجز ولافتات تحذير',
  likelihood:3,severity:4,additional:en?'Tool lanyards, closed containers and a supervised exclusion zone':'أربطة أدوات وحاويات مغلقة ومنطقة استبعاد تحت إشراف',
  hierarchy:'engineering',owner:en?'Site supervisor':'مشرف الموقع',due:iso(due),resLikelihood:2,resSeverity:4}]};}
-return{DEMO_LIMIT,DEMO_STAMP,HIERARCHY,LIKELIHOOD,SEVERITY,score,band,hierarchyLabel,blankHazard,validate,approve,canSave,reviewState,headers,rows,reportText,csv,sample};
+return{DEMO_LIMIT,DEMO_STAMP,HIERARCHY,LIKELIHOOD,SEVERITY,score,band,hierarchyLabel,blankHazard,validate,approve,canSave,reviewState,headers,rows,reportText,tableText,sample};
 });

@@ -9,7 +9,7 @@ function read(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e
 function isDemo(){return ['basic','pro','consultant'].indexOf(window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo')<0;}
 function tier(){const x=window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo';return P.normalizeTier?P.normalizeTier(x):x;}
 function isBasic(){return tier()==='basic';}
-function isPro(){return tier()==='pro';} /* analytics/CSV: signed Professional code only, demo locked too */
+function isPro(){return tier()==='pro';} /* analytics/Excel import: signed Professional code only, demo locked too */
 function lockedNote(){return '<p class="note">🔒 '+t('متاح في الاحترافية: هذه التحليلات/الاستيراد المتقدم غير مشمول في الأساسية. بياناتك القديمة محفوظة للقراءة والتصدير والنسخ الاحتياطي، والترقية من «الترخيص والتفعيل» تفتح كل شيء دون حذف.','Available in Professional: this analytics/advanced import is not included in Basic. Your older data stays readable, exportable and backed up; upgrade via Licence & activation to open everything without deleting data.')+'</p>';}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);}
 function status(id,msg,kind){const e=$(id);if(!e)return;e.textContent=msg||'';e.className='warn'+(msg?' show':'')+(kind==='err'?' err':kind==='ok'?' ok':'');e.setAttribute('role','status');e.setAttribute('aria-live','polite');}
@@ -130,30 +130,81 @@ async function restoreBackup(file){
   setTimeout(()=>location.reload(),700);
  }catch(e){status('pzBackupStatus',t('الملف غير صالح أو فاسد. لم نبدأ الاستبدال قبل اكتمال التحقق.','Invalid or corrupt file. Replacement did not start before validation completed.'),'err');}
 }
-/* ---------- CSV ---------- */
-let csvPreview=null;
-async function previewCsv(file){
+/* ---------- Excel (.xlsx) action import ---------- */
+let excelPreview=null;
+async function unzipEntry(bytes,view,entry){
+ const local=entry.offset;
+ if(view.getUint32(local,true)!==0x04034b50)throw new Error('zip');
+ const nameLen=view.getUint16(local+26,true),extraLen=view.getUint16(local+28,true);
+ const start=local+30+nameLen+extraLen;
+ const data=bytes.subarray(start,start+entry.compSize);
+ if(entry.method===0)return data;
+ if(entry.method===8&&typeof DecompressionStream!=='undefined'){
+  const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());}
+ throw new Error('zip-method');}
+async function readExcelRows(file){
+ const bytes=new Uint8Array(await file.arrayBuffer()),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ let eocd=-1;
+ for(let i=bytes.length-22;i>=Math.max(0,bytes.length-66000);i--){if(view.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+ if(eocd<0)throw new Error('not-xlsx');
+ const count=view.getUint16(eocd+10,true);let pos=view.getUint32(eocd+16,true);
+ const entries={};
+ for(let n=0;n<count;n++){
+  if(view.getUint32(pos,true)!==0x02014b50)break;
+  const method=view.getUint16(pos+10,true),compSize=view.getUint32(pos+20,true);
+  const nameLen=view.getUint16(pos+28,true),extraLen=view.getUint16(pos+30,true),commentLen=view.getUint16(pos+32,true);
+  const offset=view.getUint32(pos+42,true);
+  const name=dec.decode(bytes.subarray(pos+46,pos+46+nameLen));
+  entries[name]={method,compSize,offset};pos+=46+nameLen+extraLen+commentLen;}
+ const xml=async name=>entries[name]?new DOMParser().parseFromString(dec.decode(await unzipEntry(bytes,view,entries[name])),'application/xml'):null;
+ const sharedDoc=await xml('xl/sharedStrings.xml');
+ const shared=sharedDoc?Array.from(sharedDoc.getElementsByTagNameNS('*','si')).map(si=>
+  Array.from(si.getElementsByTagNameNS('*','t')).map(t=>t.textContent).join('')):[];
+ let sheetName='xl/worksheets/sheet1.xml';
+ const wb=await xml('xl/workbook.xml'),rels=await xml('xl/_rels/workbook.xml.rels');
+ if(wb&&rels){
+  const firstSheet=wb.getElementsByTagNameNS('*','sheet')[0];
+  const rid=firstSheet&&(firstSheet.getAttribute('r:id')||firstSheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id'));
+  const rel=Array.from(rels.getElementsByTagNameNS('*','Relationship')).find(r=>r.getAttribute('Id')===rid);
+  if(rel){const target=rel.getAttribute('Target')||'';
+   sheetName=target.startsWith('/')?target.slice(1):target.startsWith('xl/')?target:'xl/'+target.replace(/^\.\//,'');}}
+ const sheet=await xml(sheetName);
+ if(!sheet)throw new Error('no-sheet');
+ const colIndex=ref=>{let n=0;for(const ch of String(ref||'')){if(ch>='A'&&ch<='Z')n=n*26+(ch.charCodeAt(0)-64);else break;}return n-1;};
+ return Array.from(sheet.getElementsByTagNameNS('*','row')).map(rowEl=>{
+  const row=[];
+  Array.from(rowEl.getElementsByTagNameNS('*','c')).forEach((c,i)=>{
+   const idx=Math.max(0,colIndex(c.getAttribute('r'))||i),type=c.getAttribute('t');
+   let value='';
+   if(type==='inlineStr')value=Array.from(c.getElementsByTagNameNS('*','t')).map(t=>t.textContent).join('');
+   else{const v=c.getElementsByTagNameNS('*','v')[0];value=v?v.textContent:'';
+    if(type==='s')value=shared[Number(value)]||'';}
+   row[idx]=value;});
+  for(let i=0;i<row.length;i++)if(row[i]==null)row[i]='';
+  return row;});}
+async function previewExcel(file){
  if(!file)return;
  try{
   const insp=read('safety-inspection-v2')||{};
-  csvPreview=P.csvActions(await file.text(),insp.records||{});
-  const msg=csvPreview.errors.length
-   ?t('وجدنا أخطاء ولن نستورد: ','Errors found; nothing will be imported: ')+csvPreview.errors.slice(0,5).join('، ')
-   :t('جاهز للاستيراد: ','Ready to import: ')+csvPreview.actions.length+t(' إجراء، وتكرار متجاوز: ',' actions, duplicates skipped: ')+csvPreview.duplicates;
-  status('pzCsvStatus',msg,csvPreview.errors.length?'err':'ok');
-  $('pzCsvImport').disabled=!!csvPreview.errors.length||!csvPreview.actions.length;
- }catch(e){status('pzCsvStatus',t('تعذر قراءة CSV.','Could not read CSV.'),'err');}
+  excelPreview=P.tableActions(await readExcelRows(file),Array.isArray(insp.records)?insp.records:[]);
+  const msg=excelPreview.errors.length
+   ?t('وجدنا أخطاء ولن نستورد: ','Errors found; nothing will be imported: ')+excelPreview.errors.slice(0,5).join('، ')
+   :t('جاهز للاستيراد: ','Ready to import: ')+excelPreview.actions.length+t(' إجراء، وتكرار متجاوز: ',' actions, duplicates skipped: ')+excelPreview.duplicates;
+  status('pzExcelStatus',msg,excelPreview.errors.length?'err':'ok');
+  $('pzExcelImport').disabled=!!excelPreview.errors.length||!excelPreview.actions.length;
+ }catch(e){status('pzExcelStatus',t('تعذر قراءة ملف Excel. تأكد إنه ملف ‏(.xlsx) من القالب.','Could not read the Excel file. Make sure it is an (.xlsx) file from the template.'),'err');}
 }
-function importCsv(){
- if(!isPro()){status('pzCsvStatus',t('🔒 استيراد CSV المتقدم متاح في الاحترافية. إجراءاتك وبياناتك القديمة كما هي للقراءة والتصدير، ورقِّ من الترخيص والتفعيل.','🔒 Advanced CSV import is available in Professional. Your actions and older data stay readable/exportable; upgrade via Licence & activation.'),'err');return;}
- if(!csvPreview||csvPreview.errors.length)return;
+function importExcel(){
+ if(!isPro()){status('pzExcelStatus',t('🔒 استيراد Excel المتقدم متاح في الاحترافية. إجراءاتك وبياناتك القديمة كما هي للقراءة والتصدير، ورقِّ من الترخيص والتفعيل.','🔒 Advanced Excel import is available in Professional. Your actions and older data stay readable/exportable; upgrade via Licence & activation.'),'err');return;}
+ if(!excelPreview||excelPreview.errors.length)return;
  const insp=read('safety-inspection-v2')||{};insp.records=Array.isArray(insp.records)?insp.records:[];
- if(isDemo()&&insp.records.length+csvPreview.actions.length>10){
-  status('pzCsvStatus',t('الاستيراد هيعدي حد النسخة التجريبية 10 سجلات. قلل الملف أو فعّل اشتراكك.','Import would exceed the demo limit of 10 records. Reduce the file or activate a subscription.'),'err');return;}
- insp.records=insp.records.concat(csvPreview.actions);
+ if(isDemo()&&insp.records.length+excelPreview.actions.length>10){
+  status('pzExcelStatus',t('الاستيراد هيعدي حد النسخة التجريبية 10 سجلات. قلل الملف أو فعّل اشتراكك.','Import would exceed the demo limit of 10 records. Reduce the file or activate a subscription.'),'err');return;}
+ insp.records=insp.records.concat(excelPreview.actions);
  localStorage.setItem('safety-inspection-v2',JSON.stringify(insp));
- status('pzCsvStatus',t('تم الاستيراد. أعد فتح البرنامج لترى الإجراءات.','Imported. Reopen the app to see the actions.'),'ok');
- csvPreview=null;$('pzCsvImport').disabled=true;
+ status('pzExcelStatus',t('تم الاستيراد. أعد فتح البرنامج لترى الإجراءات.','Imported. Reopen the app to see the actions.'),'ok');
+ excelPreview=null;$('pzExcelImport').disabled=true;
 }
 /* ---------- reminders / WhatsApp / weekly ---------- */
 function reminderItems(){return P.collectReminders(stores(),null,lang());}
@@ -230,14 +281,14 @@ function mountHome(root){
  '<div class="row"><button type="button" class="alt" id="pzBackupRestore">'+t('استعادة متحقق منها','Verified restore')+'</button></div>'+
  '<div id="pzBackupStatus" class="warn"></div></div>'+
 
- '<div class="card"><h2>'+t('استيراد إجراءات CSV آمن','Safe CSV action import')+'</h2>'+
+ '<div class="card"><h2>'+t('استيراد إجراءات Excel آمن ‏(.xlsx)','Safe Excel (.xlsx) action import')+'</h2>'+
  '<p class="tagline">'+t('قالب ثابت ومعاينة قبل الاستيراد ومنع تكرار وحد 1000 صف. النص المستورد بيانات فقط ولا يتنفذ كصيغة أو كود.',
  'Fixed template, preview before import, duplicate protection and a 1,000-row cap. Imported text is data only, never a formula or code.')+'</p>'+
  (!isPro()?lockedNote():'')+
- '<div class="row"><button type="button" class="alt" id="pzCsvTemplate">'+t('تنزيل قالب CSV','Download CSV template')+'</button></div>'+
- '<label for="pzCsvFile">'+t('ملف CSV','CSV file')+'</label><input id="pzCsvFile" type="file" accept=".csv,text/csv">'+
- '<div class="row"><button type="button" id="pzCsvImport" disabled>'+t('استيراد بعد المعاينة','Import after preview')+'</button></div>'+
- '<div id="pzCsvStatus" class="warn"></div></div>'+
+ '<div class="row"><button type="button" class="alt" id="pzExcelTemplate">'+t('تنزيل قالب Excel ‏(.xlsx)','Download Excel template (.xlsx)')+'</button></div>'+
+ '<label for="pzExcelFile">'+t('ملف Excel ‏(.xlsx)','Excel file (.xlsx)')+'</label><input id="pzExcelFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">'+
+ '<div class="row"><button type="button" id="pzExcelImport" disabled>'+t('استيراد بعد المعاينة','Import after preview')+'</button></div>'+
+ '<div id="pzExcelStatus" class="warn"></div></div>'+
 
  '<div class="card"><h2>'+t('تذكير محلي وواتساب يدوي','Local reminders and manual WhatsApp')+'</h2>'+
  '<p class="tagline">'+t('بنراجع المتأخر والمستحق اليوم وغدًا عند فتح البرنامج. إشعار الجهاز محلي وبموافقتك، ومش مضمون والبرنامج مقفول أو على كل آيفون؛ الإشعار الخارجي المضمون يحتاج خادمًا مدفوعًا. واتساب يدوي: تختار المستلم وتضغط إرسال بنفسك.',
@@ -265,9 +316,9 @@ function mountHome(root){
  Array.from(wrap.children).forEach(card=>root.appendChild(card));
  $('pzBackupExport').onclick=exportBackup;
  $('pzBackupRestore').onclick=()=>restoreBackup($('pzRestoreFile').files[0]);
- $('pzCsvTemplate').onclick=()=>download(new Blob(['\ufeff'+P.csvTemplate(lang())],{type:'text/csv;charset=utf-8'}),'HSEye-actions-template.csv');
- $('pzCsvFile').onchange=e=>previewCsv(e.target.files[0]);
- $('pzCsvImport').onclick=importCsv;
+ $('pzExcelTemplate').onclick=()=>download(new Blob([window.HSEyeExcel.workbookFromRows(P.templateRows(lang()),lang()==='en'?'Actions':'الإجراءات',lang()!=='en')],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'HSEye-actions-template.xlsx');
+ $('pzExcelFile').onchange=e=>previewExcel(e.target.files[0]);
+ $('pzExcelImport').onclick=importExcel;
  $('pzReminderEnable').onclick=enableReminders;
  $('pzReminderCheck').onclick=()=>notifyDue(true);
  $('pzWhatsApp').onclick=()=>{if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(P.reminderText(reminderItems(),lang()),lang(),'reminder');};

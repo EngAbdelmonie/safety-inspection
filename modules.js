@@ -21,9 +21,6 @@ function tier(){try{const x=window.HSEyeCurrentTier?window.HSEyeCurrentTier():'d
 function isDemo(){return tier()==='demo';}
 function isBasic(){return tier()==='basic';}
 function advancedAllowed(){return tier()==='pro';} /* link-only demo + Basic: advanced locked; full = signed code */
-function downloadText(name,text){const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=name;
- document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);}
 function downloadBlob(name,bytes,type){const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;
  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);}
@@ -71,7 +68,10 @@ function exportLegacyAll(){
  const data={exportedAt:new Date().toISOString(),plan:tier(),note:'Older HSEye data export — read/export only on Basic; nothing was deleted.',stores:{}};
  try{Object.keys(localStorage).filter(k=>/^(hseye-|safety-inspection-)/.test(k)&&excluded.indexOf(k)<0).sort()
   .forEach(k=>{const v=localStorage.getItem(k);try{data.stores[k]=JSON.parse(v);}catch(e){data.stores[k]=v;}});}catch(e){}
- downloadText('hseye-legacy-data-export.json',JSON.stringify(data,null,2));}
+ const rows=[[t('المخزن','Store'),t('الجزء','Part'),t('البيانات','Data')]];
+ Object.keys(data.stores).sort().forEach(k=>{const v=typeof data.stores[k]==='string'?data.stores[k]:JSON.stringify(data.stores[k]);
+  const parts=v.match(/[\s\S]{1,30000}/g)||[''];parts.forEach((part,i)=>rows.push([k,i+1+'/'+parts.length,part]));});
+ downloadBlob('hseye-legacy-data-export.xlsx',window.HSEyeExcel.workbookFromRows(rows,t('بيانات قديمة','Older data'),lang!=='en'),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}
 function lockedHTML(onlyKey){
  const items=legacyEntries(onlyKey);
  let h='<div class="card"><h2>🔒 '+t('الوحدات المتقدمة والتحليلات — الاحترافية','Advanced modules and analytics — Professional')+'</h2>'+
@@ -103,8 +103,8 @@ function wireLocked(onlyKey){
  const items=legacyEntries(onlyKey);
  const legacySpec=item=>{const e=item.entry||{};
   if(item.key.indexOf('inspect:')===0){const cat=IL.CATEGORIES.find(c=>c.id===item.key.slice(8));
-   if(!cat)return null;
-   return inspectionSpec(cat,(e.data&&e.data.answers)||{}, {},'','', '');}
+   if(!cat)return null;const d=restoreInspectionData(e);
+   return inspectionSpec(cat,d.answers,d.actions,d.site,d.inspector,d.date);}
   const kind=item.key.split(':')[0],id=item.key.slice(kind.length+1);
   return formSpec(kind,id,e.data||{});};
  document.querySelectorAll('[data-legacy-read]').forEach(b=>b.onclick=()=>{
@@ -150,6 +150,26 @@ function instantGenerate(){
  saveStore();return n;}
 
 function entries(key){return store[key]||[];}
+/* Edit-in-place: saving while editing replaces the SAME saved entry
+   (count unchanged, nothing deleted); only a brand-new entry is added. */
+function upsertSaved(list,entry,editIndex){
+ const next=(list||[]).slice();
+ if(editIndex!=null&&Number.isInteger(editIndex)&&editIndex>=0&&editIndex<next.length){
+  next[editIndex]=entry;return{list:next,index:editIndex,created:false};}
+ next.unshift(entry);return{list:next,index:0,created:true};}
+function inspectionData(site,inspector,date,answers,actions,report){
+ return{site:site||'',inspector:inspector||'',date:date||'',
+  answers:Object.assign({},answers||{}),
+  actions:JSON.parse(JSON.stringify(actions||{})),report:report||''};}
+/* Older saved inspections hold only {answers,report}; restore those too,
+   with empty site/inspector/date/actions, never dropping the record. */
+function restoreInspectionData(entry){
+ const d=(entry&&entry.data)||{};
+ const actions={};
+ if(Array.isArray(d.actions))d.actions.forEach((a,i)=>{if(a)actions[i]={action:a.action||'',owner:a.owner||'',due:a.due||''};});
+ else Object.keys(d.actions||{}).forEach(i=>{const a=d.actions[i]||{};
+  actions[i]={action:a.action||'',owner:a.owner||'',due:a.due||''};});
+ return inspectionData(d.site,d.inspector,d.date,d.answers,actions,d.report);}
 function fieldHTML(f,prefix,val){
  const id=prefix+'-'+f.id, lab=f.label[lang];
  let input='';
@@ -178,7 +198,8 @@ function formHTML(def,data){
  });
  return h;
 }
-function reportActionsHTML(){return '<div class="row"><button type="button" id="modSave">'+t('حفظ','Save')+'</button>'+
+function reportActionsHTML(editing){return '<div class="row"><button type="button" id="modSave">'+(editing?t('حفظ التعديل','Save changes'):t('حفظ','Save'))+'</button>'+
+ '<button type="button" class="alt" id="modNew"'+(editing?'':' style="display:none"')+'>'+t('جديد فارغ','New blank')+'</button>'+
  '<button type="button" class="alt" id="modReportBtn">'+t('التقرير','Report')+'</button>'+
  '<button type="button" class="alt" id="modFollow">'+t('إرسال الإجراءات للمتابعة','Send actions to follow-up')+'</button></div>'+
  '<div id="modMsg" class="note" role="status"></div><div id="modFormDoc" style="display:none"></div>'+
@@ -193,7 +214,12 @@ function wireReport(getReport,getActions,getSpec){
  const show=()=>{const r=getReport()+(window.HSEyeAttachments?window.HSEyeAttachments.indexText(lang):'')+demoStampText();
   const pre=$('modReport'),doc=$('modFormDoc');pre.textContent=r;
   lastSpec=getSpec?getSpec():null;
-  if(doc&&lastSpec&&window.HSEyeIntlForms){doc.innerHTML=window.HSEyeIntlForms.render(lastSpec);
+  /* Tap-edited designed preview (editable-everywhere.js): never re-render
+     over the engineer's edits — printDesigned prints that edited DOM.
+     The text report and Word/Excel spec above still refresh from fields. */
+  const editedPreview=doc&&doc.querySelector?doc.querySelector('.ifx[data-hseye-edited="1"]'):null;
+  if(editedPreview){doc.style.display='block';pre.style.display='none';}
+  else if(doc&&lastSpec&&window.HSEyeIntlForms){doc.innerHTML=window.HSEyeIntlForms.render(lastSpec);
    doc.style.display='block';pre.style.display='none';}
   else if(doc){/* fallback: text inside the printable container, never a blank print */
    doc.innerHTML='<pre style="white-space:pre-wrap;font-family:inherit">'+esc(r)+'</pre>';
@@ -238,13 +264,19 @@ function wireAddRows(def){
   div.innerHTML=g.fields.map(f=>fieldHTML(f,'g-'+g.id+'-'+Date.now(),'' )).join('');
   wrap.appendChild(div);});
 }
-function savedListHTML(key){
- const list=entries(key);if(!list.length)return '';
+function savedListHTML(key,listOverride){
+ const list=listOverride||entries(key);if(!list.length)return '';
  return '<h3>'+t('المحفوظ على الجهاز','Saved on device')+' ('+list.length+')</h3>'+list.map((e,i)=>
-  '<div class="rec-card"><p><strong>'+esc(e.title||e.savedAt)+'</strong></p><p class="meta">'+esc(e.savedAt)+'</p>'+
-  '<div class="row"><button type="button" class="small alt" data-open="'+i+'">'+t('فتح','Open')+'</button>'+
+  '<div class="rec-card"><p><strong>'+esc(e.title||e.savedAt)+'</strong></p><p class="meta">'+esc(e.savedAt)+
+  (e.updatedAt?' · '+t('آخر تعديل: ','Last edited: ')+esc(e.updatedAt):'')+'</p>'+
+  '<div class="row"><button type="button" class="small alt" data-open="'+i+'">✏️ '+t('تعديل','Edit')+'</button>'+
   '<button type="button" class="small danger2" data-del="'+i+'">'+t('حذف','Delete')+'</button></div></div>').join('');
 }
+function editingBannerHTML(entry){
+ if(!entry)return '';
+ return '<p class="note">✏️ '+t('أنت تعدّل محفوظة: ','You are editing a saved record: ')+
+  esc(entry.title||entry.savedAt||'')+' — '+
+  t('حفظ التعديل يحدّثها في مكانها بدون نسخة جديدة.','Save changes updates it in place, with no duplicate.')+'</p>';}
 function renderHome(){
  view={kind:'home'};const root=$('modulesRoot');
  let h='<div class="card"><h2>'+t('وحدات السلامة والمستندات','Safety modules and documents')+'</h2>'+
@@ -342,7 +374,7 @@ function renderHome(){
   if(window.HSEyeRiskAssessmentUI)window.HSEyeRiskAssessmentUI.mountHome($('extrasHome'));
  }
  /* Continuity stays for every plan: encrypted backup/export, reminders and
-    the device register. Its weekly analytics + CSV import lock on Basic. */
+    the device register. Its weekly analytics + Excel import lock on Basic. */
  if(window.HSEyePhaseZeroUI)window.HSEyePhaseZeroUI.mountHome($('extrasHome'));
  root.querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>renderForm('module',b.dataset.mod));
  root.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>renderForm('doc',b.dataset.doc));
@@ -350,18 +382,19 @@ function renderHome(){
   if(b.dataset.insp==='all'){if(window.showPanel)window.showPanel('inspect');}
   else renderInspection(b.dataset.insp);});
 }
-function renderForm(kind,id,data){
- view={kind,id};
+function renderForm(kind,id,data,editIndex){
+ view={kind,id,editIndex:editIndex==null?null:editIndex};
  if(!advancedAllowed()){const root=$('modulesRoot');
   root.innerHTML='<div class="card"><div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="modBack">← '+t('رجوع','Back')+'</button></div></div>'+lockedHTML(kind+':'+id);
   $('modBack').onclick=renderHome;wireLocked(kind+':'+id);window.scrollTo({top:0});return;}
  const def=kind==='module'?M.moduleById(id):M.docById(id);
  const root=$('modulesRoot');const key=kind+':'+id;
+ let curEdit=(editIndex!=null&&entries(key)[editIndex])?editIndex:null;
  root.innerHTML='<div class="card"><div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="modBack">← '+t('رجوع','Back')+'</button></div>'+
-  '<h2>'+esc((kind==='doc'?id+' — ':'')+def.title[lang])+'</h2>'+
+  '<h2>'+esc((kind==='doc'?id+' — ':'')+def.title[lang])+'</h2>'+editingBannerHTML(curEdit!=null?entries(key)[curEdit]:null)+
   '<div class="row"><button type="button" id="modGenerate">✨ '+t('✨ أكمل تلقائيًا من كلمات قليلة','✨ Auto-complete from a few words')+'</button></div>'+
   '<p class="note">'+t('اكتب نوع العمل أو الخطر بكلمات قليلة بس واضغط الإكمال التلقائي: البرنامج يقترح الأسباب ومن يتضرر والضوابط ومهمات الوقاية والمسؤول والموعد والاحتمالية والشدة ونسبة الخطر ٪ ويكمل باقي الخانات، وكلها قابلة للتعديل. المقترحات تحتاج تأكيدك الميداني، ولا قياسات أو حدود مخترعة.','Type only the work type or hazard in a few words and tap auto-complete: the app suggests causes, who may be harmed, controls, PPE, owner, due date, likelihood, severity and risk % and fills the rest; all editable. Suggestions need your on-site confirmation; no invented readings or limits.')+'</p>'+(def.desc?'<p class="tagline">'+esc(def.desc[lang])+'</p>':'')+(def.refs?'<p class="note">'+esc(def.refs[lang])+'</p>':'')+
-  '<form id="modForm">'+formHTML(def,autofill(def,kind==='doc'&&M.normalizeDocData?M.normalizeDocData(def,data):data))+'</form>'+reportActionsHTML()+
+  '<form id="modForm">'+formHTML(def,curEdit!=null?(kind==='doc'&&M.normalizeDocData?M.normalizeDocData(def,data):data):autofill(def,kind==='doc'&&M.normalizeDocData?M.normalizeDocData(def,data):data))+'</form>'+reportActionsHTML(curEdit!=null)+
   '<div id="modSaved">'+savedListHTML(key)+'</div></div>';
  $('modBack').onclick=renderHome;wireAddRows(def);
  if(kind==='module'&&id==='ptw'&&window.HSEyeExtras){const g=document.createElement('div');$('modForm').appendChild(g);window.HSEyeExtras.mountPtwGate(g);}
@@ -375,53 +408,94 @@ function renderForm(kind,id,data){
      if(!(auto[k]&&auto[k].length)&&base[k])gen[k]=base[k];});
    /* engineer-typed text always wins */
    Object.keys(cur).forEach(k=>{if(cur[k]&&typeof cur[k]==='string'&&cur[k].trim())gen[k]=cur[k];});}
-  renderForm(kind,id,gen);
+  renderForm(kind,id,gen,curEdit);
   const msg=$('modMsg');if(msg)msg.textContent=t('اتولد المستند كاملًا من بياناتك — راجع وعدّل ثم احفظ.','Full document generated from your data — review, edit, then save.');};
  const collect=()=>collectForm(def,$('modForm'));
+ const newBtn=$('modNew');if(newBtn)newBtn.onclick=()=>renderForm(kind,id);
  const titleOf=d=>{const pref=['work','job','activity','description','site','load','title','name'].map(k=>d[k]).find(v=>v&&String(v).trim());if(pref)return String(pref).slice(0,80);const f0=def.fields[0];const v=d[f0.id];const opt=f0.options&&f0.options.find(o=>o.v===v);return (opt?opt.label[lang]:v)||def.title[lang];};
- $('modSave').onclick=()=>{if(demoLimitReached()){$('modMsg').textContent=t('وصلت لحد النسخة التجريبية (10 محفوظات). فعّل اشتراكك للحفظ بلا حد وبلا ختم تجريبي.','Demo limit reached (10 saved entries). Activate a subscription for unlimited clean saving.');return;}const d=collect();
+ $('modSave').onclick=()=>{if(curEdit==null&&demoLimitReached()){$('modMsg').textContent=t('وصلت لحد النسخة التجريبية (10 محفوظات). فعّل اشتراكك للحفظ بلا حد وبلا ختم تجريبي.','Demo limit reached (10 saved entries). Activate a subscription for unlimited clean saving.');return;}const d=collect();
   if(kind==='module'){const v=M.validateEntry(id,d);
    if(!v.ok){$('modMsg').textContent=t('اكتب أول حقل على الأقل قبل الحفظ.','Fill at least the first field before saving.');return;}}
-  const list=entries(key);list.unshift({title:titleOf(d),savedAt:new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG'),data:d});
-  store[key]=list.slice(0,50);saveStore();
-  $('modMsg').textContent=t('اتحفظ على جهازك.','Saved on your device.');
-  $('modSaved').innerHTML=savedListHTML(key);wireSaved(kind,id,key);};
+  const now=new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG');
+  const prev=curEdit!=null?entries(key)[curEdit]:null;
+  const entry={title:titleOf(d),savedAt:(prev&&prev.savedAt)||now,data:d};
+  if(prev)entry.updatedAt=now;
+  const res=upsertSaved(entries(key),entry,curEdit);
+  store[key]=res.list;saveStore();curEdit=res.index;view.editIndex=curEdit;
+  $('modSave').textContent=t('حفظ التعديل','Save changes');
+  const nb=$('modNew');if(nb)nb.style.display='';
+  $('modMsg').textContent=res.created?t('اتحفظ على جهازك.','Saved on your device.')
+   :t('اتحفظ التعديل في نفس المحفوظة بدون نسخة جديدة.','Changes saved to the same record, no duplicate created.');
+  $('modSaved').innerHTML=savedListHTML(key);wireSaved(kind,id,key,{getEdit:()=>curEdit,collect});};
  wireReport(()=>{const head=projectHeader(lang);const body=kind==='module'?M.buildModuleReport(id,collect(),lang,{savedAt:new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG')}):M.buildDocReport(id,collect(),lang,{savedAt:new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG')});return head?body.split('\n').slice(0,1).join('')+'\n'+head+'\n'+body.split('\n').slice(1).join('\n'):body;},
   ()=>kind==='module'?M.actionsFromEntry(id,collect()):[],
   ()=>formSpec(kind,id,collect()));
- wireSaved(kind,id,key);
+ wireSaved(kind,id,key,{getEdit:()=>curEdit,collect});
  window.scrollTo({top:0});
 }
-function wireSaved(kind,id,key){
- document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>renderForm(kind,id,entries(key)[+b.dataset.open].data));
- document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{store[key]=entries(key).filter((_,i)=>i!==+b.dataset.del);saveStore();renderForm(kind,id);});
+function wireSaved(kind,id,key,ctx){
+ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.open;renderForm(kind,id,entries(key)[i].data,i);});
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.del;const cur=ctx&&ctx.getEdit?ctx.getEdit():null;
+  store[key]=entries(key).filter((_,x)=>x!==i);saveStore();
+  if(i===cur)renderForm(kind,id);
+  else renderForm(kind,id,ctx&&ctx.collect?ctx.collect():undefined,
+   cur==null?null:(i<cur?cur-1:cur));});
 }
-function renderInspection(catId){
- view={kind:'inspect',id:catId};
+function renderInspection(catId,savedEntry,editIndex){
+ const key='inspect:'+catId;
+ let curEdit=(editIndex!=null&&entries(key)[editIndex])?editIndex:null;
+ view={kind:'inspect',id:catId,editIndex:curEdit};
  const cat=IL.CATEGORIES.find(c=>c.id===catId);const root=$('modulesRoot');
  const items=lang==='en'?cat.itemsEn:cat.items;
+ const restored=savedEntry?restoreInspectionData(savedEntry)
+  :inspectionData('','','',{},{},'');
+ const answers=Object.assign({},restored.answers);
  let h='<div class="card"><div class="row" style="margin:0 0 8px"><button type="button" class="small alt" id="modBack">← '+t('رجوع','Back')+'</button></div>'+
   '<h2>'+t('فحص','Inspection')+': '+esc(lang==='en'?cat.nameEn:cat.name)+'</h2>'+
+  editingBannerHTML(curEdit!=null?entries(key)[curEdit]:null)+
   '<p class="tagline">'+items.length+' '+t('بندًا — بنود هذا المجال فقط، وتقريره المستقل.','items — only this field items, with its own report.')+'</p>'+
-  '<label>'+t('الموقع','Site')+'</label><input id="inspSite"><label>'+t('المفتش','Inspector')+'</label><input id="inspBy">'+
-  '<label>'+t('التاريخ','Date')+'</label><input id="inspDate" type="date">';
+  '<label>'+t('الموقع','Site')+'</label><input id="inspSite" value="'+esc(restored.site)+'"><label>'+t('المفتش','Inspector')+'</label><input id="inspBy" value="'+esc(restored.inspector)+'">'+
+  '<label>'+t('التاريخ','Date')+'</label><input id="inspDate" type="date" value="'+esc(restored.date)+'">';
  items.forEach((text,i)=>{
+  const a=restored.actions[i]||{};
   h+='<div class="item"><p>'+(i+1)+'. '+esc(text)+'</p><div class="opts" data-item="'+i+'">'+
    [['ok',t('ينطبق','Applies')],['no',t('لا ينطبق','Does not apply')],['na',t('غير منطبق على هذا العمل','Not applicable to this work')]].map(o=>
-   '<button type="button" data-v="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>'+
-   '<div class="action-box" id="inspAct'+i+'"><label>'+t('الإجراء التصحيحي','Corrective action')+'</label><textarea rows="2" data-a="action"></textarea>'+
-   '<label>'+t('المسؤول','Owner')+'</label><input data-a="owner"><label>'+t('الموعد','Due date')+'</label><input type="date" data-a="due"></div></div>';});
- h+='<p class="note" id="inspScore"></p>'+reportActionsHTML()+'</div>';
+   '<button type="button" data-v="'+o[0]+'"'+(answers[i]===o[0]?' class="sel-'+o[0]+'"':'')+'>'+o[1]+'</button>').join('')+'</div>'+
+   '<div class="action-box'+(answers[i]==='no'?' show':'')+'" id="inspAct'+i+'"><label>'+t('الإجراء التصحيحي','Corrective action')+'</label><textarea rows="2" data-a="action">'+esc(a.action||'')+'</textarea>'+
+   '<label>'+t('المسؤول','Owner')+'</label><input data-a="owner" value="'+esc(a.owner||'')+'"><label>'+t('الموعد','Due date')+'</label><input type="date" data-a="due" value="'+esc(a.due||'')+'"></div></div>';});
+ h+='<p class="note" id="inspScore"></p>'+reportActionsHTML(curEdit!=null)+
+  '<div id="inspSaved">'+savedListHTML(key)+'</div></div>';
  root.innerHTML=h;$('modBack').onclick=renderHome;
- const answers={};
+ const showScore=()=>{const s=M.inspectionScore(answers);
+  $('inspScore').textContent=Object.keys(answers).length
+   ?t('النتيجة حتى الآن: ','Score so far: ')+(s.percent==null?'—':s.percent+'%')+' ('+s.ok+'/'+s.applicable+')':'';};
+ showScore();
  root.querySelectorAll('[data-item]').forEach(box=>{
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
    const i=box.dataset.item;answers[i]=b.dataset.v;
    box.querySelectorAll('button').forEach(x=>x.className='');b.className='sel-'+b.dataset.v;
    $('inspAct'+i).classList.toggle('show',b.dataset.v==='no');
-   const s=M.inspectionScore(answers);
-   $('inspScore').textContent=t('النتيجة حتى الآن: ','Score so far: ')+(s.percent==null?'—':s.percent+'%')+
-    ' ('+s.ok+'/'+s.applicable+')';});});
+   showScore();});});
+ const collectRawActs=()=>{const acts={};
+  items.forEach((text,i)=>{const box=$('inspAct'+i);const g=n=>box.querySelector('[data-a="'+n+'"]').value;
+   const a={action:g('action'),owner:g('owner'),due:g('due')};
+   if(answers[i]==='no'||a.action||a.owner||a.due)acts[i]=a;});
+  return acts;};
+ const currentEntry=()=>({title:(lang==='en'?cat.nameEn:cat.name)+' — '+($('inspSite').value||$('inspDate').value),
+  savedAt:(curEdit!=null&&entries(key)[curEdit]&&entries(key)[curEdit].savedAt)||'',
+  data:inspectionData($('inspSite').value,$('inspBy').value,$('inspDate').value,answers,collectRawActs(),'')});
+ const wireInspSaved=()=>{
+  document.querySelectorAll('#inspSaved [data-open]').forEach(b=>b.onclick=()=>{
+   const i=+b.dataset.open;renderInspection(catId,entries(key)[i],i);});
+  document.querySelectorAll('#inspSaved [data-del]').forEach(b=>b.onclick=()=>{
+   const i=+b.dataset.del;const snap=i!==curEdit?currentEntry():null;
+   store[key]=entries(key).filter((_,x)=>x!==i);saveStore();
+   if(snap)renderInspection(catId,snap,curEdit==null?null:(i<curEdit?curEdit-1:curEdit));
+   else renderInspection(catId);});};
+ wireInspSaved();
+ const inspNew=$('modNew');if(inspNew)inspNew.onclick=()=>renderInspection(catId);
  const collectActs=()=>items.map((text,i)=>{if(answers[i]!=='no')return null;
    const box=$('inspAct'+i);const g=n=>box.querySelector('[data-a="'+n+'"]').value;
    return{description:(lang==='en'?cat.nameEn:cat.name)+': '+text+' — '+g('action'),owner:g('owner'),due:g('due')};}).filter(Boolean);
@@ -436,22 +510,32 @@ function renderInspection(catId){
     if(a)L.push('   '+t('الإجراء: ','Action: ')+a.description.split(' — ')[1]+' · '+t('المسؤول: ','Owner: ')+a.owner+' · '+t('الموعد: ','Due: ')+a.due);}});
   L.push('');L.push(t('أداة مساعدة للتوثيق — لا تحل محل مهندس سلامة مختص.','Assistive documentation tool — not a substitute for a competent safety engineer.'));
   return L.join('\n');};
- $('modSave').onclick=()=>{const key='inspect:'+catId;const list=entries(key);
-  list.unshift({title:(lang==='en'?cat.nameEn:cat.name)+' — '+$('inspSite').value,
-   savedAt:new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG'),data:{answers,report:report()}});
-  store[key]=list.slice(0,50);saveStore();$('modMsg').textContent=t('اتحفظ الفحص على جهازك.','Inspection saved on your device.');};
+ $('modSave').onclick=()=>{
+  const now=new Date().toLocaleString(lang==='en'?'en-GB':'ar-EG');
+  const prev=curEdit!=null?entries(key)[curEdit]:null;
+  const entry=currentEntry();entry.savedAt=(prev&&prev.savedAt)||now;
+  if(prev)entry.updatedAt=now;
+  entry.data.report=report();
+  const res=upsertSaved(entries(key),entry,curEdit);
+  store[key]=res.list;saveStore();curEdit=res.index;view.editIndex=curEdit;
+  $('modSave').textContent=t('حفظ التعديل','Save changes');
+  const nb=$('modNew');if(nb)nb.style.display='';
+  $('modMsg').textContent=res.created?t('اتحفظ الفحص على جهازك.','Inspection saved on your device.')
+   :t('اتحفظ تعديل الفحص في نفس المحفوظة بدون نسخة جديدة.','Inspection changes saved to the same record, no duplicate created.');
+  $('inspSaved').innerHTML=savedListHTML(key);wireInspSaved();};
  wireReport(report,collectActs,()=>{
-  const acts={};items.forEach((text,i)=>{if(answers[i]!=='no')return;
-   const box=$('inspAct'+i);const g=n=>box.querySelector('[data-a="'+n+'"]').value;
-   acts[i]={action:g('action'),owner:g('owner'),due:g('due')};});
+  const raw=collectRawActs();const acts={};
+  Object.keys(raw).forEach(i=>{if(answers[i]==='no')acts[i]=raw[i];});
   return inspectionSpec(cat,answers,acts,$('inspSite').value,$('inspBy').value,$('inspDate').value);});
  window.scrollTo({top:0});
 }
 function refresh(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const btn=$('mModulesBtn');if(btn)btn.textContent=t('الوحدات والمستندات','Modules and documents');
  if(view.kind==='home')renderHome();
- else if(view.kind==='inspect')renderInspection(view.id);
- else renderForm(view.kind,view.id);}
+ else if(view.kind==='inspect'){const e=view.editIndex!=null?entries('inspect:'+view.id)[view.editIndex]:null;
+  renderInspection(view.id,e||null,e?view.editIndex:null);}
+ else{const e=view.editIndex!=null?entries(view.kind+':'+view.id)[view.editIndex]:null;
+  renderForm(view.kind,view.id,e?e.data:undefined,e?view.editIndex:null);}}
 document.addEventListener('DOMContentLoaded',()=>{
  const btn=$('mModulesBtn');
  if(btn)btn.addEventListener('click',()=>{$('moreMenu').classList.remove('show');
@@ -459,5 +543,6 @@ document.addEventListener('DOMContentLoaded',()=>{
  ['langAr','langEn'].forEach(id=>{const el=$(id);if(el)el.addEventListener('click',()=>setTimeout(refresh,50));});
  refresh();
 });
-window.HSEyeModulesUI={renderHome};
+window.HSEyeModulesUI={renderHome,renderForm,renderInspection,
+ _test:{upsertSaved,inspectionData,restoreInspectionData,savedListHTML,reportActionsHTML}};
 })();

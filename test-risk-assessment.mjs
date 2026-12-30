@@ -17,8 +17,8 @@ const approved=D.approve(en,'Project manager','Project manager','2026-12-28').as
 const rep=D.reportText(approved,{demo:true,lang:'en'});
 ok('report en complete no Arabic',!/[؀-ۿ]/.test(rep)&&rep.includes('Initial risk')&&rep.includes('20/25 = 80% (Extreme)')&&rep.includes('Change Gate'));
 ok('report honesty',rep.includes('not ISO certification'));
-const csv=D.csv(approved,{demo:true,lang:'en'});ok('csv en',csv.includes('Residual risk')&&csv.includes('HSEye Demo'));
-const formula=JSON.parse(JSON.stringify(en));formula.project='=2+2';ok('csv formula inert',D.csv(formula,{lang:'en'}).includes("'=2+2"));
+const table=D.tableText(approved,{demo:true,lang:'en'});ok('table en',table.includes('Residual risk')&&table.includes('HSEye Demo'));
+const formula=JSON.parse(JSON.stringify(en));formula.project='=2+2';ok('table formula inert',D.tableText(formula,{lang:'en'}).includes("'=2+2"));
 import {readFileSync} from 'node:fs';
 const idx=readFileSync('./index.html','utf8'),mod=readFileSync('./modules.js','utf8'),sw=readFileSync('./sw.js','utf8');
 ok('merged scripts',idx.includes('risk-assessment-logic.js')&&idx.includes('risk-assessment.js'));

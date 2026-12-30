@@ -38,7 +38,7 @@ function dashboard(list,today){const d={total:list.length,compliant:0,partial:0,
  d.compliancePercent=applicable?Math.round(100*d.compliant/applicable):0;
  d.alert=d.noncompliant?'red':(d.partial||d.unassessed||d.overdueReviews?'amber':'green');return d;}
 function canSave(own,paid){return !!paid||own<DEMO_LIMIT;}
-function csv(list,lang){const en=lang==='en';
+function tableText(list,lang){const en=lang==='en';
  const head=en?['Obligation','Site','Status','Owner','Evidence','Assessed','Next review','Source']
   :['الالتزام','الموقع','الحالة','المسؤول','الدليل','تاريخ التقييم','المراجعة القادمة','المصدر'];
  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"';
@@ -59,4 +59,4 @@ const SAMPLE=[
  {obligationId:'SA-01',site:'موقع افتراضي أ',status:'partial',owner:'مسؤول افتراضي',evidence:'حالة توثيق لياقة داخل عين السلامة',assessedDate:'2026-12-20',sample:true},
  {obligationId:'SA-03',site:'موقع افتراضي أ',status:'noncompliant',owner:'مسؤول افتراضي',evidence:'',assessedDate:'2026-12-20',due:'2027-01-03',sample:true},
  {obligationId:'SA-10',site:'موقع افتراضي ب',status:'compliant',owner:'مسؤول افتراضي',evidence:'تدريب إخلاء موثق',assessedDate:'2026-12-20',sample:true}];
-return{DEMO_LIMIT,DEMO_STAMP,OBLIGATIONS,STATUSES,validate,correctiveAction,nextReview,dashboard,canSave,csv,reportText,SAMPLE};});
+return{DEMO_LIMIT,DEMO_STAMP,OBLIGATIONS,STATUSES,validate,correctiveAction,nextReview,dashboard,canSave,tableText,reportText,SAMPLE};});

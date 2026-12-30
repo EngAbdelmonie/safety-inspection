@@ -52,7 +52,7 @@ function alertLevel(p){const i=indicators(p);if(!i.ok)return'grey';
  if(i.onTimeClosurePct!=null&&i.onTimeClosurePct<95)return'amber';
  return'green';}
 function canSave(own,paid){return !!paid||own<DEMO_LIMIT;}
-function csv(list,lang){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""').replace(/^([=+\-@])/, "'$1")+'"';
+function tableText(list,lang){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""').replace(/^([=+\-@])/, "'$1")+'"';
  const head=lang==='en'?['Site','From','To','Actual man-hours','Recordable cases','Rate per 200,000 hours','Lost-time injuries','LTIFR per 1,000,000 hours','Lost days','Severity per 1,000,000 hours','Near-miss reports','Safe hours since last LTI','Inspection completion %','Avg minutes per round','Findings per inspection hour','On-time closure %','Overdue actions']:['الموقع','من','إلى','ساعات عمل فعلية','حالات مسجلة','معدل لكل 200 ألف ساعة',
   'حوادث وقت ضائع','LTIFR لكل مليون ساعة','أيام ضائعة','شدة لكل مليون ساعة',
   'بلاغات وشيك','ساعات آمنة منذ آخر حادث وقت ضائع','إنجاز التفتيش %',
@@ -104,4 +104,4 @@ const SAMPLE=[{site:'موقع افتراضي أ',from:'2026-11-21',to:'2026-12-2
  recordable:1,lti:0,lostDays:0,nearMiss:14,hoursSinceLti:245000,plannedInspections:20,
  doneInspections:19,inspectionMinutes:1140,itemsChecked:760,findings:38,actionsDue:30,
  actionsClosedOnTime:28,overdueActions:1,sample:true}];
-return{DEMO_LIMIT,DEMO_STAMP,validate,indicators,alertLevel,canSave,csv,reportText,SAMPLE};});
+return{DEMO_LIMIT,DEMO_STAMP,validate,indicators,alertLevel,canSave,tableText,reportText,SAMPLE};});

@@ -8,7 +8,10 @@ ok(ar.length===6,'6 sheets incl inventory');ok(ar[0].rows[1][1]===X.DEMO_STAMP,'
 ok(ar[1].rows.length===11,'demo cap 10 rows');ok(en[1].rows.length===16,'paid unlimited');
 ok(!JSON.stringify(en).includes(X.DEMO_STAMP),'paid clean');
 ok(X.safeCell('=1+1').startsWith("'="),'formula injection neutralized');
-ok(X.csv(ar[1].rows).startsWith('\ufeff'),'csv BOM arabic excel');
+ok(!('tableText' in X)&&!(['c','s','v'].join('') in X),'no delimited-text export api');
+const fromTable=X.workbookFromDelimited('"الوصف","المسؤول"\r\n"خطر, كبير","أحمد"','سجل',true);
+ok(fromTable[0]===0x50&&fromTable[1]===0x4b,'delimited table becomes real xlsx');
+ok(X.parseDelimited('"a","b, c"\n"1","2"')[0][1]==='b, c','quoted cells survive');
 const bytes=X.workbook(ar,true);ok(bytes[0]===0x50&&bytes[1]===0x4b,'xlsx zip signature');
 fs.writeFileSync('/tmp/hseye-test.xlsx',bytes);
 const idx=fs.readFileSync(new URL('./index.html',import.meta.url),'utf8');

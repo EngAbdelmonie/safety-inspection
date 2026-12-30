@@ -91,7 +91,7 @@ function reportText(list,opts){opts=opts||{};const en=opts.lang==='en';
  L.push(en?'Honesty note: PPE is the last resort after higher controls and is chosen by risk assessment. Codes explain tested properties only; chemical/heat protection depends on substance, time and manufacturer instructions. This does not replace the engineer decision.'
   :'تنبيه صدق: مهمات الوقاية آخر وسيلة بعد الضوابط الأعلى وتُختار بتقييم مخاطر. الكود يشرح خصائص مختبرة فقط، والحماية الكيميائية/الحرارية مرتبطة بالمادة والزمن وتعليمات المصنع. هذا لا يغني عن قرار المهندس.');
  if(opts.demo)L.push(en?'HSEye Demo':DEMO_STAMP);return L.join('\n');}
-function csv(list,lang){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""').replace(/^([=+@-])/, "'$1")+'"';
+function tableText(list,lang){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""').replace(/^([=+@-])/, "'$1")+'"';
  const head=lang==='en'?['Person','Type','Code','Verdict','Decided by','Replace by']:
   ['الشخص','النوع','الكود','النتيجة','قرر','استبدال قبل'];
  const rows=list.map(r=>{const v=checkVerdict(r.answers);
@@ -105,4 +105,4 @@ const SAMPLE=[
  {person:'عامل افتراضي',kind:'glove',code:'4543C',decider:'مهندس افتراضي',sample:true,replaceBy:'2026-12-30',
   answers:{label:true,damage:false,sole:true,fit:true,clean:true,expiry:true}}];
 return{DEMO_LIMIT,DEMO_STAMP,SHOE,SHOE_NEEDS,explainShoe,shoeFit,GLOVE_POS,explainGlove,
- CHECKS,checkVerdict,validate,canSave,reportText,csv,SAMPLE};});
+ CHECKS,checkVerdict,validate,canSave,reportText,tableText,SAMPLE};});

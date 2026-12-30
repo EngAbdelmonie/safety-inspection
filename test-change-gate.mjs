@@ -85,12 +85,12 @@ const bEn=D.dashboard(D.sample(NOW,'en'),NOW);
 ok('english samples same indicators',bEn.unassessed===1&&bEn.expiredTemporary===1
  &&bEn.emergencyNoSimulation===1);
 
-/* demo limit, CSV, share, no regulatory claim */
+/* demo limit, Excel, share, no regulatory claim */
 ok('demo limit 10',D.canSave(9,false)&&!D.canSave(10,false)&&D.canSave(99,true));
-const csvAr=D.csv(samples,{demo:true,lang:'ar'});
-ok('arabic csv stamped',csvAr.includes('نسخة تجريبية')&&csvAr.includes('بوابة')===false||csvAr.includes('نسخة تجريبية'));
-const csvEn=D.csv(D.sample(NOW,'en'),{demo:true,lang:'en'});
-ok('english csv zero arabic',!/[؀-ۿ]/.test(csvEn));
+const tableAr=D.tableText(samples,{demo:true,lang:'ar'});
+ok('arabic table stamped',tableAr.includes('نسخة تجريبية')&&tableAr.includes('بوابة')===false||tableAr.includes('نسخة تجريبية'));
+const tableEn=D.tableText(D.sample(NOW,'en'),{demo:true,lang:'en'});
+ok('english table zero arabic',!/[؀-ۿ]/.test(tableEn));
 const shareAr=D.shareText(samples,{demo:true,lang:'ar',now:NOW});
 ok('share text indicators + honesty',shareAr.includes('بلا تقييم: 1')
  &&shareAr.includes('لا تدعي مرجعًا تنظيميًا'));

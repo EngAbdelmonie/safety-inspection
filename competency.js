@@ -12,7 +12,7 @@ const sv=v=>lang==='en'&&SAMPLE_EN[v]?SAMPLE_EN[v]:v;
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 function isDemo(){try{return['basic','pro','consultant'].indexOf(window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo')<0;}catch(e){return true;}}
 if(!store.list){store.list=C.SAMPLE.map((a,i)=>Object.assign({uid:'CP-S'+i},a));save();}
-const own=()=>store.list.filter(a=>!a.sample);
+const own=()=>store.list.filter(a=>!a.sample);let editCp=null;
 const demoNote=()=>isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 ممارسات خاصة.','Demo: stamped reports, up to 10 own practices.')+'</p>':'';
 const personName=p=>p.sample?t('شخص افتراضي','Sample person'):p.person;
 function report(){return C.reportText(store.list,{demo:isDemo(),lang:lang,requiredByTask:store.required});}
@@ -38,7 +38,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
   t('آخر ممارسة ','Last ')+esc(s.last||'—')+' · '+t('انتهاء أقدم محسوبة ','Next expiry ')+esc(s.nextExpiry||'—')+'</p></div>';}).join('')
   :'<p class="note">'+t('لا ممارسات موثقة بعد.','No documented practices yet.')+'</p>')+
  '<div class="row"><button type="button" id="cpShare">'+t('مشاركة ملف Word — التقرير','Share Word file — report')+'</button>'+
- '<button type="button" class="alt" id="cpCsv">'+t('تنزيل Excel (CSV)','Download Excel (CSV)')+'</button>'+
+ '<button type="button" class="alt" id="cpXlsx">'+t('تنزيل Excel ‏(.xlsx)','Download Excel (.xlsx)')+'</button>'+
  '<button type="button" class="alt" id="cpPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
  '<h3>'+t('العدد المطلوب لكل مهمة (تضعه شركتك)','Required count per task (company-set)')+'</h3>'+
  C.TASKS.map(tk=>'<label>'+esc(lang==='en'?tk.en:tk.ar)+'</label><input id="cp_req_'+tk.id+'" type="number" min="1" max="99" step="1" inputmode="numeric" value="'+esc(store.required[tk.id]||4)+'">').join('')+
@@ -46,30 +46,40 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<h3>'+t('الممارسات المحفوظة','Saved practices')+' ('+store.list.length+')</h3>'+
  store.list.map(p=>{const tk=C.taskById(p.task);return '<div class="rec-card"><p><strong>'+esc(personName(p))+'</strong> <span class="meta">'+esc(tk?(lang==='en'?tk.en:tk.ar):p.task)+' · '+esc(p.date)+(p.sample?' · '+t('عينة افتراضية','sample'):'')+'</span></p>'+
   '<p class="meta">'+t('الدليل: ','Evidence: ')+esc(sv(p.evidence))+' · '+t('المشرف: ','Supervisor: ')+esc(sv(p.supervisor))+'</p>'+
-  (p.sample?'':'<div class="row"><button type="button" class="small danger2" data-delcp="'+esc(p.uid)+'">'+t('حذف','Delete')+'</button></div>')+'</div>';}).join('')+
- '<h3>'+t('ممارسة موثقة جديدة','New documented practice')+'</h3>'+
+  (p.sample?'':'<div class="row"><button type="button" class="small alt" data-editcp="'+esc(p.uid)+'">'+t('تعديل','Edit')+'</button><button type="button" class="small danger2" data-delcp="'+esc(p.uid)+'">'+t('حذف','Delete')+'</button></div>')+'</div>';}).join('')+
+ '<h3>'+t(editCp?'تعديل ممارسة محفوظة':'ممارسة موثقة جديدة',editCp?'Edit saved practice':'New documented practice')+'</h3>'+
  '<label>'+t('اسم الشخص','Person name')+'</label><input id="cp_person" type="text">'+
  '<label>'+t('المهمة الحرجة','Critical task')+'</label><select id="cp_task">'+
  C.TASKS.map(tk=>'<option value="'+tk.id+'">'+esc(lang==='en'?tk.en:tk.ar)+'</option>').join('')+'</select>'+
  '<label>'+t('تاريخ الممارسة','Practice date')+'</label><input id="cp_date" type="date">'+
  '<label>'+t('مرجع الدليل (رقم تفتيش/تصريح/ملاحظة)','Evidence reference (inspection/permit/observation)')+'</label><input id="cp_evidence" type="text">'+
  '<label>'+t('اسم المشرف الموقّع','Signing supervisor')+'</label><input id="cp_supervisor" type="text">'+
- '<div class="row"><button type="button" id="cpAdd">'+t('احفظ الممارسة','Save practice')+'</button></div><p class="note" id="cpMsg"></p></div>';
+ '<div class="row"><button type="button" id="cpAdd">'+t(editCp?'حفظ التعديل':'احفظ الممارسة',editCp?'Save edit':'Save practice')+'</button>'+(editCp?'<button type="button" class="alt" id="cpCancelEdit">'+t('إلغاء التعديل','Cancel edit')+'</button>':'')+'</div><p class="note" id="cpMsg"></p></div>';
  $('cpBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();
  $('cpShare').onclick=()=>share(report());
  if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('cpShare'),()=>report(),lang,'competency');
- $('cpCsv').onclick=()=>{const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([C.csv(store.list,store.required,lang)],{type:'text/csv;charset=utf-8'}));
-  a.download='hseye-competency-practice.csv';a.click();};
+ $('cpXlsx').onclick=()=>{const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([window.HSEyeExcel.workbookFromDelimited(C.tableText(store.list,store.required,lang),lang==='en'?'Competency':'الكفاءة',lang!=='en')],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download='hseye-competency-practice.xlsx';a.click();};
  $('cpPrint').onclick=()=>printReport(report());
  $('cpReqSave').onclick=()=>{C.TASKS.forEach(tk=>{const v=Math.floor(Number($('cp_req_'+tk.id).value));
   if(v>=1&&v<=99)store.required[tk.id]=v;});save();render();};
- $('cpAdd').onclick=()=>{if(!C.canSave(own().length,!isDemo())){$('cpMsg').textContent=t('وصلت لحد النسخة التجريبية (10 ممارسات).','Demo limit reached (10 practices).');return;}
+ $('cpAdd').onclick=()=>{if(!editCp&&!C.canSave(own().length,!isDemo())){$('cpMsg').textContent=t('وصلت لحد النسخة التجريبية (10 ممارسات).','Demo limit reached (10 practices).');return;}
   const o={person:$('cp_person').value.trim(),task:$('cp_task').value,date:$('cp_date').value,
    evidence:$('cp_evidence').value.trim(),supervisor:$('cp_supervisor').value.trim()};
   const v=C.validate(o);if(!v.ok){$('cpMsg').textContent=lang==='en'?'Check: person, task, a non-future date, evidence reference, and a supervisor who is not the person.':v.errors.join(' — ');return;}
-  o.uid='CP-'+Date.now().toString(36).toUpperCase();store.list.unshift(o);save();render();};
- document.querySelectorAll('[data-delcp]').forEach(b=>b.onclick=()=>{store.list=store.list.filter(a=>a.uid!==b.dataset.delcp);save();render();});
+  if(editCp){const old=store.list.find(a=>a.uid===editCp);if(!old){editCp=null;render();return;}
+   store.list=store.list.map(a=>a.uid===editCp?Object.assign({},a,o,{uid:a.uid}):a);editCp=null;}
+  else{o.uid='CP-'+Date.now().toString(36).toUpperCase();store.list.unshift(o);}
+  save();render();};
+ const cpCancel=$('cpCancelEdit');if(cpCancel)cpCancel.onclick=()=>{editCp=null;render();};
+ document.querySelectorAll('[data-editcp]').forEach(b=>b.onclick=()=>{const p=store.list.find(a=>a.uid===b.dataset.editcp);
+  if(!p||p.sample)return;editCp=p.uid;render();
+  $('cp_person').value=p.person||'';$('cp_task').value=p.task;$('cp_date').value=p.date||'';
+  $('cp_evidence').value=p.evidence||'';$('cp_supervisor').value=p.supervisor||'';
+  const f=$('cp_person');if(f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'center'});if(f.focus)f.focus();});
+ document.querySelectorAll('[data-delcp]').forEach(b=>b.onclick=()=>{if(editCp===b.dataset.delcp)editCp=null;
+  store.list=store.list.filter(a=>a.uid!==b.dataset.delcp);save();render();});
  window.scrollTo({top:0});}
 function mountHome(el){if(!el)return;lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const rows=C.summary(store.list,store.required);

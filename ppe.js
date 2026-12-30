@@ -7,7 +7,7 @@ const t=(a,e)=>lang==='en'?e:a;
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 function isDemo(){try{return['basic','pro','consultant'].indexOf(window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo')<0;}catch(e){return true;}}
 if(!store.list){store.list=P.SAMPLE.map((a,i)=>Object.assign({uid:'PPE-S'+i},a));save();}
-const own=()=>store.list.filter(a=>!a.sample);
+const own=()=>store.list.filter(a=>!a.sample);let editPpe=null;
 const demoNote=()=>isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 فحوص خاصة.','Demo: stamped reports, up to 10 own checks.')+'</p>':'';
 function report(){return P.reportText(store.list,{demo:isDemo(),lang:lang});}
 function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'ppe');}
@@ -37,11 +37,11 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
   esc((r.kind==='shoe'?t('حذاء ','Shoe '):t('قفاز ','Glove '))+r.code)+'</span></p>'+
   '<p class="meta">'+(v.verdict==='pass'?t('يصلح للبس','PASS to wear'):v.verdict==='reject'?t('مرفوض — استبدل قبل العمل','REJECT — replace before work'):t('فحص غير مكتمل','Incomplete check'))+
   ' · '+t('قرر: ','Decided by ')+esc(r.sample?t('مهندس افتراضي','Sample engineer'):r.decider)+(r.replaceBy?' · '+t('استبدال قبل ','Replace by ')+esc(r.replaceBy):'')+'</p>'+
-  (r.sample?'':'<div class="row"><button type="button" class="small danger2" data-delppe="'+esc(r.uid)+'">'+t('حذف','Delete')+'</button></div>')+'</div>';}).join('')+
+  (r.sample?'':'<div class="row"><button type="button" class="small alt" data-editppe="'+esc(r.uid)+'">'+t('تعديل','Edit')+'</button><button type="button" class="small danger2" data-delppe="'+esc(r.uid)+'">'+t('حذف','Delete')+'</button></div>')+'</div>';}).join('')+
  '<div class="row"><button type="button" id="ppeShare">'+t('مشاركة ملف Word — التقرير','Share Word file — report')+'</button>'+
- '<button type="button" class="alt" id="ppeCsv">'+t('تنزيل Excel (CSV)','Download Excel (CSV)')+'</button>'+
+ '<button type="button" class="alt" id="ppeXlsx">'+t('تنزيل Excel ‏(.xlsx)','Download Excel (.xlsx)')+'</button>'+
  '<button type="button" class="alt" id="ppePrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div>'+
- '<h3>'+t('فحص قبل اللبس جديد','New pre-wear check')+'</h3>'+
+ '<h3>'+t(editPpe?'تعديل فحص محفوظ':'فحص قبل اللبس جديد',editPpe?'Edit saved check':'New pre-wear check')+'</h3>'+
  '<label>'+t('اسم الشخص','Person name')+'</label><input id="ppe_person" type="text">'+
  '<label>'+t('النوع','Type')+'</label><select id="ppe_kind"><option value="shoe">'+t('حذاء','Shoe')+'</option><option value="glove">'+t('قفاز','Glove')+'</option></select>'+
  '<label>'+t('الكود على العلامة','Code on the marking')+'</label><input id="ppe_code" type="text">'+
@@ -49,7 +49,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
   '<option value="">'+t('لسه ما اتفحصش','Not checked yet')+'</option><option value="1">'+t('سليم','OK')+'</option><option value="0">'+t('فيه مشكلة','Problem')+'</option></select>').join('')+
  '<label>'+t('اسم المهندس المقرر','Deciding engineer')+'</label><input id="ppe_decider" type="text">'+
  '<label>'+t('استبدال قبل (إن لزم)','Replace by (if needed)')+'</label><input id="ppe_replace" type="date">'+
- '<div class="row"><button type="button" id="ppeAdd">'+t('احفظ الفحص','Save check')+'</button></div><p class="note" id="ppeMsg"></p></div>';
+ '<div class="row"><button type="button" id="ppeAdd">'+t(editPpe?'حفظ التعديل':'احفظ الفحص',editPpe?'Save edit':'Save check')+'</button>'+(editPpe?'<button type="button" class="alt" id="ppeCancelEdit">'+t('إلغاء التعديل','Cancel edit')+'</button>':'')+'</div><p class="note" id="ppeMsg"></p></div>';
  $('ppeBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();
  $('ppeShoeBtn').onclick=()=>{const code=$('ppeShoeCode').value;const e=P.explainShoe(code);
   if(!e.ok){$('ppeShoeOut').textContent=t('كود غير معروف — راجع العلامة وتعليمات المصنع.','Unknown code — check marking and manufacturer instructions.');return;}
@@ -64,19 +64,30 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
    :'<p class="note">'+t('شكل الكود غير صحيح — مثال 4543C، وX تعني غير مختبر.','Invalid code format — e.g. 4543C; X means not tested.')+'</p>';};
  $('ppeShare').onclick=()=>share(report());
  if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('ppeShare'),()=>report(),lang,'ppe');
- $('ppeCsv').onclick=()=>{const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([P.csv(store.list,lang)],{type:'text/csv;charset=utf-8'}));
-  a.download='hseye-ppe-checks.csv';a.click();};
+ $('ppeXlsx').onclick=()=>{const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([window.HSEyeExcel.workbookFromDelimited(P.tableText(store.list,lang),lang==='en'?'PPE checks':'فحص مهمات الوقاية',lang!=='en')],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download='hseye-ppe-checks.xlsx';a.click();};
  $('ppePrint').onclick=()=>printReport(report());
- $('ppeAdd').onclick=()=>{if(!P.canSave(own().length,!isDemo())){$('ppeMsg').textContent=t('وصلت لحد النسخة التجريبية (10 فحوص).','Demo limit reached (10 checks).');return;}
+ $('ppeAdd').onclick=()=>{if(!editPpe&&!P.canSave(own().length,!isDemo())){$('ppeMsg').textContent=t('وصلت لحد النسخة التجريبية (10 فحوص).','Demo limit reached (10 checks).');return;}
   const answers={};P.CHECKS.forEach(c=>{const v=$('ppe_chk_'+c.id).value;
    if(v==='1')answers[c.id]=true;else if(v==='0')answers[c.id]=false;});
   const o={person:$('ppe_person').value.trim(),kind:$('ppe_kind').value,
    code:$('ppe_code').value.trim().toUpperCase(),answers:answers,
    decider:$('ppe_decider').value.trim(),replaceBy:$('ppe_replace').value||''};
   const v=P.validate(o);if(!v.ok){$('ppeMsg').textContent=lang==='en'?'Check: person, type, a valid shoe/glove code, and deciding engineer.':v.errors.join(' — ');return;}
-  o.uid='PPE-'+Date.now().toString(36).toUpperCase();store.list.unshift(o);save();render();};
- document.querySelectorAll('[data-delppe]').forEach(b=>b.onclick=()=>{store.list=store.list.filter(a=>a.uid!==b.dataset.delppe);save();render();});
+  if(editPpe){const old=store.list.find(a=>a.uid===editPpe);if(!old){editPpe=null;render();return;}
+   store.list=store.list.map(a=>a.uid===editPpe?Object.assign({},a,o,{uid:a.uid}):a);editPpe=null;}
+  else{o.uid='PPE-'+Date.now().toString(36).toUpperCase();store.list.unshift(o);}
+  save();render();};
+ const ppeCancel=$('ppeCancelEdit');if(ppeCancel)ppeCancel.onclick=()=>{editPpe=null;render();};
+ document.querySelectorAll('[data-editppe]').forEach(b=>b.onclick=()=>{const r=store.list.find(a=>a.uid===b.dataset.editppe);
+  if(!r||r.sample)return;editPpe=r.uid;render();
+  $('ppe_person').value=r.person||'';$('ppe_kind').value=r.kind;$('ppe_code').value=r.code||'';
+  P.CHECKS.forEach(c=>{const v=(r.answers||{})[c.id];$('ppe_chk_'+c.id).value=v===true?'1':v===false?'0':'';});
+  $('ppe_decider').value=r.decider||'';$('ppe_replace').value=r.replaceBy||'';
+  const f=$('ppe_person');if(f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'center'});if(f.focus)f.focus();});
+ document.querySelectorAll('[data-delppe]').forEach(b=>b.onclick=()=>{if(editPpe===b.dataset.delppe)editPpe=null;
+  store.list=store.list.filter(a=>a.uid!==b.dataset.delppe);save();render();});
  window.scrollTo({top:0});}
 function mountHome(el){if(!el)return;lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';
  const bad=store.list.filter(r=>P.checkVerdict(r.answers).verdict==='reject').length;

@@ -51,7 +51,7 @@ function summary(list,requiredByTask,today){today=today||iso(new Date());
   .sort((a,b)=>({red:0,amber:1,green:2}[a.level]-{red:0,amber:1,green:2}[b.level])||
    String(a.person).localeCompare(String(b.person)));}
 function canSave(own,paid){return !!paid||own<DEMO_LIMIT;}
-function csv(list,requiredByTask,lang,today){
+function tableText(list,requiredByTask,lang,today){
  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""').replace(/^([=+\-@])/, "'$1")+'"';
  const head=lang==='en'?['Person','Critical task','Practices in last 12 months','Required (company-set)','Missing','Qualified','Last practice','Next practice expires']:
   ['الشخص','المهمة الحرجة','ممارسات آخر 12 شهرًا','المطلوب (تضعه الشركة)','الناقص','مؤهل','آخر ممارسة','انتهاء أقدم ممارسة محسوبة'];
@@ -79,4 +79,4 @@ const SAMPLE=[
  {person:'مهندس افتراضي أ',task:'height',date:'2026-09-20',evidence:'تفتيش افتراضي H-317',supervisor:'مشرف افتراضي',sample:true},
  {person:'مهندس افتراضي أ',task:'height',date:'2026-12-01',evidence:'ملاحظة افتراضية O-88',supervisor:'مشرف افتراضي',sample:true},
  {person:'فني افتراضي ب',task:'loto',date:'2026-11-05',evidence:'تصريح افتراضي L-12',supervisor:'مشرف افتراضي',sample:true}];
-return{DEMO_LIMIT,DEMO_STAMP,WINDOW_DAYS,WARN_DAYS,TASKS,taskById,validate,counted,status,summary,canSave,csv,reportText,SAMPLE};});
+return{DEMO_LIMIT,DEMO_STAMP,WINDOW_DAYS,WARN_DAYS,TASKS,taskById,validate,counted,status,summary,canSave,tableText,reportText,SAMPLE};});

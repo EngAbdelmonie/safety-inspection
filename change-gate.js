@@ -6,7 +6,7 @@
 (function(){'use strict';const D=window.HSEyeChangeGate;if(!D)return;
 const LS='hseye-change-gate-local-v1';
 function detectLang(){try{const saved=localStorage.getItem('safety-inspection-lang');if(saved==='en'||saved==='ar')return saved;const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ar')return q;}catch(e){}return document.documentElement.lang==='en'?'en':'ar';}
-let lang=detectLang();
+let lang=detectLang();let editingUid=null;/* edit-in-place same uid; editing approved/completed/rejected = revised draft needing re-approval */
 let store={changes:null};
 try{store=Object.assign(store,JSON.parse(localStorage.getItem(LS)||'{}'));}catch(e){}
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -23,7 +23,7 @@ const own=()=>store.changes.filter(c=>!c.sample);
 const demoNote=()=>isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة والحفظ حتى 10 تغييرات خاصة.','Demo: stamped reports, up to 10 own changes.')+'</p>':'';
 function share(txt){if(window.HSEyeIntlForms)window.HSEyeIntlForms.shareTextAsFile(txt,lang,'change-gate');}
 function download(name,txt){const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob(['\ufeff'+txt],{type:'text/csv;charset=utf-8'}));
+ a.href=URL.createObjectURL(new Blob([window.HSEyeExcel.workbookFromDelimited(txt,lang==='en'?'Change gate':'بوابة التغيير',lang!=='en')],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 const today=()=>new Date().toISOString().slice(0,10);
 function assessForm(c){
@@ -74,7 +74,9 @@ function card(c){const now=new Date().toISOString(),ty=D.typeOf(c.type),st=D.sta
   (D.isEmergency(c)?' · 🚨 '+t('إجراء طوارئ','Emergency procedure'):'')+
   '<br>'+t('الحالة: ','Status: ')+'<strong>'+esc(lang==='en'?st.en:st.ar)+'</strong>'+
   ' · '+t('سجل ','Registered ')+esc(c.createdAt||'')+
-  (c.requestedBy?' · '+t('طالب التغيير: ','Requested by: ')+esc(c.requestedBy):'')+'</p>';
+  (c.requestedBy?' · '+t('طالب التغيير: ','Requested by: ')+esc(c.requestedBy):'')+'</p>'+
+  (c.revisedAt?'<p class="note">✎ '+t('مسودة معدّلة بعد اعتماد سابق — تحتاج اعتمادًا جديدًا. آخر تعديل ','Revised draft after a previous approval — needs fresh approval. Last revised ')+esc(c.revisedAt)+'</p>':'')+
+  (c.sample?'':'<div class="row"><button type="button" class="small alt" data-cgedit="'+esc(c.uid)+'">✎ '+t('تعديل','Edit')+'</button></div>');
  if(c.whatChanged)h+='<p class="note">🔀 '+esc(c.whatChanged)+
   '<br>👥 '+esc(c.whoAffected||'')+' — '+esc(c.impactZone||'')+
   '<br>⚠️ '+t('أسوأ سيناريو: ','Worst case: ')+esc(c.worstCase||'')+
@@ -98,6 +100,7 @@ function card(c){const now=new Date().toISOString(),ty=D.typeOf(c.type),st=D.sta
  return h+'</div>';}
 function render(){ensureSamples();lang=detectLang();
  const now=new Date().toISOString(),b=D.dashboard(store.changes,now);
+ const ed=editingUid?store.changes.find(c=>c.uid===editingUid):null;if(editingUid&&!ed)editingUid=null;
  $('modulesRoot').innerHTML='<div class="card"><div class="row"><button type="button" class="small alt" id="cgBack">← '+t('رجوع','Back')+'</button></div>'+
  '<h2>🚪 '+t('بوابة التغيير — قيّم قبل ما تنفذ','Change gate — assess before you implement')+'</h2>'+
  '<p class="tagline">'+t('أي تغيير في إجراء أو معدة أو مادة أو مسار أو حل مؤقت يفتح تقييم خطر صغير قبل التنفيذ لا بعده، ولا اعتماد إلا بتوقيع مسؤول مسمّى، والحل المؤقت له تاريخ انتهاء يصعّد وحده.','Any change to a procedure, equipment, material, route or temporary fix opens a small risk assessment before implementation, not after; no approval without a named manager signature, and a temporary fix carries an expiry date that escalates on its own.')+'</p>'+
@@ -107,16 +110,18 @@ function render(){ensureSamples();lang=detectLang();
  t('(الهدف صفر)','(target zero)')+'<br>'+t('مقيّمة بانتظار الاعتماد ','Assessed awaiting approval ')+b.assessed+
  ' · '+t('معتمدة ','Approved ')+b.approved+' · '+t('منفذة ومتحققة ','Implemented and verified ')+b.completed+'</p>'+
  '<p class="note">'+t('أداة متابعة فقط، ولا تدعي مرجعًا تنظيميًا.','Follow-up aid only; no regulatory reference is claimed.')+'</p>'+demoNote()+
- '<h3>'+t('١ — سجّل التغيير لحظة ما يظهر','1 — Register the change the moment it appears')+'</h3>'+
- '<label>'+t('التغيير','The change')+'</label><input id="cgTitle">'+
- '<label>'+t('الموقع أو القسم','Site or department')+'</label><input id="cgSite">'+
+ '<h3>'+(ed?t('تعديل التغيير ','Edit change ')+esc(ed.uid):t('١ — سجّل التغيير لحظة ما يظهر','1 — Register the change the moment it appears'))+'</h3>'+
+ (ed?'<p class="note">✎ '+t('أنت تعدّل سجلًا محفوظًا — الحفظ يحدّث نفس السجل بلا نسخة مكررة. لو كان معتمدًا أو منفذًا أو مرفوضًا، يرجع مسودة معدّلة تحتاج اعتمادًا جديدًا ولا يتجاوز الاعتماد صامتًا.','You are editing a saved record — saving updates the same record, no duplicate. If it was approved, completed or rejected, it returns as a revised draft needing fresh approval; approval is never bypassed silently.')+'</p>':'')+
+ '<label>'+t('التغيير','The change')+'</label><input id="cgTitle" value="'+esc(ed?ed.title:'')+'">'+
+ '<label>'+t('الموقع أو القسم','Site or department')+'</label><input id="cgSite" value="'+esc(ed?ed.site:'')+'">'+
  '<label>'+t('نوع التغيير','Change type')+'</label><select id="cgType">'+
- D.TYPES.map(x=>'<option value="'+x.id+'">'+esc(lang==='en'?x.en:x.ar)+'</option>').join('')+'</select>'+
- '<label>'+t('طالب التغيير','Requested by')+'</label><input id="cgReq">'+
- '<label><input type="checkbox" id="cgTemp" style="width:auto"> '+t('حل مؤقت له تاريخ انتهاء','Temporary fix with an expiry date')+'</label>'+
- '<label><input type="checkbox" id="cgEmerg" style="width:auto"> '+t('يعدّل إجراء طوارئ','Modifies an emergency procedure')+'</label>'+
- '<div class="row"><button type="button" id="cgAdd" style="font-size:20px;padding:16px 22px">🚪 '+
- t('سجّل التغيير وافتح التقييم','Register the change and open assessment')+'</button></div>'+
+ D.TYPES.map(x=>'<option value="'+x.id+'"'+(ed&&ed.type===x.id?' selected':'')+'>'+esc(lang==='en'?x.en:x.ar)+'</option>').join('')+'</select>'+
+ '<label>'+t('طالب التغيير','Requested by')+'</label><input id="cgReq" value="'+esc(ed?ed.requestedBy||'':'')+'">'+
+ '<label><input type="checkbox" id="cgTemp" style="width:auto"'+(ed&&D.isTemporary(ed)?' checked':'')+'> '+t('حل مؤقت له تاريخ انتهاء','Temporary fix with an expiry date')+'</label>'+
+ '<label><input type="checkbox" id="cgEmerg" style="width:auto"'+(ed&&D.isEmergency(ed)?' checked':'')+'> '+t('يعدّل إجراء طوارئ','Modifies an emergency procedure')+'</label>'+
+ '<div class="row"><button type="button" id="cgAdd" style="font-size:20px;padding:16px 22px">'+
+ (ed?'✎ '+t('حفظ التعديل','Save edit'):'🚪 '+t('سجّل التغيير وافتح التقييم','Register the change and open assessment'))+'</button>'+
+ (ed?'<button type="button" class="alt" id="cgCancelEdit">'+t('إلغاء التعديل — تغيير جديد','Cancel edit — new change')+'</button>':'')+'</div>'+
  '<p class="note" id="cgMsg"></p></div>'+
  '<h2>'+t('٢ — سجل التغييرات والبوابة','2 — Change register and gate')+'</h2>'+
  store.changes.map(card).join('')+
@@ -124,15 +129,27 @@ function render(){ensureSamples();lang=detectLang();
  '<pre style="white-space:pre-wrap;word-break:break-word">'+
  esc(D.shareText(store.changes,{demo:isDemo(),lang,now}))+'</pre>'+
  '<div class="row"><button type="button" id="cgShare">'+t('مشاركة ملف Word — التقرير','Share Word file — report')+'</button>'+
- '<button type="button" class="alt" id="cgCsv">'+t('تنزيل CSV','Download CSV')+'</button></div></div>';
+ '<button type="button" class="alt" id="cgXlsx">'+t('تنزيل Excel ‏(.xlsx)','Download Excel (.xlsx)')+'</button></div></div>';
  $('cgBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();
- $('cgAdd').onclick=()=>{if(!D.canSave(own().length,!isDemo())){
-   $('cgMsg').textContent=t('وصلت لحد النسخة التجريبية (10 تغييرات).','Demo limit reached (10 changes).');return;}
-  const r=D.createChange({title:$('cgTitle').value,site:$('cgSite').value,
+ if($('cgCancelEdit'))$('cgCancelEdit').onclick=()=>{editingUid=null;render();};
+ document.querySelectorAll('[data-cgedit]').forEach(btn=>btn.onclick=()=>{
+  if(store.changes.some(c=>c.uid===btn.dataset.cgedit)){editingUid=btn.dataset.cgedit;render();}});
+ $('cgAdd').onclick=()=>{const vals={title:$('cgTitle').value,site:$('cgSite').value,
    type:$('cgType').value,requestedBy:$('cgReq').value,
-   isTemporary:$('cgTemp').checked,isEmergency:$('cgEmerg').checked},today());
+   isTemporary:$('cgTemp').checked,isEmergency:$('cgEmerg').checked};
+  const r=D.createChange(vals,today());
   if(!r.ok){$('cgMsg').textContent=t('التسجيل يحتاج التغيير والموقع والنوع على الأقل.',
    'Registration needs at least the change, site and type.');return;}
+  if(editingUid){const i=store.changes.findIndex(c=>c.uid===editingUid);
+   if(i<0){editingUid=null;render();return;}
+   const old=store.changes[i],wasDecided=['approved','completed','rejected'].indexOf(old.status)>=0;
+   const next=Object.assign({},old,vals,{uid:old.uid,createdAt:old.createdAt,sample:old.sample});
+   if(wasDecided){next.status=old.whatChanged?'assessed':'unassessed';next.revisedAt=today();
+    next.approverName='';next.approverSignature='';next.approvedAt='';next.rejectReason='';
+    next.verifierName='';next.completedAt='';next.implementationPhotoRef='';}
+   store.changes[i]=next;editingUid=null;save();render();return;}
+  if(!D.canSave(own().length,!isDemo())){
+   $('cgMsg').textContent=t('وصلت لحد النسخة التجريبية (10 تغييرات).','Demo limit reached (10 changes).');return;}
   r.change.uid='CG-'+Date.now().toString(36).toUpperCase();
   store.changes.unshift(r.change);save();render();};
  document.querySelectorAll('[data-cgassess]').forEach(btn=>btn.onclick=()=>{
@@ -177,8 +194,8 @@ function render(){ensureSamples();lang=detectLang();
   store.changes[i]=r.change;save();render();});
  $('cgShare').onclick=()=>share(D.shareText(store.changes,{demo:isDemo(),lang}));
  if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('cgShare'),()=>D.shareText(store.changes,{demo:isDemo(),lang}),lang,'change-gate');
- $('cgCsv').onclick=()=>download('hseye-change-gate.csv',
-  D.csv(store.changes,{demo:isDemo(),lang}));
+ $('cgXlsx').onclick=()=>download('hseye-change-gate.xlsx',
+  D.tableText(store.changes,{demo:isDemo(),lang}));
  window.scrollTo({top:0});}
 function mountHome(el){if(!el)return;ensureSamples();lang=detectLang();
  const b=D.dashboard(store.changes,new Date().toISOString());

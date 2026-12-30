@@ -9,6 +9,9 @@ const t=(a,e)=>lang==='en'?e:a;
 function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
 function isDemo(){try{return['basic','pro','consultant'].indexOf(window.HSEyeCurrentTier?window.HSEyeCurrentTier():'demo')<0;}catch(e){return true;}}
 if(!store.pool){store.pool=W.SAMPLE_POOL.slice();save();}
+let editWel=null,welUidFixed=false;
+store.pool.forEach((e,i)=>{if(e&&!e.sample&&!e.uid){e.uid='WL-LEGACY-'+i+'-'+(e.date||'');welUidFixed=true;}});
+if(welUidFixed)save();
 const own=()=>store.pool.filter(e=>!e.sample);
 const demoNote=()=>isDemo()?'<p class="note">'+t('نسخة تجريبية: التقارير مختومة وإضافة مجهّلة حتى 10 مشاركات خاصة. العينة الافتراضية 12 مشاركًا مجهّلًا للمراجعة.','Demo: stamped reports, up to 10 own anonymous entries. A 12-person anonymous sample is included for review.')+'</p>':'';
 let lastScore=null;
@@ -36,7 +39,14 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<div class="row"><button type="button" id="welScore">'+t('شوف نتيجتي ليّ وحدي','See my result, only for me')+'</button></div>'+
  '<div id="welPersonal"></div>'+
  '<label><input type="checkbox" id="welConsent"> '+t('أوافق أضيف نتيجتي مجهّلة (نسب المحاور والتاريخ بس، بلا اسم) لمتوسطات المجموعة','I agree to add my result anonymously (axis percentages and date only, no name) to group averages')+'</label>'+
- '<div class="row"><button type="button" class="alt" id="welAddAnon">'+t('إضافة مجهّلة للمجموعة','Add anonymously to group')+'</button></div><p class="note" id="welMsg"></p>'+
+ '<div class="row"><button type="button" class="alt" id="welAddAnon">'+t(editWel?'حفظ تعديل المشاركة المجهّلة':'إضافة مجهّلة للمجموعة',editWel?'Save edited anonymous entry':'Add anonymously to group')+'</button>'+(editWel?'<button type="button" class="alt" id="welCancelEdit">'+t('إلغاء التعديل','Cancel edit')+'</button>':'')+'</div><p class="note" id="welMsg"></p>'+
+ '<h3>'+t('مشاركاتي المجهّلة المحفوظة','My saved anonymous entries')+' ('+own().length+')</h3>'+
+ (own().length?own().map(e=>'<div class="rec-card"><p><strong>'+esc(e.date||'')+'</strong> <span class="meta">'+
+   t('الإجمالي ','Overall ')+esc(e.overall)+'% · '+
+   W.AXES.map(x=>esc(lang==='en'?x.en:x.ar)+' '+esc((e.axes||{})[x.id])+'%').join(' · ')+'</span></p>'+
+   '<div class="row"><button type="button" class="small alt" data-editwel="'+esc(e.uid)+'">'+t('تعديل','Edit')+'</button>'+
+   '<button type="button" class="small danger2" data-delwel="'+esc(e.uid)+'">'+t('حذف','Delete')+'</button></div></div>').join('')
+  :'<p class="note">'+t('لا مشاركات مجهّلة خاصة بعد — العينة الافتراضية لا تُعدّل ولا تُحذف.','No own anonymous entries yet — the sample cannot be edited or deleted.')+'</p>')+
  '<h3>'+t('لوحة الإدارة المجهّلة','Anonymized management view')+'</h3>'+
  (agg.ok?'<p><strong>'+(agg.level==='green'?'🟢':agg.level==='amber'?'🟠':'🔴')+' '+
    t('إجمالي المجموعة ','Group overall ')+agg.overall+'%</strong> <span class="meta">('+
@@ -52,7 +62,7 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  '<h3>'+t('خطة تحسين 30 يومًا','30-day improvement plan')+'</h3>'+
  W.plan30(agg,ready).map(x=>'<p class="meta">• '+esc(lang==='en'?x.en:x.ar)+' — '+esc(lang==='en'?x.ownerEn:x.ownerAr)+' · '+t('يوم ','day ')+x.dueDay+'</p>').join('')+
  '<div class="row"><button type="button" id="welShare">'+t('مشاركة ملف Word — التقرير الجماعي','Share Word file — group report')+'</button>'+
- '<button type="button" class="alt" id="welCsv">'+t('تنزيل Excel (CSV) جماعي','Download group Excel (CSV)')+'</button>'+
+ '<button type="button" class="alt" id="welXlsx">'+t('تنزيل Excel جماعي ‏(.xlsx)','Download group Excel (.xlsx)')+'</button>'+
  '<button type="button" class="alt" id="welPrint">'+t('طباعة / حفظ PDF','Print / save PDF')+'</button></div></div>';
  $('welBack').onclick=()=>window.HSEyeModulesUI&&window.HSEyeModulesUI.renderHome();
  $('welScore').onclick=()=>{
@@ -68,17 +78,29 @@ function render(){lang=localStorage.getItem('safety-inspection-lang')==='en'?'en
  $('welAddAnon').onclick=()=>{
   if(!lastScore||!lastScore.ok){$('welMsg').textContent=t('احسب نتيجتك الأول.','Score your survey first.');return;}
   if(!$('welConsent').checked){$('welMsg').textContent=t('لازم موافقتك الصريحة على الإضافة المجهّلة.','Your explicit consent is required for the anonymous entry.');return;}
-  if(!W.canSave(own().length,!isDemo())){$('welMsg').textContent=t('وصلت لحد النسخة التجريبية (10 مشاركات).','Demo limit reached (10 entries).');return;}
+  if(!editWel&&!W.canSave(own().length,!isDemo())){$('welMsg').textContent=t('وصلت لحد النسخة التجريبية (10 مشاركات).','Demo limit reached (10 entries).');return;}
   const e=W.anonymousEntry(lastScore,new Date().toISOString());
-  store.pool.push(e);save();lastScore=null;render();};
+  if(editWel){const old=store.pool.find(x=>x.uid===editWel);
+   if(!old||old.sample){editWel=null;lastScore=null;render();return;}
+   store.pool=store.pool.map(x=>x.uid===editWel?Object.assign({},x,e,{uid:x.uid}):x);editWel=null;}
+  else{e.uid='WL-'+Date.now().toString(36).toUpperCase();store.pool.push(e);}
+  save();lastScore=null;render();};
+ const welCancel=$('welCancelEdit');if(welCancel)welCancel.onclick=()=>{editWel=null;render();};
+ document.querySelectorAll('[data-editwel]').forEach(b=>b.onclick=()=>{const e=store.pool.find(x=>x.uid===b.dataset.editwel);
+  if(!e||e.sample)return;editWel=e.uid;render();
+  $('welMsg').textContent=t('بتعدّل مشاركة مجهّلة محفوظة: جاوب الأسئلة الـ12 من جديد، احسب نتيجتك، وافق، ثم احفظ التعديل — نفس المشاركة بلا تكرار.',
+   'Editing a saved anonymous entry: answer the 12 questions again, score, consent, then save the edit — same entry, no duplicate.');
+  const f=$('wel_q0');if(f&&f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'center'});});
+ document.querySelectorAll('[data-delwel]').forEach(b=>b.onclick=()=>{if(editWel===b.dataset.delwel)editWel=null;
+  store.pool=store.pool.filter(e=>e.uid!==b.dataset.delwel);save();render();});
  $('welReadySave').onclick=()=>{W.READINESS.forEach(r=>store.ready[r.id]=$('wel_r_'+r.id).checked);save();render();};
  $('welBaseline').onclick=()=>{const a=W.aggregate(store.pool);
   if(a.ok){store.baseline=a;save();render();}};
  $('welShare').onclick=()=>share(groupRep());
  if(window.HSEyeIntlForms&&window.HSEyeIntlForms.mountActions)window.HSEyeIntlForms.mountActions($('welShare'),()=>groupRep(),lang,'wellness');
- $('welCsv').onclick=()=>{const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([W.csv(store.pool,W.readinessScore(store.ready),lang)],{type:'text/csv;charset=utf-8'}));
-  a.download='hseye-wellness-group.csv';a.click();};
+ $('welXlsx').onclick=()=>{const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([window.HSEyeExcel.workbookFromDelimited(W.tableText(store.pool,W.readinessScore(store.ready),lang),lang==='en'?'Wellness group':'مجموعة العافية',lang!=='en')],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download='hseye-wellness-group.xlsx';a.click();};
  $('welPrint').onclick=()=>printReport(groupRep());
  window.scrollTo({top:0});}
 function mountHome(el){if(!el)return;lang=localStorage.getItem('safety-inspection-lang')==='en'?'en':'ar';

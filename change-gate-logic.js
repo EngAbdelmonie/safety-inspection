@@ -167,20 +167,20 @@ function dashboard(changes,now){
   open:open.length};
 }
 function canSave(ownCount,paid){return paid||ownCount<DEMO_LIMIT;}
-function csvCell(v){const x=String(v==null?'':v);return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;}
-function csv(changes,opts){
+function tableCell(v){const x=String(v==null?'':v);return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;}
+function tableText(changes,opts){
  opts=opts||{};const en=opts.lang==='en';
  const head=en?['Change','Site','Type','Status','What changed','Who is affected','Impact zone','Worst case','Alternative control','Control verifier','Temporary expiry','Approver','Emergency procedure','Simulation','Hazard goes where','Who stands there','Created','Approved','Completed']
   :['التغيير','الموقع','النوع','الحالة','ما الذي تغير','من يتأثر','منطقة الأثر','أسوأ سيناريو','الضابط البديل','متحقق الضابط','انتهاء المؤقت','المسؤول المعتمد','إجراء طوارئ','المحاكاة','أين يذهب الخطر','من يقف هناك','سجل','اعتمد','اكتمل'];
  const rows=[head.join(',')];
- if(opts.demo)rows.push(csvCell(en?DEMO_STAMP_EN:DEMO_STAMP_AR));
+ if(opts.demo)rows.push(tableCell(en?DEMO_STAMP_EN:DEMO_STAMP_AR));
  changes.forEach(c=>{const ty=typeOf(c.type),st=statusOf(c.status);
   rows.push([c.title,c.site,ty?(en?ty.en:ty.ar):c.type,en?st.en:st.ar,
    c.whatChanged||'',c.whoAffected||'',c.impactZone||'',c.worstCase||'',
    c.alternativeControl||'',c.controlVerifier||'',c.temporaryExpiry||'',
    c.approverName||'',isEmergency(c)?(en?'Yes':'نعم'):(en?'No':'لا'),
    c.simulationRef||'',c.hazardGoesWhere||'',c.whoStandsThere||'',
-   c.createdAt||'',c.approvedAt||'',c.completedAt||''].map(csvCell).join(','));});
+   c.createdAt||'',c.approvedAt||'',c.completedAt||''].map(tableCell).join(','));});
  return rows.join('\n');
 }
 function shareText(changes,opts){
@@ -233,5 +233,5 @@ return{DEMO_LIMIT,DEMO_STAMP_AR,DEMO_STAMP_EN,TYPES,STATUSES,LEVELS,
  typeOf,statusOf,levelOf,isTemporary,isEmergency,createChange,
  assessmentMissing,assessChange,simulationMissing,approveChange,
  rejectChange,expiredTemporary,expiryOverdueDays,escalation,
- completeChange,dashboard,canSave,csv,shareText,sample};
+ completeChange,dashboard,canSave,tableText,shareText,sample};
 });

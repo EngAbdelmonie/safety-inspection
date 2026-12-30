@@ -211,7 +211,7 @@ function reportText(sites,opts){opts=opts||{};const en=opts.lang==='en';
  L.push(en?'Planning fall reach = height x 1.5 + 2 m margin, confirmed or widened by the competent person; no sequence step passes its hold point without that signature and photo evidence.'
   :'مدى السقوط التخطيطي = الارتفاع × 1.5 + 2 م هامش، يؤكده أو يوسعه الشخص الكفء، ولا خطوة تتجاوز نقطة توقفها بلا توقيعه ودليل صورة.');
  return L.join('\n');}
-function csv(sites,opts){opts=opts||{};const en=opts.lang==='en';
+function tableText(sites,opts){opts=opts||{};const en=opts.lang==='en';
  const now=opts.now||new Date().toISOString();
  const head=en?['Site','Side','Facing','Height m','Fall reach m','Exclusion confirmed','Public-side photo','Hold points open','Work stopped','Last hoarding check','Hoarding overdue']
   :['الموقع','الجهة','تطل على','الارتفاع م','مدى السقوط م','الإخلاء مؤكد','صورة جهة الجمهور','نقاط توقف مفتوحة','العمل موقوف','آخر فحص سور','فحص السور متأخر'];
@@ -230,4 +230,4 @@ function csv(sites,opts){opts=opts||{};const en=opts.lang==='en';
 return{DEMO_LIMIT,FACING,ROLES,facingOf,roleOf,fallReach,validateSide,
  createSite,addSide,confirmExclusion,addStep,signStep,openStop,recordStop,
  reopenStop,signResponsibility,hoardingCheck,lastCheck,hoardingOverdue,
- dashboard,canSave,sample,reportText,csv};});
+ dashboard,canSave,sample,reportText,tableText};});

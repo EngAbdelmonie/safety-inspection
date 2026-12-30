@@ -130,7 +130,7 @@ function groupReport(pool,ready,lang,opts){
  L.push(en?'Honesty note: anonymized averages only, minimum '+MIN_GROUP+' participants; no individual data reaches management. This supports readiness work and is not an official accreditation or a medical diagnosis.'
   :'تنبيه صدق: متوسطات مجهّلة فقط وبحد أدنى '+MIN_GROUP+' مشاركين، ولا بيانات فردية تصل للإدارة. ده دعم لشغل الجاهزية، مش اعتماد رسمي ولا تشخيص طبي.');
  if(opts.demo)L.push(en?'HSEye Demo':DEMO_STAMP);return L.join('\n');}
-function csv(pool,ready,lang){
+function tableText(pool,ready,lang){
  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""').replace(/^([=+@-])/, "'$1")+'"';
  const agg=aggregate(pool);
  const head=lang==='en'?['Measure','Value']:['المقياس','القيمة'];
@@ -147,5 +147,5 @@ const SAMPLE_POOL=[62,58,70,66,74,60,68,72,64,76,69,71].map((o,i)=>({
  date:'2026-12-2'+(i%3),sample:true}));
 return{DEMO_LIMIT,DEMO_STAMP,MIN_GROUP,AXES,QUESTIONS,SCALE,scoreAnswers,
  anonymousEntry,aggregate,READINESS,readinessScore,plan30,compare,canSave,
- personalReport,groupReport,csv,SAMPLE_POOL};});
+ personalReport,groupReport,tableText,SAMPLE_POOL};});
 

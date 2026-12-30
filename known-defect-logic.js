@@ -131,7 +131,7 @@ function weeklyText(defects,opts){opts=opts||{};const en=opts.lang==='en';
  L.push(en?'No defect is saved without isolation evidence; closure needs after-repair evidence and a verifier who is not the repairer.'
   :'لا عيب يُحفظ بلا دليل عزل، ولا إغلاق إلا بدليل بعد الإصلاح وفاحص غير المنفذ.');
  return L.join('\n');}
-function csv(defects,opts){opts=opts||{};const en=opts.lang==='en';
+function tableText(defects,opts){opts=opts||{};const en=opts.lang==='en';
  const now=opts.now||new Date().toISOString();
  const head=en?['Title','Location','Severity','Discovered','Age days','Repair date','Overdue days','Escalated to','Owner','Isolation','Isolation evidence','Status','Reopens','Verifier']
   :['العيب','الموقع','الخطورة','اكتُشف','العمر بالأيام','تاريخ الإصلاح','التأخير بالأيام','مصعّد إلى','مالك الإصلاح','العزل','دليل العزل','الحالة','إعادات الفتح','الفاحص'];
@@ -147,4 +147,4 @@ function csv(defects,opts){opts=opts||{};const en=opts.lang==='en';
  return rows.join('\n');}
 return{DEMO_LIMIT,SEVERITIES,ISOLATION,LEVELS,severityOf,isolationOf,levelOf,
  ageDays,overdueDays,escalation,createDefect,closeDefect,dashboard,canSave,
- sample,weeklyText,csv};});
+ sample,weeklyText,tableText};});

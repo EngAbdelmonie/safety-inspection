@@ -22,14 +22,15 @@ ok(wrongRejected,'wrong password rejected');
 const corrupt=new Uint8Array(cipher);corrupt[0]^=1;let corruptRejected=false;
 try{await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:enc.encode(P.BACKUP_FORMAT+':1')},await key('correct horse',salt),corrupt);}catch(e){corruptRejected=true;}
 ok(corruptRejected,'corrupt ciphertext rejected');
-/* CSV */
-const csv=P.csvActions('description,owner,due,severity,status\n"=HYPERLINK(x)","Lead, A",2026-12-30,high,open\n"Second",B,2026-12-31,low,closed\n',[],{now:Date.UTC(2026,11,27)});
-ok(csv.ok&&csv.actions.length===2,'CSV quoted import parses');
-ok(csv.actions[0].description.startsWith('=HYPERLINK'),'CSV formula kept as inert text data');
-ok(P.csvActions('description,due\nX,not-a-date\n',[]).errors.length===1,'CSV bad date rejected in preview');
-const dup=P.csvActions('description,owner,due\nSame,A,2026-12-30\n',csv.actions.map(a=>({...a,description:'Same',owner:'A',dueAt:'2026-12-30T23:59:59.000Z'})));
-ok(dup.duplicates===1&&dup.actions.length===0,'CSV duplicate skipped');
-ok(P.csvTemplate('en').startsWith('description,'),'EN CSV template');
+/* Excel */
+const table=P.tableActions([['description','owner','due','severity','status'],['=HYPERLINK(x)','Lead, A','2026-12-30','high','open'],['Second','B',46387,'low','closed']],[],{now:Date.UTC(2026,11,27)});
+ok(table.ok&&table.actions.length===2,'Excel rows import parses');
+ok(table.actions[0].description.startsWith('=HYPERLINK'),'Excel formula kept as inert text data');
+ok(P.tableActions([['description','due'],['X','not-a-date']],[]).errors.length===1,'Excel bad date rejected in preview');
+const dup=P.tableActions([['description','owner','due'],['Same','A','2026-12-30']],table.actions.map(a=>({...a,description:'Same',owner:'A',dueAt:'2026-12-30T23:59:59.000Z'})));
+ok(dup.duplicates===1&&dup.actions.length===0,'Excel duplicate skipped');
+ok(P.templateRows('en')[0][0]==='description'&&P.templateRows('ar')[0][0]==='الوصف','Excel template rows AR/EN');
+ok(table.actions[1].dueAt.startsWith('2026-12-31'),'Excel date serial converted');
 /* reminders + WhatsApp */
 const stores={inspection:{site:'Site',inspector:'Eng',records:[
  {description:'Overdue action',owner:'A',dueAt:'2026-12-26T23:59:59Z',status:'open'},

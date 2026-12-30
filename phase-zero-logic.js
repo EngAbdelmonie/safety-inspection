@@ -1,5 +1,5 @@
 /* HSEye Phase Zero — pure logic (owner-approved 2026-12-27, QC-2026-2140).
-   Local continuity only: encrypted backup validation, safe CSV import,
+   Local continuity only: encrypted backup validation, safe Excel (.xlsx) action import,
    local reminders, manual WhatsApp share, licence register, registered-only
    referral, complete Excel inventory and weekly management pack.
    No server, account, push service or automatic external notification. */
@@ -49,43 +49,32 @@ function validatePayload(p){
  if(m.blobCount!==blobs)return{ok:false,error:'manifest-blobs'};
  return{ok:true,localKeys:Object.keys(p.localStorage).length,blobCount:blobs};
 }
-/* CSV parser: quoted cells, CRLF, BOM. Imported text is data only. */
-function parseCsv(text){
- text=String(text==null?'':text).replace(/^\ufeff/,'');
- const rows=[];let row=[],cell='',q=false;
- for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];
-  if(q){if(c==='"'&&n==='"'){cell+='"';i++;}else if(c==='"')q=false;else cell+=c;}
-  else if(c==='"'&&cell==='')q=true;
-  else if(c===','){row.push(cell);cell='';}
-  else if(c==='\n'||c==='\r'){if(c==='\r'&&n==='\n')i++;row.push(cell);cell='';if(row.some(v=>String(v).trim()!==''))rows.push(row);row=[];}
-  else cell+=c;
- }
- row.push(cell);if(row.some(v=>String(v).trim()!==''))rows.push(row);
- return rows;
-}
-const CSV_HEADERS={description:['description','desc','action','الوصف','الإجراء','الاجراء'],owner:['owner','responsible','المسؤول','المسئول'],due:['due','due date','deadline','الموعد','تاريخ الإغلاق','تاريخ الاغلاق'],severity:['severity','priority','الخطورة','الأولوية','الاولويه'],status:['status','الحالة','الحاله']};
-function csvActions(text,existing,opts){
- opts=opts||{};const rows=parseCsv(text);const errors=[],out=[];
+/* Excel (.xlsx) action import: rows come from the first worksheet.
+   Imported text is data only, never a formula or code. */
+const TABLE_HEADERS={description:['description','desc','action','الوصف','الإجراء','الاجراء'],owner:['owner','responsible','المسؤول','المسئول'],due:['due','due date','deadline','الموعد','تاريخ الإغلاق','تاريخ الاغلاق'],severity:['severity','priority','الخطورة','الأولوية','الاولويه'],status:['status','الحالة','الحاله']};
+function tableActions(rowsIn,existing,opts){
+ opts=opts||{};const rows=(Array.isArray(rowsIn)?rowsIn:[]).filter(r=>Array.isArray(r)&&r.some(v=>String(v==null?'':v).trim()!==''));const errors=[],out=[];
  if(rows.length<2)return{ok:false,errors:['empty'],actions:[]};
  const head=rows[0].map(h=>String(h).trim().toLowerCase());const idx={};
- for(const field of Object.keys(CSV_HEADERS))idx[field]=head.findIndex(h=>CSV_HEADERS[field].indexOf(h)>=0);
+ for(const field of Object.keys(TABLE_HEADERS))idx[field]=head.findIndex(h=>TABLE_HEADERS[field].indexOf(h)>=0);
  if(idx.description<0)return{ok:false,errors:['missing-description'],actions:[]};
  if(rows.length-1>1000)return{ok:false,errors:['too-many'],actions:[]};
- const seen=new Set((existing||[]).map(r=>actionFingerprint(r)));
+ const seen=new Set((Array.isArray(existing)?existing:[]).map(r=>actionFingerprint(r)));
  let duplicates=0;
  rows.slice(1).forEach((r,i)=>{
   const get=f=>idx[f]>=0?String(r[idx[f]]==null?'':r[idx[f]]).trim():'';
   const description=get('description').slice(0,1000);
   if(!description){errors.push('row '+(i+2)+': description');return;}
   let due=get('due');let dueAt=null;
+  if(/^\d+(\.\d+)?$/.test(due)&&Number(due)>20000&&Number(due)<80000)due=new Date(Math.round((Number(due)-25569)*86400000)).toISOString().slice(0,10); /* Excel date serial */
   if(due){const d=new Date(/^\d{4}-\d{2}-\d{2}$/.test(due)?due+'T23:59:59':due);
    if(isNaN(d.getTime())){errors.push('row '+(i+2)+': due');return;}dueAt=d.toISOString();}
   const sevRaw=get('severity').toLowerCase();
   const severity=/high|عال/.test(sevRaw)?'عالية':/low|منخفض/.test(sevRaw)?'منخفضة':'متوسطة';
   const closed=/closed|done|مغلق|منجز/.test(get('status').toLowerCase());
-  const rec={id:'rec-csv-'+(opts.now||Date.now())+'-'+i,kind:'observation',type:'ملاحظة',description,
+  const rec={id:'rec-xlsx-'+(opts.now||Date.now())+'-'+i,kind:'observation',type:'ملاحظة',description,
    severity,itemKey:null,itemText:null,itemTextEn:null,category:null,categoryEn:null,
-   owner:get('owner').slice(0,200),frameId:null,frameHash:null,source:'csv-import',
+   owner:get('owner').slice(0,200),frameId:null,frameHash:null,source:'excel-import',
    createdAt:new Date(opts.now||Date.now()).toISOString(),dueAt,status:closed?'مغلقة':'مفتوحة',
    escalated:false,closedAt:closed?new Date(opts.now||Date.now()).toISOString():null,afterFrameId:null,afterFrameHash:null};
   const fp=actionFingerprint(rec);
@@ -95,9 +84,9 @@ function csvActions(text,existing,opts){
  return{ok:errors.length===0,errors,actions:out,duplicates,totalRows:rows.length-1};
 }
 function actionFingerprint(r){return [r&&r.description,r&&r.owner,r&&r.dueAt?String(r.dueAt).slice(0,10):''].map(v=>String(v||'').trim().toLowerCase()).join('|');}
-function csvTemplate(lang){return lang==='en'
- ?'description,owner,due,severity,status\n"Replace damaged cable guard","Maintenance lead",2026-12-30,high,open\n'
- :'الوصف,المسؤول,الموعد,الخطورة,الحالة\n"استبدال واقي كابل تالف","مسؤول الصيانة",2026-12-30,عالية,مفتوحة\n';}
+function templateRows(lang){return lang==='en'
+ ?[['description','owner','due','severity','status'],['Replace damaged cable guard','Maintenance lead','2026-12-30','high','open']]
+ :[['الوصف','المسؤول','الموعد','الخطورة','الحالة'],['استبدال واقي كابل تالف','مسؤول الصيانة','2026-12-30','عالية','مفتوحة']];}
 /* Reminders from dated open work. Closed/done rows never remind. */
 function collectReminders(stores,now,lang){ const en=lang==='en';
  const t=now?new Date(now).getTime():Date.now();const out=[];
@@ -219,7 +208,7 @@ function weeklyText(stores,lang,now){
  return L.join('\n');
 }
 return{BACKUP_FORMAT,BACKUP_VERSION,EXCLUDED_KEYS,DEVICE_LIMITS,normalizeTier,REGISTERED_REFERRALS,STORE_INVENTORY,
- isAppKey,backupKeys,validateEnvelope,validatePayload,parseCsv,csvActions,csvTemplate,actionFingerprint,
+ isAppKey,backupKeys,validateEnvelope,validatePayload,tableActions,templateRows,actionFingerprint,
  collectReminders,reminderText,whatsappShareUrl,cleanReferral,referralState,licenceRegisterState,
  addLicenceDevice,inventoryRows,weeklySummary,weeklyText};
 });

@@ -30,9 +30,9 @@ ok('small hours warning',C.rates({manHours:50000,recordable:1,lti:0,restricted:0
 ok('zero hours blocked',!C.rates({manHours:0,recordable:0,lti:0,restricted:0,lostDays:0}).ok);
 ok('lti>recordable blocked',!C.rates({manHours:1000,recordable:1,lti:2,restricted:0,lostDays:0}).ok);
 ok('demo limit',C.canSave(9,false)&&!C.canSave(10,false)&&C.canSave(99,true));
-const csvEn=C.csv(C.SAMPLE,'en');
-ok('csv en zero arabic',!/[\u0600-\u06FF]/.test(csvEn));
-ok('csv injection guard',C.csv([Object.assign({},base,{title:'=cmd'})],'en').includes("'=cmd"));
+const tableEn=C.tableText(C.SAMPLE,'en');
+ok('table en zero arabic',!/[\u0600-\u06FF]/.test(tableEn));
+ok('table injection guard',C.tableText([Object.assign({},base,{title:'=cmd'})],'en').includes("'=cmd"));
 ok('report demo stamp',C.reportText(C.SAMPLE,{demo:true,lang:'en',today:'2026-12-26'}).includes('HSEye Demo'));
 ok('report en title',C.reportText(C.SAMPLE,{lang:'en',today:'2026-12-26'}).includes('Incomplete edge guardrails'));
 console.log(`capa-board ${pass}/${pass+fail}`);process.exit(fail?1:0);

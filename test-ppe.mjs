@@ -25,6 +25,6 @@ const ar=P.reportText(P.SAMPLE,{demo:true,lang:'ar'});
 ok(ar.includes('مرفوض')&&ar.includes('نسخة تجريبية')&&ar.includes('آخر وسيلة'),'ar report stamped honest');
 const en=P.reportText(P.SAMPLE,{demo:true,lang:'en'});
 ok(en.includes('REJECT')&&en.includes('HSEye Demo')&&!/[\u0600-\u06FF]/.test(en),'en report no Arabic');
-ok(P.csv(P.SAMPLE,'en').includes('Sample person')&&!P.csv(P.SAMPLE,'en').includes('افتراضي'),'csv en sample');
+ok(P.tableText(P.SAMPLE,'en').includes('Sample person')&&!P.tableText(P.SAMPLE,'en').includes('افتراضي'),'table en sample');
 ok(Object.keys(P.SHOE).length>=16,'shoe categories coverage');
 console.log(`PPE ${pass}/${pass+fail}`);process.exit(fail?1:0);
