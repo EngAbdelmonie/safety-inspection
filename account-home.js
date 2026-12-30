@@ -34,6 +34,7 @@
     return st;
   }
   function session() { return read(LS_SESSION); }
+  var lastIssued = null, issuedList = null;
   async function post(path, payload) {
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
@@ -104,6 +105,32 @@
       '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + (st.closurePct == null ? '—' : st.closurePct + '%') + '</div><div class="lbl">' + t('نسبة الإغلاق', 'Closure rate') + '</div></button>' +
       '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + st.total + '</div><div class="lbl">' + t('إجمالي السجلات', 'Total records') + '</div></button>' +
       '</div></div>';
+    /* Owner-only internal issuer (owner order 2026-12-30): the button
+       inside his own permanent account creates client activation codes.
+       Shown only with a permanent licence; the server re-checks owner
+       identity (session or signed permanent lease) on every issue. */
+    var issuerHtml = lic && lic.permanent
+      ? '<div class="card" id="ahIssuerCard"><h2>' + t('إنشاء أرقام تفعيل للعملاء — للمالك فقط', 'Create client activation codes — owner only') + '</h2>' +
+        '<p class="note">' + t('اكتب اسم العميل واختار النوع واضغط الزر، يطلع لك رقم تفعيل خاص بيه تبعته له. المدة تبدأ من أول تفعيل عنده، وكل رقم لشخص واحد بس.', 'Write the client name, choose the type and press the button to get his personal activation code to send him. Duration starts at his first activation; each code is for one person only.') + '</p>' +
+        '<label>' + t('اسم العميل أو المدرب', 'Client or trainer name') + '</label><input id="ahClientName" type="text" autocomplete="off">' +
+        '<label>' + t('بريد العميل (اختياري — لو كتبته الرقم ما يشتغلش إلا بحسابه)', 'Client email (optional — if written, the code works only with his account)') + '</label><input id="ahClientEmail" type="email" autocomplete="off" dir="ltr">' +
+        '<label>' + t('النوع', 'Type') + '</label><select id="ahClientKind">' +
+        '<option value="trial">' + t('تجربة مدرب — احترافي شهر واحد، جهاز واحد', 'Trainer trial — Professional one month, one device') + '</option>' +
+        '<option value="basic">' + t('أساسي — سنة، جهازان لنفس الشخص', 'Basic — one year, two devices, same person') + '</option>' +
+        '<option value="pro">' + t('احترافي — سنة، 3 أجهزة لنفس الشخص', 'Professional — one year, 3 devices, same person') + '</option></select>' +
+        '<div class="row"><button type="button" id="ahIssueCode">' + t('إنشاء رقم تفعيل للعميل', 'Create client activation code') + '</button>' +
+        '<button type="button" class="small alt" id="ahListCodes">' + t('الأرقام اللي عملتها', 'Codes I created') + '</button></div>' +
+        (lastIssued ? '<label>' + t('الرقم الجديد — انسخه وابعه للعميل', 'New code — copy and send it to the client') + '</label>' +
+          '<textarea id="ahIssuedCode" readonly dir="ltr" rows="3" style="overflow-wrap:anywhere;word-break:break-all">' + esc(lastIssued.code) + '</textarea>' +
+          '<div class="row"><button type="button" class="small" id="ahCopyCode">' + t('نسخ الرقم', 'Copy code') + '</button></div>' : '') +
+        (issuedList ? '<div id="ahIssuedList">' + (issuedList.length ? issuedList.map(function (c) {
+            return '<p style="overflow-wrap:anywhere;word-break:break-word"><strong>' + esc(c.clientName || c.serial) + '</strong> — ' +
+              esc(c.kind) + ' — ' + c.durationDays + ' ' + t('يوم', 'days') + ' — ' +
+              (c.revoked ? t('موقوف', 'revoked') : c.activated ? t('اتفعّل، ينتهي ', 'activated, expires ') + esc(String(c.expiresAt || '').slice(0, 10)) : t('لسه ما اتفعّلش', 'not activated yet')) +
+              '<br><span dir="ltr" style="overflow-wrap:anywhere;word-break:break-all">' + esc(c.code) + '</span></p>';
+          }).join('') : '<p class="note">' + t('ما عملتش أرقام بعد.', 'No codes created yet.') + '</p>') + '</div>' : '') +
+        '<div class="warn" id="ahIssuerStatus" role="status"></div></div>'
+      : '';
     var alertsAccountHtml =
 '<div class="card" id="ahAlertsCard"><h2>' + t('تنبيهات الموقع والتطبيق', 'Site and app alerts') + '</h2>' + alertsHtml +
       '<div class="row"><button type="button" class="small" id="ahEnableAlerts">' + t('تفعيل تذكيرات الجهاز', 'Enable device reminders') + '</button>' +
@@ -111,7 +138,7 @@
       '<p class="note">' + t('التذكير داخل التطبيق عند فتحه، وإشعار الجهاز بموافقتك. لا إرسال تلقائي لغيرك.', 'In-app reminder on open, device notification with your consent. Nothing is sent to others automatically.') + '</p>' +
       '<div class="warn" id="ahAlertStatus" role="status"></div></div>' +
 '<div class="card" id="ahAccountCard"><h2>' + t('حسابي — البريد وكلمة السر', 'My account — email and password') + '</h2>' + accountHtml +
-      '<div class="warn" id="ahStatus" role="status"></div></div>';
+      '<div class="warn" id="ahStatus" role="status"></div></div>' + issuerHtml;
     if (dashboardHost) dashboardHost.innerHTML = dashboardHtml;
     if (host) host.innerHTML = alertsAccountHtml;
     if (dashboardHost) dashboardHost.querySelectorAll('[data-ah-go]').forEach(function (b) { b.onclick = goActions; });
@@ -157,6 +184,51 @@
     if (goCode) goCode.onclick = function () {
       var b = document.getElementById('licBtn'); if (b) b.click();
       setTimeout(function () { var c = document.getElementById('licCode'); if (c) { c.scrollIntoView({ block: 'center' }); c.focus(); } }, 150);
+    };
+    async function ownerPayload() {
+      var sess = session(), licNow = read('hseye-licence');
+      var deviceId = window.HSEyeActivation ? await window.HSEyeActivation.stableDeviceId() : '';
+      return { deviceId: deviceId, sessionToken: sess && sess.token ? sess.token : '',
+        lease: licNow && licNow.lease ? licNow.lease : '' };
+    }
+    var issueBtn = document.getElementById('ahIssueCode');
+    if (issueBtn) issueBtn.onclick = async function () {
+      var name = (document.getElementById('ahClientName') || {}).value || '';
+      var email = (document.getElementById('ahClientEmail') || {}).value || '';
+      var kind = (document.getElementById('ahClientKind') || {}).value || 'trial';
+      if (!name.trim()) { status('ahIssuerStatus', t('اكتب اسم العميل الأول عشان الرقم يتسجل باسمه.', 'Write the client name first so the code is recorded under his name.')); return; }
+      issueBtn.disabled = true;
+      status('ahIssuerStatus', t('جارٍ إنشاء الرقم…', 'Creating the code…'), true);
+      try {
+        var payload = await ownerPayload();
+        payload.kind = kind; payload.clientName = name.trim(); payload.clientEmail = email.trim();
+        var r = await post('/owner/issue-code', payload);
+        if (r.data && r.data.ok) {
+          lastIssued = r.data; issuedList = null; render();
+          status('ahIssuerStatus', t('اتعمل الرقم وسجلناه باسم العميل. انسخه وابعه له، والمدة تبدأ من أول تفعيل عنده.', 'Code created and recorded under the client name. Copy and send it; duration starts at his first activation.'), true);
+        } else {
+          issueBtn.disabled = false;
+          status('ahIssuerStatus', r.data && r.data.error === 'owner_required'
+            ? t('الزر ده للمالك بس. سجّل دخولك بحسابك الدائم الأول وبعدين جرّب.', 'This button is owner-only. Sign in with your permanent account first, then try.')
+            : errText(r.data && r.data.error));
+        }
+      } catch (e) { issueBtn.disabled = false; status('ahIssuerStatus', errText('offline')); }
+    };
+    var listBtn = document.getElementById('ahListCodes');
+    if (listBtn) listBtn.onclick = async function () {
+      listBtn.disabled = true;
+      status('ahIssuerStatus', t('جارٍ جلب الأرقام…', 'Loading codes…'), true);
+      try {
+        var r = await post('/owner/codes', await ownerPayload());
+        if (r.data && r.data.ok) { issuedList = r.data.codes || []; render(); }
+        else { listBtn.disabled = false; status('ahIssuerStatus', errText(r.data && r.data.error)); }
+      } catch (e) { listBtn.disabled = false; status('ahIssuerStatus', errText('offline')); }
+    };
+    var copyBtn = document.getElementById('ahCopyCode');
+    if (copyBtn) copyBtn.onclick = async function () {
+      var ta = document.getElementById('ahIssuedCode');
+      try { await navigator.clipboard.writeText(ta.value); status('ahIssuerStatus', t('اتنسخ الرقم.', 'Code copied.'), true); }
+      catch (e) { ta.select(); document.execCommand('copy'); status('ahIssuerStatus', t('اتنسخ الرقم.', 'Code copied.'), true); }
     };
     ['ahEmail', 'ahPass'].forEach(function (id) {
       var el = document.getElementById(id);
@@ -211,9 +283,10 @@
     window.addEventListener('storage', render);
     setInterval(function () {
       var a = document.activeElement;
-      if (a && (a.id === 'ahEmail' || a.id === 'ahPass')) return;
+      if (a && ['ahEmail', 'ahPass', 'ahClientName', 'ahClientEmail', 'ahClientKind', 'ahIssuedCode'].indexOf(a.id) >= 0) return;
       var e1 = document.getElementById('ahEmail'), e2 = document.getElementById('ahPass');
-      if ((e1 && e1.value) || (e2 && e2.value)) return;
+      var e3 = document.getElementById('ahClientName'), e4 = document.getElementById('ahClientEmail');
+      if ((e1 && e1.value) || (e2 && e2.value) || (e3 && e3.value) || (e4 && e4.value) || lastIssued || issuedList) return;
       render();
     }, 60000);
   }

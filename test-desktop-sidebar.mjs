@@ -8,11 +8,11 @@ ok(idx.includes('desktop-sidebar.js'), 'app loads sidebar');
 ok(sb.includes('@media(min-width:1024px)'), 'desktop only breakpoint');
 ok(sb.includes('position:relative') && sb.includes('ds-scroll{display:block;overflow-x:hidden;overflow-y:auto') && sb.includes("className = 'no-print collapsed'"), 'phone clear button opens vertical dropdown, no horizontal menu');
 ok(sb.includes("sales/en/") && sb.includes("sales/"), 'app links visibly to sales prices both languages');
-ok(sb.includes('padding-inline-start:284px'), 'content fills rest');
+ok(sb.includes('padding-right:284px') && sb.includes('right:0;left:auto') && sb.includes('direction:rtl'), 'approved desktop menu/icons stay on the right in latest release');
 ok(sb.includes('mod-tile') && sb.includes('dataset.doc') && sb.includes('dataset.insp'), 'harvests services fields documents');
 ok(sb.includes('history.back()') && sb.includes('history.forward()'), 'back forward');
 ok(!/face|biometric/i.test(sb), 'no face recognition');
-ok(sw.includes('v95-no-repeat-login') && sw.includes('./desktop-sidebar.js'), 'sw cache and asset');
+ok(sw.includes('v96-owner-issuer') && sw.includes('./desktop-sidebar.js'), 'sw cache and asset');
 for (const rel of ['sales/index.html', 'sales/tour/index.html', 'sales/pricing/index.html',
   'sales/en/index.html', 'sales/en/tour/index.html', 'sales/en/pricing/index.html']) {
   const s = fs.readFileSync(new URL('./' + rel, import.meta.url), 'utf8');
