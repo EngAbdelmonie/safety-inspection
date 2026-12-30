@@ -84,8 +84,6 @@
         }).join('')
       : '<p class="note">' + t('لا تنبيهات متأخرة أو مستحقة اليوم أو غدًا.', 'No overdue, today or tomorrow alerts.') + '</p>';
     host.innerHTML =
-      '<div class="card" id="ahAccountCard"><h2>' + t('حسابي — البريد وكلمة السر', 'My account — email and password') + '</h2>' + accountHtml +
-      '<div class="warn" id="ahStatus" role="status"></div></div>' +
       '<div class="card" id="ahDashboardCard"><h2>' + t('لوحة المتابعة', 'Dashboard') + '</h2>' +
       '<p class="note">' + t('حالة الموقع من بيانات هذا الجهاز الحقيقية.', 'Site status from this device\u2019s real data.') + '</p>' +
       '<h3>' + t('كروت ملخص حالة الموقع', 'Site status summary cards') + '</h3>' +
@@ -97,11 +95,13 @@
       '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + (st.closurePct == null ? '—' : st.closurePct + '%') + '</div><div class="lbl">' + t('نسبة الإغلاق', 'Closure rate') + '</div></button>' +
       '<button type="button" class="counter" data-ah-go="actions"><div class="num">' + st.total + '</div><div class="lbl">' + t('إجمالي السجلات', 'Total records') + '</div></button>' +
       '</div></div>' +
-      '<div class="card" id="ahAlertsCard"><h2>' + t('تنبيهات الموقع والتطبيق', 'Site and app alerts') + '</h2>' + alertsHtml +
+'<div class="card" id="ahAlertsCard"><h2>' + t('تنبيهات الموقع والتطبيق', 'Site and app alerts') + '</h2>' + alertsHtml +
       '<div class="row"><button type="button" class="small" id="ahEnableAlerts">' + t('تفعيل تذكيرات الجهاز', 'Enable device reminders') + '</button>' +
       '<button type="button" class="small alt" id="ahCheckAlerts">' + t('مراجعة التنبيهات الآن', 'Check alerts now') + '</button></div>' +
       '<p class="note">' + t('التذكير داخل التطبيق عند فتحه، وإشعار الجهاز بموافقتك. لا إرسال تلقائي لغيرك.', 'In-app reminder on open, device notification with your consent. Nothing is sent to others automatically.') + '</p>' +
-      '<div class="warn" id="ahAlertStatus" role="status"></div></div>';
+      '<div class="warn" id="ahAlertStatus" role="status"></div></div>' +
+'<div class="card" id="ahAccountCard"><h2>' + t('حسابي — البريد وكلمة السر', 'My account — email and password') + '</h2>' + accountHtml +
+      '<div class="warn" id="ahStatus" role="status"></div></div>';
     host.querySelectorAll('[data-ah-go]').forEach(function (b) { b.onclick = goActions; });
     var status = function (id, msg, ok) { var e = document.getElementById(id); if (e) { e.textContent = msg; e.className = 'warn show' + (ok ? ' ok' : ' err'); } };
     async function auth(path) {
@@ -168,9 +168,7 @@
     if (!overview || document.getElementById('accountHome')) return;
     var host = document.createElement('div');
     host.id = 'accountHome';
-    var journey = document.getElementById('journeyCard');
-    if (journey && journey.parentNode === overview) overview.insertBefore(host, journey);
-    else overview.insertBefore(host, overview.firstChild);
+    overview.appendChild(host);
     render();
     notify(false);
     document.addEventListener('click', function (e) {

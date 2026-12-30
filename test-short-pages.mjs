@@ -15,7 +15,7 @@ const sales = fs.readFileSync(new URL('./sales/index.html', import.meta.url), 'u
 const sw = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
 ok(idx.includes('short-pages.js'), 'app wired');
 ok(sales.includes('desktop-sidebar.css') && sales.includes('tour/index.html') && sales.includes('pricing/index.html'), 'sales six pages + desktop sidebar wired');
-ok(sw.includes('v80-no-red-overdue') && sw.includes('./short-pages.js'), 'sw cache+asset');
+ok(sw.includes('v84-account-last') && sw.includes('./short-pages.js'), 'sw cache+asset');
 const feats = fs.readFileSync(new URL('./sales/features/index.html', import.meta.url), 'utf8');
 ok(feats.includes('CAPA') && feats.length > 5000, 'features page preserved');
 const pricing = fs.readFileSync(new URL('./sales/pricing/index.html', import.meta.url), 'utf8');
@@ -27,4 +27,6 @@ ok(sp.includes('suppressTab'), 'tab reset bug fix present');
 ok(!/face|biometric/i.test(sp), 'no face recognition');
 ok(sp.includes('function sync(section)') && sp.includes('sync: sync'), 'showPanel sync API present (more-menu blank fix)');
 ok(sp.includes('flex-wrap:nowrap') && sp.includes('overflow-x:auto') && sp.includes('max-height:64px'), 'sp-index one scrollable row, never a huge list');
+ok(sp.includes("'preCameraHome', 'ctxLine'") && sp.indexOf('preCameraHome') < sp.indexOf('accountHome'), 'quick actions first, account/alerts last page');
+ok(!sp.includes("['accountHome', 'ctxLine'"), 'account never in first today page');
 console.log('short-pages tests', n + '/' + n);

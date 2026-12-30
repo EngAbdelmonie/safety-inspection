@@ -10,12 +10,12 @@
       today: 'اليوم', score: 'النتيجة', data: 'بيانات المشروع', offline: 'دون اتصال', tools: 'الأدوات', ownform: 'نموذجك',
       inspect: 'الفحص', camera: 'الكاميرا', actions: 'الإجراءات', modules: 'الأدوات والوحدات', report: 'التقرير',
       features: 'المميزات', how: 'كيف يعمل', dash: 'لوحة المتابعة', pricing: 'الأسعار', faq: 'أسئلة وأقسام', overview: 'الرئيسية',
-      aisettings: 'إعدادات الذكاء', licence: 'الترخيص', pinsettings: 'قفل PIN', dataPage: 'البيانات', saved: 'المحفوظ', stats: 'أرقام سريعة', attachments: 'المرفقات', items: 'البنود', repEntry: 'إدخال بيانات التقرير', scope: 'بنود التفتيش' },
+      aisettings: 'إعدادات الذكاء', licence: 'الترخيص', pinsettings: 'قفل PIN', dataPage: 'البيانات', saved: 'المحفوظ', stats: 'أرقام سريعة', attachments: 'المرفقات', items: 'البنود', repEntry: 'إدخال بيانات التقرير', scope: 'بنود التفتيش', quick: 'الإجراءات السريعة', accountAlerts: 'التنبيهات والحساب' },
     en: { back: 'Back', fwd: 'Forward', prev: 'Previous', next: 'Next', home: 'Home', page: 'Page', of: 'of', pages: 'Pages in this section',
       today: 'Today', score: 'Score', data: 'Project data', offline: 'Offline', tools: 'Tools', ownform: 'Your form',
       inspect: 'Inspection', camera: 'Camera', actions: 'Actions', modules: 'Tools and modules', report: 'Report',
       features: 'Features', how: 'How it works', dash: 'Dashboard', pricing: 'Pricing', faq: 'Questions and sections', overview: 'Home',
-      aisettings: 'AI settings', licence: 'Licence', pinsettings: 'PIN lock', dataPage: 'Data', saved: 'Saved', stats: 'Quick numbers', attachments: 'Attachments', items: 'Items', repEntry: 'Enter report data', scope: 'Inspection sections' }
+      aisettings: 'AI settings', licence: 'Licence', pinsettings: 'PIN lock', dataPage: 'Data', saved: 'Saved', stats: 'Quick numbers', attachments: 'Attachments', items: 'Items', repEntry: 'Enter report data', scope: 'Inspection sections', quick: 'Quick actions', accountAlerts: 'Alerts and account' }
   };
   function lang() { return (document.documentElement.lang || 'ar').indexOf('en') === 0 ? 'en' : 'ar'; }
   function t(k) { return L[lang()][k] || k; }
@@ -167,8 +167,10 @@
     if (panelName === 'report') return reportPages(panel);
     var pages = [];
     if (panelName === 'overview') {
-      var today = ['accountHome', 'ctxLine', 'journeyCard', 'attnCard'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
-      pages.push({ title: t('today'), els: today });
+      /* Owner 2026-12-30: quick actions first; alerts + account/password
+         are the very last thing on the home page, never first. */
+      var today = ['preCameraHome', 'ctxLine', 'journeyCard', 'attnCard'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+      pages.push({ title: t('quick'), els: today });
       panel.querySelectorAll(':scope > .card').forEach(function (c) {
         if (today.indexOf(c) >= 0) return;
         pages.push({ title: c.id === 'dataCard' ? t('data') : c.id === 'offlineCard' ? t('offline') : titleOf(c, t('score')), els: [c] });
@@ -176,6 +178,9 @@
       ['extrasHome', 'ownFormHome'].forEach(function (id) {
         var el = panel.querySelector('#' + id); if (el && el.children.length) pages.push({ title: id === 'extrasHome' ? t('tools') : t('ownform'), els: [el] });
       });
+      var accountHome = document.getElementById('accountHome');
+      var dash = document.getElementById('hseyeDashboard');
+      if (accountHome) pages.push({ title: t('accountAlerts'), els: [dash, accountHome].filter(Boolean) });
       return pages;
     }
     if (panelName === 'inspect') {
@@ -397,7 +402,7 @@
         if (i >= 0) { e.preventDefault(); go('inspect', i); }
       }
       var ctx = e.target.closest && e.target.closest('#ctxLine');
-      if (ctx) { setTimeout(function () { go('overview', 2); var s = document.getElementById('site'); if (s) s.focus(); }, 60); }
+      if (ctx) { setTimeout(function () { var pages = appPages('overview'); var data = document.getElementById('dataCard'); var i = pages.findIndex(function (p) { return data && p.els.indexOf(data) >= 0; }); go('overview', i >= 0 ? i : 0); var s = document.getElementById('site'); if (s) s.focus(); }, 60); }
     }, true);
   } else {
     document.querySelectorAll('header nav a[href^="#"]').forEach(function (a) {
