@@ -3,7 +3,7 @@ let pass=0,fail=0;const ok=(c,n)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL 
 const app=fs.readFileSync('account-home.js','utf8'),idx=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
 const worker=fs.readFileSync('../../safety_tool_dev/activation-server-2026-12-29/worker.js','utf8');
 ok(idx.includes('account-home.js'),'index loads account-home');
-ok(sw.includes('v104-lessons')&&sw.includes('account-home.js'),'sw v70 + asset');
+ok(sw.includes('v105-owner-button-top')&&sw.includes('account-home.js'),'sw v70 + asset');
 for(const x of ['حسابي — البريد وكلمة السر','لوحة المتابعة','كروت ملخص حالة الموقع','تنبيهات الموقع والتطبيق','تفعيل تذكيرات الجهاز','/auth/login','/auth/register'])ok(app.includes(x),'app has '+x);
 ok(app.includes('إنشاء الحساب وحده لا يفتح البرنامج الكامل'),'account alone does not open full');
 ok(app.includes('ahGoCode')&&app.includes('linkedLicences'),'account links code + devices status');
@@ -18,11 +18,11 @@ ok(idx.includes('entry-gate-v95.js')&&sw.includes('entry-gate-v95.js'),'gate loa
 for(const x of ['/auth/register','/auth/login','/auth/me','PBKDF2','email_exists','invalid_credentials'])ok(worker.includes(x),'worker has '+x);
 ok(!/password\s*[:=]\s*body\.password/.test(worker),'worker never stores raw password field');
 ok(app.indexOf('ahAlertsCard') < app.indexOf('ahAccountCard'), 'alerts then account/password very last');
-ok(app.includes("dashboardHost.id = 'dashboardHome'") && app.includes('dashboardHost.innerHTML = ownerButtonHtml + issuerHtml + dashboardHtml') && app.includes('host.innerHTML = alertsAccountHtml'), 'dashboard separate main-home host, alerts/account separate last host');
+ok(app.includes("dashboardHost.id = 'dashboardHome'") && app.includes('dashboardHtml') && app.includes('host.innerHTML = alertsAccountHtml'), 'dashboard separate main-home host, alerts/account separate last host');
 ok(app.indexOf("dashboardHost.id = 'dashboardHome'") < app.indexOf("host.id = 'accountHome'"), 'dashboard mounted on main home before last account host');
 ok(app.includes('ahIssuerCard')&&app.includes('إنشاء رقم تفعيل للعميل')&&app.includes('/owner/issue-code')&&app.includes('/owner/codes'),'owner in-app issuer button + list');
-ok(app.includes('lic && lic.permanent')&&app.includes('ownerButtonHtml + issuerHtml + dashboardHtml'),'issuer only with permanent licence, form on home under owner button');
-ok(app.includes('ahGoIssuer')&&app.includes('إنشاء أكواد تفعيل للعملاء — للمالك فقط')&&app.includes('ownerButtonHtml + issuerHtml + dashboardHtml'),'prominent owner-only issuer button on home after quick actions');
+ok(app.includes('isOwner()')&&app.includes('ownerHost.innerHTML = ownerButtonHtml + issuerHtml'),'issuer only with permanent licence, form on home under owner button');
+ok(app.includes('ahGoIssuer')&&app.includes('إنشاء أكواد تفعيل للعملاء — للمالك فقط')&&app.includes('ownerIssuerHome'),'prominent owner-only issuer button on home after quick actions');
 ok(app.includes('ahIssuerCard')&&app.includes('scrollIntoView'),'owner button scrolls to issuer card');
 ok(worker.includes('/owner/issue-code')&&worker.includes('ownerAuth')&&worker.includes('LICENCE_PRIVATE_JWK'),'worker owner-only issuer endpoint');
 console.log(`account-home ${pass}/${pass+fail}`);process.exit(fail?1:0);

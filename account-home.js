@@ -34,6 +34,18 @@
     return st;
   }
   function session() { return read(LS_SESSION); }
+  /* Owner recognition for showing the issuer: permanent licence on
+     this device OR a signed-in account whose linked licences include
+     the permanent one (licence record may be restored after mount).
+     Display only — the server re-checks owner identity on issue. */
+  function isOwner() {
+    var lic = read('hseye-licence'), sess = session();
+    if (lic && lic.permanent && !lic.revoked) return true;
+    var linked = (sess && sess.linkedLicences) || [];
+    return linked.some(function (l) { return l && l.permanent; });
+  }
+  function ownerSig() { var lic = read('hseye-licence'), sess = session();
+    return (isOwner() ? 'owner' : 'client') + '|' + ((sess && sess.email) || '') + '|' + ((lic && lic.serial) || ''); }
   var lastIssued = null, issuedList = null;
   async function post(path, payload) {
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
@@ -114,13 +126,13 @@
        buried to find on his phone. Prominent owner-only button on
        the home page right after quick actions; one press scrolls
        straight to the issuer card. Clients never see either. */
-    var ownerButtonHtml = lic && lic.permanent
+    var ownerButtonHtml = isOwner()
       ? '<div class="card" id="ahOwnerIssuerEntry" style="border:2px solid #F97316;background:#FFF7ED">' +
         '<button type="button" id="ahGoIssuer" style="width:100%;min-height:56px;font-size:18px;font-weight:800;background:#F97316;color:#fff;border:0;border-radius:14px;cursor:pointer">' +
         t('🔑 إنشاء أكواد تفعيل للعملاء — للمالك فقط', '🔑 Create client activation codes — owner only') + '</button>' +
         '<p class="note" style="margin:8px 2px 0">' + t('اضغط هنا، اكتب اسم العميل واختار النوع، يطلع لك الكود تنسخه وتبعته له. الزر ده بيظهر لك انت بس.', 'Press here, write the client name and choose the type; the code appears ready to copy and send. This button shows only to you.') + '</p></div>'
       : '';
-    var issuerHtml = lic && lic.permanent
+    var issuerHtml = isOwner()
       ? '<div class="card" id="ahIssuerCard"><h2>' + t('إنشاء أكواد تفعيل للعملاء — للمالك فقط', 'Create client activation codes — owner only') + '</h2>' +
         '<p class="note">' + t('اكتب اسم العميل واختار النوع واضغط الزر، يطلع لك رقم تفعيل خاص بيه تبعته له. المدة تبدأ من أول تفعيل عنده، وكل رقم لشخص واحد بس.', 'Write the client name, choose the type and press the button to get his personal activation code to send him. Duration starts at his first activation; each code is for one person only.') + '</p>' +
         '<label>' + t('اسم العميل أو المدرب', 'Client or trainer name') + '</label><input id="ahClientName" type="text" autocomplete="off">' +
@@ -150,7 +162,9 @@
       '<div class="warn" id="ahAlertStatus" role="status"></div></div>' +
 '<div class="card" id="ahAccountCard"><h2>' + t('حسابي — البريد وكلمة السر', 'My account — email and password') + '</h2>' + accountHtml +
       '<div class="warn" id="ahStatus" role="status"></div></div>';
-    if (dashboardHost) dashboardHost.innerHTML = ownerButtonHtml + issuerHtml + dashboardHtml;
+    var ownerHost = document.getElementById('ownerIssuerHome');
+    if (ownerHost) ownerHost.innerHTML = ownerButtonHtml + issuerHtml;
+    if (dashboardHost) dashboardHost.innerHTML = (ownerHost ? '' : ownerButtonHtml + issuerHtml) + dashboardHtml;
     if (host) host.innerHTML = alertsAccountHtml;
     if (dashboardHost) dashboardHost.querySelectorAll('[data-ah-go]').forEach(function (b) { b.onclick = goActions; });
     var status = function (id, msg, ok) { var e = document.getElementById(id); if (e) { e.textContent = msg; e.className = 'warn show' + (ok ? ' ok' : ' err'); } };
@@ -277,6 +291,14 @@
     if (!overview || (document.getElementById('accountHome') && document.getElementById('dashboardHome'))) return;
     /* Owner 2026-12-30: dashboard stays on the main home page (after
        quick actions); alerts + account/password stay very last. */
+    /* Owner 2026-12-31 «لا يظهر»: issuer entry goes FIRST on home,
+       above quick actions/charts, so it is on the first phone screen
+       with no scrolling. Owner-only; clients get an empty host. */
+    if (!document.getElementById('ownerIssuerHome')) {
+      var ownerHost = document.createElement('div');
+      ownerHost.id = 'ownerIssuerHome';
+      overview.insertBefore(ownerHost, overview.firstChild);
+    }
     var dashboardHost = document.getElementById('dashboardHome');
     if (!dashboardHost) {
       dashboardHost = document.createElement('div');
@@ -298,6 +320,14 @@
       if (e.target && (e.target.id === 'langAr' || e.target.id === 'langEn')) setTimeout(render, 50);
     });
     window.addEventListener('storage', render);
+    var lastSig = ownerSig();
+    setInterval(function () {
+      var sig = ownerSig();
+      if (sig === lastSig) return;
+      var a = document.activeElement;
+      if (a && ['ahClientName', 'ahClientEmail', 'ahIssuedCode'].indexOf(a.id) >= 0) return;
+      lastSig = sig; render();
+    }, 1500);
     setInterval(function () {
       var a = document.activeElement;
       if (a && ['ahEmail', 'ahPass', 'ahClientName', 'ahClientEmail', 'ahClientKind', 'ahIssuedCode'].indexOf(a.id) >= 0) return;

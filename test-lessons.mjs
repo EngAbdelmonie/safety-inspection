@@ -20,6 +20,6 @@ const html=readFileSync('index.html','utf8'),ui=readFileSync('lessons.js','utf8'
 ok(html.includes('data-panel="lessons"')&&html.includes('lessonsHomeBtn')&&html.includes('mLessonsBtn'),'panel + prominent home + more-menu entry');
 ok(html.includes('lessons-logic.js')&&html.includes('lessons.js'),'scripts wired');
 ok(ui.includes("goService")&&ui.includes("'camera'")&&ui.includes("'risk'")&&ui.includes("'actions'"),'links camera/risk/actions');
-ok(sw.includes('v104-lessons')&&sw.includes('lessons.js'),'sw v104 + assets');
+ok(sw.includes('v105-owner-button-top')&&sw.includes('lessons.js'),'sw v104 + assets');
 ok(!/csv/i.test(ui),'no CSV in lessons UI');
 console.log(pass+'/'+(pass+fail));process.exit(fail?1:0);

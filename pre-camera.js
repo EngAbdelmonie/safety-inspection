@@ -58,7 +58,7 @@ function renderFilters(){
 }
 function mount(){
  var overview=document.querySelector('section.panel[data-panel="overview"]');
- if(overview&&!document.getElementById('preCameraHome')){var h=document.createElement('div');h.id='preCameraHome';overview.insertBefore(h,overview.firstChild)}
+ if(overview&&!document.getElementById('preCameraHome')){var h=document.createElement('div');h.id='preCameraHome';var oh=document.getElementById('ownerIssuerHome');if(oh&&oh.parentNode===overview)overview.insertBefore(h,oh.nextSibling);else overview.insertBefore(h,overview.firstChild)}
  var search=document.getElementById('actSearch');
  if(search&&!document.getElementById('preCameraFilters')){search.placeholder=t('بحث سريع: كلمة الملاحظة أو رقمها…','Quick search: observation word or number…');var f=document.createElement('div');f.id='preCameraFilters';search.parentNode.insertBefore(f,search.nextSibling)}
  renderHome();renderFilters();

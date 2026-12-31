@@ -169,7 +169,7 @@
     if (panelName === 'overview') {
       /* Owner 2026-12-30: quick actions first, dashboard stays on the
          main home page; alerts + account/password are very last. */
-      var today = ['preCameraHome', 'dashboardHome', 'hseyeDashboard', 'ctxLine', 'journeyCard', 'attnCard'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+      var today = ['ownerIssuerHome', 'preCameraHome', 'dashboardHome', 'hseyeDashboard', 'ctxLine', 'journeyCard', 'attnCard'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
       pages.push({ title: t('quick'), els: today });
       panel.querySelectorAll(':scope > .card').forEach(function (c) {
         if (today.indexOf(c) >= 0) return;
@@ -253,7 +253,7 @@
       (mr.querySelector('#ofFile') ? '|own' : '') : '',
       rs ? rs.childElementCount + (rs.firstElementChild ? rs.firstElementChild.childElementCount : 0) : '',
       al ? al.childElementCount : '',
-      ['preCameraHome', 'dashboardHome', 'hseyeDashboard', 'accountHome'].map(function (id) { return document.getElementById(id) ? '1' : '0'; }).join(''),
+      ['ownerIssuerHome', 'preCameraHome', 'dashboardHome', 'hseyeDashboard', 'accountHome'].map(function (id) { return document.getElementById(id) ? '1' : '0'; }).join(''),
       (document.querySelector('.scope-summary') || {}).textContent || ''].join('|');
   }
   function allBlocks() {
