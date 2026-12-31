@@ -21,7 +21,7 @@ const html=readFileSync('index.html','utf8'),ui=readFileSync('lessons-v107.js','
 ok(html.includes('data-panel="lessons"')&&html.includes('lessonsHomeBtn')&&html.includes('mLessonsBtn'),'panel + prominent home + more-menu entry');
 ok(html.includes('lessons-logic.js')&&html.includes('lessons-v107.js'),'scripts wired');
 ok(ui.includes("goService")&&ui.includes("'camera'")&&ui.includes('data-mod')&&ui.includes("'actions'"),'links camera/risk/actions');
-ok(sw.includes('v112-exact-logo-gallery')&&sw.includes('lessons-v107.js'),'sw v104 + assets');
+ok(sw.includes('v113-single-logo-gallery')&&sw.includes('lessons-v107.js'),'sw v104 + assets');
 ok(!/csv/i.test(ui),'no CSV in lessons UI');
 
 ok(PACK.LESSONS.length===15,'pack 15 lessons integrated');
