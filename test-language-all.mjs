@@ -40,6 +40,6 @@ ok(read('risk-assessment.js').includes('store.current.sample)store.current='),'r
 /* 5) Arabic titles carry no English sentences. */
 ok(!read('extras-logic.js').includes("title:'Hazard Communication"),'refs Arabic title localized');
 ok(!read('modules-logic.js').includes('اجتماع سلامة قصير Toolbox Talk'),'E7 Arabic title localized');
-ok(read('sw.js').includes('safety-inspection-v109-compact-gallery'),'cache v109-compact-gallery');
+ok(read('sw.js').includes('safety-inspection-v110-no-written-ai-label'),'cache v110-no-written-ai-label');
 console.log(`\n${pass} PASS, ${fail} FAIL`);
 process.exit(fail?1:0);

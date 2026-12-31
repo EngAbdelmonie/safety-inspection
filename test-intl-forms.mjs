@@ -221,7 +221,7 @@ check('observer: button beside visible pre + capa storage button',
   intl.includes('mountActions') &&
   intl.includes("pre.id==='modReport'"));
 check('sw cache v57 + assets intl/dashboard',
-  sw.includes('safety-inspection-v109-compact-gallery') &&
+  sw.includes('safety-inspection-v110-no-written-ai-label') &&
   sw.includes("'./intl-forms.js'") && sw.includes("'./dashboard.js'"));
 
 console.log(fails ? ('FAILURES: ' + fails + '/' + total) : ('ALL INTL-FORMS TESTS PASSED (' + total + '/' + total + ')'));
