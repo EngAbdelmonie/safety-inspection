@@ -422,6 +422,7 @@
   <div class="more-menu" id="moreMenu">
     <button type="button" id="mModulesBtn">الوحدات والمستندات</button>
     <button type="button" id="mLessonsBtn">🎓 دروس تفاعلية</button>
+    <button type="button" id="mGalleryBtn">🖼️ معرض الصور</button>
     <button type="button" id="mOwnFormBtn">📄 نموذجك أنت — ارفع فورمك واملأه</button>
     <button type="button" id="mReportBtn" data-i18n="m_report">التقرير</button>
     <button type="button" id="mAiBtn" data-i18n="m_ai_settings">إعدادات الذكاء الاصطناعي</button>
@@ -446,6 +447,14 @@
       <span class="ctx-site" id="ctxSite"></span>
       <span class="ctx-date" id="ctxDate"></span>
     </button>
+    <div class="card no-print" id="galleryHeroHome" style="padding:0;overflow:hidden;border:2px solid #0F2D5B">
+      <img id="galleryHeroImg" alt="" decoding="async" style="width:100%;max-height:340px;object-fit:cover;object-position:center 28%;display:block">
+      <div style="padding:12px 14px">
+        <h2 id="galleryHeroTitle" style="margin:0 0 6px">سلامتك تبدأ بخوذة سليمة ومعتمدة</h2>
+        <p class="note" id="galleryHeroNote">معرض عين السلامة: ١٦ صورة مقسمة بوسترات سينمائية ومخططات توضيحية وسلسلة قرار ٢٥٠. تصميم بمساعدة الذكاء الاصطناعي.</p>
+        <div class="row"><button type="button" id="galleryHeroBtn">🖼️ افتح معرض الصور</button></div>
+      </div>
+    </div>
     <div class="card journey no-print" id="journeyCard">
       <h2 data-i18n="journey_title">ابدأ من هنا</h2>
       <div class="journey-grid">
@@ -585,6 +594,7 @@
 
   <section class="panel" data-panel="modules"><div id="modulesRoot"></div></section>
   <section class="panel" data-panel="lessons"><div id="lessonsRoot"></div></section>
+  <section class="panel" data-panel="gallery"><div id="galleryRoot"></div></section>
   <section class="panel" data-panel="report">
     <div class="card">
       <h2 data-i18n="rep_title">التقرير</h2>
@@ -1860,6 +1870,7 @@
 <script src="toolbox-talk.js"></script>
 <script src="lessons-pack-v107.js"></script>
 <script src="lessons-v107.js"></script>
+<script src="gallery-v108.js"></script>
 <script src="extras.js"></script>
 <script src="attachments.js"></script>
 <script src="consultant.js"></script>
@@ -1883,7 +1894,7 @@
 <script src="phase-zero.js"></script>
 <script src="change-gate.js"></script>
 <script src="risk-assessment.js"></script>
-<script src="short-pages.js?v=105"></script>
+<script src="short-pages-v108.js"></script>
 <script src="desktop-sidebar.js"></script>
 <script src="brand-match.js"></script>
 <script src="form-options.js"></script>

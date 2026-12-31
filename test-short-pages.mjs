@@ -13,9 +13,9 @@ ok(!/[\u0600-\u06FF]/.test(JSON.stringify(SP.L.en)), 'english labels zero arabic
 const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 const sales = fs.readFileSync(new URL('./sales/index.html', import.meta.url), 'utf8');
 const sw = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
-ok(idx.includes('short-pages.js'), 'app wired');
+ok(idx.includes('short-pages-v108.js'), 'app wired');
 ok(sales.includes('desktop-sidebar.css') && sales.includes('tour/index.html') && sales.includes('pricing/index.html'), 'sales six pages + desktop sidebar wired');
-ok(sw.includes('v106-lessons-pack') && sw.includes('./short-pages.js'), 'sw cache+asset');
+ok(sw.includes('v108-gallery') && sw.includes('./short-pages-v108.js'), 'sw cache+asset');
 const feats = fs.readFileSync(new URL('./sales/features/index.html', import.meta.url), 'utf8');
 ok(feats.includes('CAPA') && feats.length > 5000, 'features page preserved');
 const pricing = fs.readFileSync(new URL('./sales/pricing/index.html', import.meta.url), 'utf8');
