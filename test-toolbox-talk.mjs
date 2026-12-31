@@ -54,6 +54,6 @@ const sw = readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
 ok(ui.includes('tbComplete') && ui.includes('tbSuggest') && !ui.toLowerCase().includes('.csv'), 'UI complete+suggest, no CSV');
 ok(mod.includes('data-doc="E7"') && mod.includes('tbPanel') && mod.includes('HSEyeToolboxTalk.gate'), 'prominent entry + panel + save gate wired');
 ok(idx.includes('toolbox-talk-logic.js') && idx.includes('toolbox-talk.js'), 'scripts loaded');
-ok(sw.includes('v110-no-written-ai-label') && sw.includes('./toolbox-talk.js') && sw.includes('./toolbox-talk-logic.js'), 'sw v103 precaches toolbox');
+ok(sw.includes('v111-ghs-clean-gallery') && sw.includes('./toolbox-talk.js') && sw.includes('./toolbox-talk-logic.js'), 'sw v103 precaches toolbox');
 console.log(`\n${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

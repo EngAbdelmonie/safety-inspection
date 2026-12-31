@@ -3,7 +3,7 @@ const read=f=>readFileSync(new URL(f,import.meta.url),'utf8');
 const js=read('./universal-service.js'),index=read('./index.html'),sw=read('./sw.js');
 let pass=0,fail=0;const ok=(n,c)=>{console.log(c?'PASS':'FAIL',n);c?pass++:fail++;};
 ok('script wired in index',index.includes('universal-service.js'));
-ok('offline asset + cache v88',sw.includes('universal-service.js')&&sw.includes('v110-no-written-ai-label'));
+ok('offline asset + cache v88',sw.includes('universal-service.js')&&sw.includes('v111-ghs-clean-gallery'));
 ok('NO standalone main-data box',!js.includes('data-hu-main')&&!js.includes('<textarea')&&!js.includes('إدخال وتعديل وإكمال وتنزيل — كل خدمة مفتوحة'));
 ok('legacy standalone card removed',js.includes("querySelectorAll('.hseye-universal')")&&js.includes('n.remove()'));
 ok('main data derived from service own fields',js.includes('deriveMain')&&js.includes("Type in the service fields themselves"));
